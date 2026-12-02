@@ -29,3 +29,11 @@
 .table-wish-grid .table-age-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .table-wish-grid :is(input,select){box-sizing:border-box;width:100%;min-width:0;min-height:44px;font-size:16px;scroll-margin-block:24px}
 .table-wish-grid :is(input,select):focus-visible{outline:2px solid #78518a;outline-offset:2px}
+
+.table-preferences .table-wish-grid{display:block;margin:0}
+.table-wish-grid>label{padding:0;border:0;background:transparent;font-size:17px}
+.wish-refine{margin-block:10px 0;border-block-start:1px solid #e8dae7}
+.wish-refine>summary{padding-block:13px;font-size:14px;color:#705071;cursor:pointer}
+.wish-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;padding-bottom:8px}
+.wish-options>label{display:grid;align-content:start;gap:6px;min-width:0}
+.wish-options .table-age-range{padding:0;border:0;background:transparent}

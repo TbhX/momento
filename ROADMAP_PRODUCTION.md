@@ -1,5 +1,7 @@
 # Momento — travaux de production
 
+Préparation du salon : une tranche d’âge vide, inversée, décimale ou hors limites bloque la confirmation et indique quoi corriger. Le parcours de démonstration est couvert par un test d’interface local ; la saisie au clavier sur téléphone physique reste à vérifier.
+
 ## Découvrir l’ambiance des huit salons
 
 Chaque carte présente un dessin propre au thème. L’aperçu public associe au salon choisi son nom d’ambiance et une première question à partager, sans information de membre.

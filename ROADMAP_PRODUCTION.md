@@ -1,5 +1,9 @@
 # Momento — travaux de production
 
+## Découvrir l’ambiance des huit salons
+
+Chaque carte présente un dessin propre au thème. L’aperçu public associe au salon choisi son nom d’ambiance et une première question à partager, sans information de membre.
+
 ## Premier son du partenaire suivant
 
 Après la fermeture de la salle précédente, le banc Linux reconnecte le membre restant avec une nouvelle personne synthétique dans une salle distincte. Il vérifie que le membre décode le nouveau signal audio et ne voit que ce partenaire. Voir le résultat du job média du commit. La paire suivante est préparée par le banc : attribution automatique et essai sur téléphones restent à valider.

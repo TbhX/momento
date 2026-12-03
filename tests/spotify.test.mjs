@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {spotifyRoute,sealSpotify,readSpotify,SPOTIFY_COOKIES as cookies} from '../worker/spotify.mjs';
+import {spotifyRoute,spotifyCallbackFailure,sealSpotify,readSpotify,SPOTIFY_COOKIES as cookies} from '../worker/spotify.mjs';
 const origin='https://momento.example',secret='isolated-test-secret-with-over-32-characters';
 function fixture(){const jar=new Map(),writes=[],claims=new Set(),calls=[];return {env:{SUPABASE_DATA_ENABLED:'true',AUTH_COOKIE_SECRET:secret},user:{id:'member'},session:'session',origin,context:{jar,put(n,v,o){jar.set(n,v);writes.push({n,v,o})}},writes,calls,limit:async()=>{},claim:async(k)=>{assert.ok(k.startsWith('auth:recovery-use:spotify:'));if(claims.has(k))return false;claims.add(k);return true},fetcher:async(url,init)=>{calls.push({url,init});return Response.json({access_token:'TEST-ACCESS',refresh_token:'TEST-REFRESH',scope:'user-library-read',expires_in:3600})}}}
 function req(path,method='GET',headers={}){return new Request(origin+path,{method,headers:{Origin:origin,'X-Momento-Request':'1',...headers}})}
@@ -32,4 +32,18 @@ test('Spotify library exposes bounded metadata only, handles malformed items and
 test('Spotify cancellation and disconnect do not fetch or retain access',async()=>{
  const f=fixture(),url=await connect(f);assert.equal((await spotifyRoute(req('/spotify?state='+url.searchParams.get('state')+'&error=access_denied'),f)).status,303);assert.equal(f.calls.length,0);
  assert.equal((await spotifyRoute(req('/api/spotify/disconnect','POST'),f)).status,200);assert.ok(cookies.every(n=>f.context.jar.get(n)===''));
+});
+
+test('Spotify requests use Pages-compatible manual redirects and never follow a redirected exchange or library read',async()=>{
+ const f=fixture(),u=await connect(f),seen=[];
+ f.fetcher=async(url,init)=>{assert.equal(init.redirect,'manual');seen.push(url);return Response.redirect('https://elsewhere.invalid/')};
+ await assert.rejects(spotifyRoute(req('/spotify?state='+u.searchParams.get('state')+'&code=fixture'),f),/spotify_connection_failed/);
+ assert.equal(f.context.jar.get(cookies[1]),'');
+ f.context.jar.set(cookies[1],await sealSpotify(secret,{kind:'access',user:'member',session:'session',token:'fake',expires:Date.now()+60000}));
+ await assert.rejects(spotifyRoute(req('/api/spotify/likes'),f),/spotify_library_unavailable/);
+ assert.deepEqual(seen,['https://accounts.spotify.com/api/token','https://api.spotify.com/v1/me/tracks?limit=20&offset=0']);
+ f.fetcher=async()=>{throw Error('private upstream details')};await assert.rejects(spotifyRoute(req('/api/spotify/likes'),f),/spotify_library_unavailable/);
+});
+test('failed browser return offers a safe exit without echoing provider parameters',async()=>{
+ const r=spotifyCallbackFailure(Error('private callback details'));assert.equal(r.status,503);assert.match(r.headers.get('Content-Type'),/text\/html/);const body=await r.text();assert.match(body,/Revenir aux salons/);assert.doesNotMatch(body,/private callback details/);
 });

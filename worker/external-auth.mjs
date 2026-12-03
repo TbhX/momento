@@ -1,4 +1,4 @@
-import {spotifyRoute,SPOTIFY_COOKIES} from './spotify.mjs';
+import {spotifyRoute,spotifyCallbackFailure,SPOTIFY_COOKIES} from './spotify.mjs';
 import {hardenResponse} from './security-headers.mjs';
 import {mfaRoute,requireMFA} from './security-mfa.mjs';
 import {createServerClient,parseCookieHeader,serializeCookieHeader} from '@supabase/ssr';
@@ -320,5 +320,5 @@ export function withExternalAuth(application,{staticHeaders={},staticBinding='PU
   headers.set('oai-authenticated-user-id',identity.id);if(identity.email)headers.set('oai-authenticated-user-email',identity.email);
   const authenticated=new Request(clean,{headers});
   return context.finish(await application.fetch(authenticated,{...env,MOMENTO_IDENTITY_PROVIDER:'supabase'},ctx));
- }catch(error){const response=responseJSON({error:error.momentoAuthError?error.message:'authentication_unavailable'},error.momentoAuthError?error.status:503);if(error.status===429)response.headers.set('Retry-After',String(error.retryAfter||60));return context?context.finish(response):response}
+ }catch(error){const response=url.pathname==='/spotify'&&request.method==='GET'?spotifyCallbackFailure(error):responseJSON({error:error.momentoAuthError?error.message:'authentication_unavailable'},error.momentoAuthError?error.status:503);if(error.status===429)response.headers.set('Retry-After',String(error.retryAfter||60));return context?context.finish(response):response}
 }};return{async fetch(request,env,ctx){return hardenResponse(await worker.fetch(request,env,ctx),request,env)}}}

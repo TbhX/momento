@@ -539,3 +539,5 @@ L’accès organisateur reste protégé par les rôles privés. Les inscriptions
 Les rencontres publiques et les ventes restent fermées. La démonstration est explicite et séparée. La partie physique reste exclusivement un teaser. Les prix prévus sont identiques quel que soit le genre ; une entrée gratuite quotidienne et Premium pendant la période active sont à faire respecter côté serveur.
 
 Les mises à jour de routine sont autorisées après vérification, en préservant les changements du propriétaire. Un push seul ne prouve pas un déploiement. Les paramètres opérationnels, identifiants et détails d’infrastructure restent dans le suivi privé.
+
+Spotify : échange PKCE et import des titres avec redirections manuelles refusées ; retour navigateur en français si échec. Tests isolés des redirections et pannes réseau. Import depuis un compte Spotify autorisé à vérifier par son titulaire.

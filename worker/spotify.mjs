@@ -7,6 +7,17 @@ const bytes=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.
 async function key(secret){if(typeof secret!=='string'||secret.length<32)throw fail('spotify_unavailable',503);return crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',new TextEncoder().encode('momento:spotify:v1:'+secret)),{name:'AES-GCM'},false,['encrypt','decrypt'])}
 export async function sealSpotify(secret,data){const iv=crypto.getRandomValues(new Uint8Array(12));return b64(iv)+'.'+b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},await key(secret),new TextEncoder().encode(JSON.stringify(data))))}
 export async function readSpotify(secret,value,user,session,now=Date.now()){try{if(typeof value!=='string'||value.length>3800)throw 0;const parts=value.split('.');if(parts.length!==2)throw 0;const [iv,body]=parts;const record=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(iv)},await key(secret),bytes(body))));if(record.user!==user||record.session!==session||!Number.isFinite(record.expires)||record.expires<=now||record.expires>now+600000)throw 0;return record}catch{throw fail('spotify_reconnect',401)}}
+// Keep credentials on the original Spotify host on all Pages compatibility dates.
+async function spotifyFetch(fetcher,url,init,failure){
+ try{return await fetcher(url,{...init,redirect:'manual',signal:AbortSignal.timeout(10000)})}
+ catch{throw fail(failure,502)}
+}
+
+export function spotifyCallbackFailure(error){
+ const status=error?.momentoAuthError&&Number.isInteger(error.status)?error.status:503;
+ const message=status===401?'Votre session a expiré. Reconnectez-vous à Momento, puis relancez Spotify depuis le salon Musique.':status===429?'Il y a eu trop de tentatives. Patientez avant de réessayer depuis le salon Musique.':status===400?'Cette invitation Spotify a expiré ou a déjà été utilisée. Relancez la connexion depuis le salon Musique.':'La connexion Spotify n’a pas abouti. Revenez dans le salon Musique pour réessayer.';
+ return new Response('<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connexion Spotify · Momento</title><style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:#faf4fa;color:#423549;font:1rem/1.6 system-ui}main{max-width:28rem;padding:2rem}a{display:inline-block;padding:.65rem 1rem;background:#66436d;color:white;border-radius:1rem}</style><main><small>Momento · Salon Musique</small><h1>Connexion Spotify interrompue</h1><p>'+message+'</p><a href="/speed-dating/">Revenir aux salons</a></main></html>',{status,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store','Referrer-Policy':'no-referrer'}});
+}
 export async function spotifyRoute(request,{env,context,user,session,origin,limit,claim,fetcher=fetch}){
  const url=new URL(request.url),path=url.pathname;const put=(name,value,age=600)=>context.put(name,value,{maxAge:age});const clear=()=>SPOTIFY_COOKIES.forEach(n=>put(n,'',0));
  const json=v=>Response.json(v,{headers:{'Cache-Control':'private, no-store'}});
@@ -27,13 +38,13 @@ export async function spotifyRoute(request,{env,context,user,session,origin,limi
   if(url.searchParams.getAll('state').length!==1||url.searchParams.get('state')!==flow.state||!await claim('auth:recovery-use:spotify:'+flow.state,flow.expires))throw fail('spotify_invalid_state',400);
   if(url.searchParams.has('error'))return redirect();
   const code=url.searchParams.get('code');if(url.searchParams.getAll('code').length!==1||!code||code.length>2048)throw fail('spotify_invalid_code',400);
-  const response=await fetcher('https://accounts.spotify.com/api/token',{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'authorization_code',code,redirect_uri:redirectURI,client_id:clientId,code_verifier:flow.verifier})});
+  const response=await spotifyFetch(fetcher,'https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'authorization_code',code,redirect_uri:redirectURI,client_id:clientId,code_verifier:flow.verifier})},'spotify_connection_failed');
   if(!response.ok)throw fail('spotify_connection_failed',502);const token=await response.json();if(typeof token.access_token!=='string'||!token.access_token||token.access_token.length>1500||!String(token.scope||'').split(' ').includes('user-library-read')||!Number.isFinite(Number(token.expires_in))||Number(token.expires_in)<1)throw fail('spotify_connection_failed',502);
   const age=Math.min(600,Math.floor(Number(token.expires_in)));put(SPOTIFY_COOKIES[1],await sealSpotify(env.AUTH_COOKIE_SECRET,{kind:'access',user:user.id,session,token:token.access_token,expires:Date.now()+age*1000}),age);return redirect();
  }
  if(path==='/api/spotify/likes'&&request.method==='GET'){
   let record;try{record=await readSpotify(env.AUTH_COOKIE_SECRET,context.jar.get(SPOTIFY_COOKIES[1]),user.id,session);if(record.kind!=='access'||typeof record.token!=='string'||!record.token)throw 0}catch{clear();throw fail('spotify_reconnect',401)}
-  const response=await fetcher('https://api.spotify.com/v1/me/tracks?limit=20&offset=0',{redirect:'error',signal:AbortSignal.timeout(10000),headers:{Authorization:'Bearer '+record.token}});
+  const response=await spotifyFetch(fetcher,'https://api.spotify.com/v1/me/tracks?limit=20&offset=0',{headers:{Authorization:'Bearer '+record.token}},'spotify_library_unavailable');
   if(response.status===401){clear();throw fail('spotify_reconnect',401)}if(response.status===429)throw Object.assign(fail('spotify_rate_limited',429),{retryAfter:Math.min(3600,Math.max(1,Number(response.headers.get('Retry-After'))||60))});if(!response.ok)throw fail('spotify_library_unavailable',502);
   const data=await response.json();return json({items:(Array.isArray(data.items)?data.items:[]).slice(0,20).flatMap(item=>{const t=item?.track;return t&&/^[A-Za-z0-9]{22}$/.test(t.id)&&typeof t.name==='string'?[{id:t.id,name:t.name.slice(0,180),artists:(Array.isArray(t.artists)?t.artists:[]).slice(0,5).map(a=>String(a?.name||'').slice(0,80)).join(', '),url:'https://open.spotify.com/track/'+t.id}]:[]}),limit:20});
  }

@@ -13,3 +13,5 @@ Mobile : invitation ancrée en bas, contenu défilant entre fermeture et actions
 Table ronde : le choix des huit ambiances précède désormais le décor 3D. Si la scène publique ne peut pas se charger et qu’aucun plan de remplacement n’existe, les commandes indisponibles sont masquées. Le bandeau de la répétition membre répartit ses indicateurs sur deux colonnes sur mobile. À valider sur téléphone physique, notamment en paysage.
 
 Mes envies : les huit répétitions partagent deux étapes, avec affinage et préférences du thème repliés au départ. Le choix du mode et la confirmation restent séparés de la première étape. Un créneau expiré propose de retrouver les salons. Validation physique avec clavier iOS et Android encore à effectuer.
+
+Corrections de la préparation : pendant l’attente du départ, « Modifier mes envies » rend les champs éditables et annule le départ prévu. Un résultat du radar arrivé après la fermeture est ignoré ; enregistrer ses préférences ne remplace plus son message. Ces cas sont couverts par des tests locaux, sans coordonnées ni comptes de production.

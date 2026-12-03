@@ -84,8 +84,8 @@ function roundtableMount(f){
  const swipe=interaction.querySelector('.conversation-swipe-bar');swipe.classList.add('table-quick-actions');swipe.hidden=true;view.querySelector('.call-controls').after(swipe);const extend=document.createElement('button');extend.id='tableExtend';extend.className='primary';extend.onclick=()=>callDemoRequest('continue');swipe.insertBefore(extend,swipe.querySelector('.text-button'));
  preflight.querySelector(':scope > div').classList.add('table-device-preparation');preflight.insertAdjacentHTML('afterbegin',`<div class="table-event-info"><h2>${txt(when(f.table.event.opensAt))}</h2><p>Fin à ${txt(new Date(f.table.event.closesAt).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}))} · heure locale.</p><b id="tableEventCountdown"></b>${liveStatus?.admin?'<button class="text-button" onclick="tableAdvanceStart()">Admin · avancer au départ dans cet essai</button>':''}</div><div class="table-preferences">${tablePreferenceFields()}<p id="tablePreferenceError" role="status"></p></div>`);preflight.querySelector('.table-device-preparation h2').textContent='Audio ou vidéo ?';preflight.querySelector('.table-device-preparation p').textContent='Vos appareils restent éteints jusqu’à votre accord.';preflight.querySelector('.secondary').hidden=true;
  $('#callDemoPreflight .primary').textContent='Confirmer mon entrée →';
- selectedRoomBar({title:f.table.title||MomentoThemes.get(f.table.theme).title,opensAt:f.table.event.opensAt,closesAt:f.table.event.closesAt},()=>{if(!callDemoAlive(f))return;const panel=document.querySelector('.table-preparation-panel');if(panel)panel.open=true;f.table.showWishStart?.();const field=document.querySelector('#tableGender');field?.focus({preventScroll:true});field?.scrollIntoView?.({block:'center',inline:'nearest'})},{demo:true,returnTo:()=>{if(f.table.roomId)hostedOpenInvitation(f.table.roomId);else if(typeof callSessionShouldReview==='function'&&callSessionShouldReview())callSessionReview('table');else tableDemoOpen(f.table.theme)},now:()=>callDemoNow(f),participants:()=>tableCompatible('all',f.state.blocked,{format:f.table.format}).length});
- $('#callDemoPreflight').insertAdjacentHTML('beforeend','<button class="text-button" id="tableEditPreferences" onclick="tableEditPreferences()" hidden>Modifier mes envies avant le départ</button>');$('#callDemoPreflight').insertAdjacentHTML('beforeend','<p class="table-entry-note">Essai : une entrée fictive au départ, même si vous quittez le salon. Aucun crédit réel utilisé.</p>');
+ selectedRoomBar({title:f.table.title||MomentoThemes.get(f.table.theme).title,opensAt:f.table.event.opensAt,closesAt:f.table.event.closesAt},()=>{if(!callDemoAlive(f))return;const panel=document.querySelector('.table-preparation-panel');if(f.waitingPeer||f.state.phase!=='preview')return;if(panel)panel.open=true;if(f.table.waiting){$('#tableEditPreferences').focus();return}f.table.showWishStart?.();const field=document.querySelector('#tableGender');field?.focus({preventScroll:true});field?.scrollIntoView?.({block:'center',inline:'nearest'})},{demo:true,returnTo:()=>{if(f.table.roomId)hostedOpenInvitation(f.table.roomId);else if(typeof callSessionShouldReview==='function'&&callSessionShouldReview())callSessionReview('table');else tableDemoOpen(f.table.theme)},now:()=>callDemoNow(f),participants:()=>tableCompatible('all',f.state.blocked,{format:f.table.format}).length});
+ $('#callDemoPreflight').insertAdjacentHTML('beforeend','<button class="text-button" id="tableEditPreferences" hidden>Modifier mes envies avant le départ</button>');$('#callDemoPreflight').insertAdjacentHTML('beforeend','<p class="table-entry-note">Essai : une entrée fictive au départ, même si vous quittez le salon. Aucun crédit réel utilisé.</p>');
  const theme=MomentoThemes.get(f.table.theme);
  const summary=preparation.querySelector('summary');
  summary.classList.add('theme-'+theme.slug);
@@ -110,13 +110,14 @@ function roundtableMount(f){
  }
  f.table.showWishStart=()=>step('1');step('1');
  nav.querySelector('[data-wish-next]').addEventListener('click',()=>{
+   if(f.table.waiting||f.waitingPeer||f.state.phase!=='preview'||callDemoNow(f)>=f.table.event.closesAt)return;
    const prefs=tableReadPreferences('table');
-   if(!tablePreferencesValid(prefs)){const age=tableAgeError(prefs);$('#tablePreferenceError').textContent=age||'Choisissez qui vous souhaitez rencontrer.';if(age)preflight.querySelector('.wish-refine').open=true;preflight.querySelector(age?'#tableMinAge':'#tableGender').focus();return}
+   if(!tablePreferencesValid(prefs)){const age=tableAgeError(prefs);$('#tablePreferenceError').textContent=age||'Choisissez qui vous souhaitez rencontrer.';if(age)preflight.querySelector('.wish-refine').open=true;preflight.querySelector(!age?'#tableGender':preflight.querySelector('#tableMinAge').validity.valid&&(!preflight.querySelector('#tableMaxAge').validity.valid||prefs.minAge>prefs.maxAge)?'#tableMaxAge':'#tableMinAge').focus();return}
    if(f.table.empty){if(f.table.theme==='nearby'){affinityPanel.open=true;affinityPanel.querySelector('[data-nearby-locate]').focus()}else $('#tablePreferenceError').textContent='Aucun prénom compatible. Essayez d’élargir vos envies.';return}
    step('2',true);
  });
  nav.querySelector('[data-wish-back]').addEventListener('click',()=>step('1',true));
- $('#tableEditPreferences').addEventListener('click',()=>step('1',true));
+ $('#tableEditPreferences').addEventListener('click',()=>{tableEditPreferences();step('1',true)});
  root.dataset.wishPreview='true';
 }
 function roundtableRefresh(f){
@@ -131,7 +132,11 @@ function roundtableRefresh(f){
  tableSyncThemeMoment(f);
  const preparing=f.state.phase==='preview'||!table.hasStarted;document.querySelector('.roundtable-demo').dataset.wishPreview=String(f.state.phase==='preview'&&!f.waitingPeer&&!table.waiting);$('.conversation-view').hidden=preparing;$('.table-preparation-panel').hidden=!preparing;
  if(preparing){$('#callDemoName').textContent='Le premier bonjour se prépare.';$('#callDemoAvatar').textContent='✧';$('#callDemoPeerLabel').textContent='Aucune personne proposée';$('#callDemoPersonCopy').textContent='Confirmez vos envies pour commencer.'}else{$('#callDemoPersonCopy').textContent='Faites connaissance, par la voix et le regard.'}
- if(table.empty){$('#callDemoName').textContent='Aucun profil compatible';$('#callDemoPersonCopy').textContent='Choisissez un autre genre pour cette démonstration.'}$('#callDemoPreflight .primary').disabled=table.waiting||table.empty||!tablePreferencesValid(tableReadPreferences('table'))||callDemoNow(f)>=table.event.closesAt;$('#tableEditPreferences').hidden=!table.waiting;tableWaitingClock(f);tableCallWindowSync(f);tableRecapSync(f);
+ if(table.empty){$('#callDemoName').textContent='Aucun profil compatible';$('#callDemoPersonCopy').textContent='Choisissez un autre genre pour cette démonstration.'}$('#callDemoPreflight .primary').disabled=table.waiting||table.empty||!tablePreferencesValid(tableReadPreferences('table'))||callDemoNow(f)>=table.event.closesAt;$('#tableEditPreferences').hidden=!table.waiting;
+ const preflight=$('#callDemoPreflight');preflight.querySelector('[data-wish-back]').hidden=!!table.waiting;
+ $('#callDemoMode').disabled=!!table.waiting;
+ if(table.waiting){preflight.dataset.wishStep='2';preflight.querySelector('[data-step-label]').textContent='Entrée confirmée · En attente du départ'}
+ tableWaitingClock(f);tableCallWindowSync(f);tableRecapSync(f);
 }
 function tablePreferencesChanged(){const f=callDemoFlow;if(!f?.table||f.table.waiting||f.state.phase!=='preview')return;const prefs=tableReadPreferences('table');Object.assign(f.table,prefs,{preferencesConfirmed:false,page:0,lastPerson:null,restartPool:null});const people=tableCompatible(prefs.gender,f.state.blocked,{...f.table,...prefs}).filter(p=>!f.table.event.met.includes(p.id));f.table.empty=!people.length;MomentoConversation.configureParticipants(f.state,people.map(p=>p.id),f.table.format?.rounds||10);$('#tablePreferenceError').textContent=tableAgeError(prefs)||(!tablePreferencesValid(prefs)||people.length?'':'Aucun prénom ne correspond. Élargissez vos envies pour cet essai.');callDemoRefresh(f)}
 function tableFilter(gender){if(!Object.hasOwn(tableGenderLabels,gender))return;const f=callDemoFlow;if(!f?.table||f.table.waiting||f.state.phase!=='preview')return;$('#tableGender').value=gender;tablePreferencesChanged()}
@@ -209,7 +214,7 @@ const tableDemoPlaces={Paris:[48.8566,2.3522],Lyon:[45.764,4.8357],Bordeaux:[44.
 function tableBindProximity(f,panel){
  const radius=panel.querySelector('[data-detail=radiusKm]'),status=panel.querySelector('[data-nearby-status]');
  let ticket=0;
- const active=()=>panel.isConnected&&accountReady&&callDemoFlow===f&&salonOwner===f.owner&&f.state.phase==='preview'&&!f.table.waiting;
+ const active=()=>panel.isConnected&&accountReady&&callDemoFlow===f&&salonOwner===f.owner&&f.state.phase==='preview'&&!f.table.waiting&&!f.waitingPeer&&callDemoNow(f)<f.table.event.closesAt;
  function clear(message){if(!active())return;ticket++;delete f.table.nearbyIds;status.textContent=message;tablePreferencesChanged()}
  const forget=()=>clear('Position oubliée. Aucun profil de proximité proposé.');
  panel.querySelector('[data-clear]').addEventListener('click',forget);

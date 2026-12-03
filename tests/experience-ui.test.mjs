@@ -347,6 +347,15 @@ test('wishes advance without an entry, preserve choices on return and stop at ex
  window.elapseCall(7200);assert.equal(document.querySelector('.wish-ended').hidden,false);assert.equal(window.callVisits(),0);
  }finally{v.dom.window.close()}
 });
+test('editing a confirmed preparation cancels the scheduled departure and restores editable wishes',async()=>{
+ const v=await experience(true),{window:w,document:d}=v;
+ try{await w.go('table');w.pauseCallClock();w.tableFilter('all');d.querySelector('[data-wish-next]').click();
+ w.callDemoStart();assert.equal(d.querySelector('#tableGender').disabled,true);
+ assert.equal(d.querySelector('[data-wish-back]').hidden,true);assert.equal(d.querySelector('#callDemoMode').disabled,true);
+ d.querySelector('#tableEditPreferences').click();assert.equal(d.querySelector('#tableGender').disabled,false);assert.equal(d.activeElement.id,'tableGender');
+ w.elapseCall(900);assert.equal(d.querySelector('[data-call-wait]'),null);assert.equal(w.callVisits(),0);
+ }finally{v.dom.window.close()}
+});
 test('own salon cards open safe private previews without publishing, reserving or charging',async()=>{
  const v=await experience(true),{window,document,calls}=v;
  const room={id:'00000000-0000-4000-8000-000000000001',title:'<img src=x onerror=bad()>',description:'Mon prochain salon',theme:'travel',capacity:50,status:'draft',opensAt:new Date(Date.now()+86400000).toISOString(),city:'Paris',minAge:25,maxAge:45,modes:['audio','video'],women:0,men:0,waiting:0,color:'duo'};
@@ -773,10 +782,12 @@ test('nearby rehearsal asks only on click, filters matching fixtures and ignores
   assert.equal(requests,0);assert.equal(count(),0);
   const position={coords:{latitude:48.8566,longitude:2.3522,accuracy:50}};
   d.querySelector('[data-nearby-locate]').click();success(position);assert.ok(count()>0&&count()<19);
+  const radarMessage=d.querySelector('[data-nearby-status]').textContent;d.querySelector('.theme-preferences [data-save]').click();assert.equal(d.querySelector('[data-nearby-status]').textContent,radarMessage);
   const radius=d.querySelector('[data-detail=radiusKm]');radius.value='5';radius.dispatchEvent(new w.Event('change'));assert.equal(count(),0);
   d.querySelector('[data-nearby-locate]').click();denied();assert.equal(count(),0);assert.match(d.querySelector('[data-nearby-status]').textContent,/indisponible/);
   d.querySelector('[data-nearby-locate]').click();d.querySelector('[data-nearby-clear]').click();success(position);assert.equal(count(),0);
   d.querySelector('[data-nearby-locate]').click();success({coords:{latitude:-40,longitude:172,accuracy:50}});assert.equal(count(),0);
+  d.querySelector('[data-nearby-locate]').click();w.elapseCall(10000);success(position);assert.equal(count(),0);
   assert.ok(!JSON.stringify(w.localStorage).includes('48.8566'));
  }finally{v.dom.window.close()}
 });

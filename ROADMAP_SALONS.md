@@ -15,3 +15,5 @@ Table ronde : le choix des huit ambiances précède désormais le décor 3D. Si 
 Mes envies : les huit répétitions partagent deux étapes, avec affinage et préférences du thème repliés au départ. Le choix du mode et la confirmation restent séparés de la première étape. Un créneau expiré propose de retrouver les salons. Validation physique avec clavier iOS et Android encore à effectuer.
 
 Corrections de la préparation : pendant l’attente du départ, « Modifier mes envies » rend les champs éditables et annule le départ prévu. Un résultat du radar arrivé après la fermeture est ignoré ; enregistrer ses préférences ne remplace plus son message. Ces cas sont couverts par des tests locaux, sans coordonnées ni comptes de production.
+
+Accueil membre : choisir une ambiance ouvre son invitation même si le catalogue hébergé est vide. Test local des huit invitations puis préparations sans entrée consommée. La date de Paris des identifiants de répétition utilise les composantes année-mois-jour, indépendamment des séparateurs du navigateur.

@@ -27,7 +27,7 @@ function block(s,id){if(!s.blocked.includes(id))s.blocked.push(id);delete s.rela
 function access(s,id){const d=s.dates.find(d=>d.id===id);if(!d||d.status!=='accepted'||s.blocked.includes(d.personId))return{error:'Rendez-vous indisponible.'};if(d.consumed||d.paid||s.premium&&s.credits>0)return{ok:true};return{paymentRequired:true}}
 function begin(s,id){const result=access(s,id);if(!result.ok)return result;const d=s.dates.find(d=>d.id===id);if(!d.consumed){if(s.premium&&s.credits>0)s.credits--;d.consumed=true}return{ok:true}}
 function pay(s,id){const d=s.dates.find(d=>d.id===id);if(!d||d.status!=='accepted'||s.blocked.includes(d.personId))return false;d.paid=true;return true}
-function dayParis(now=Date.now()){return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(now))}
+function dayParis(now=Date.now()){const parts=new Intl.DateTimeFormat('en',{timeZone:'Europe/Paris',calendar:'gregory',numberingSystem:'latn',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(now)),get=type=>parts.find(p=>p.type===type).value;return get('year')+'-'+get('month')+'-'+get('day')}
 function refreshDay(s,now=Date.now()){const day=dayParis(now);if(s.day!==day){s.day=day;s.visits=0}if(s.started&&s.joinedPremium&&!isPremium(s,now))leave(s);return s}
 function enter(s,now=Date.now()){refreshDay(s,now);if(s.started)return s.joinedRoom===s.room;if(!isPremium(s,now)&&s.visits>=1){if(!Shop.consume(s.shop,'entryCredits'))return false}s.visits++;s.started=true;s.joinedRoom=s.room;s.joinedPremium=isPremium(s,now);return true}
 function leave(s){s.started=false;s.joinedRoom=null;s.joinedPremium=false}

@@ -39,6 +39,14 @@ test('the eight discovery themes reach public round tables and native paged filt
   await window.go('tablePreview');assert.equal(document.querySelector('[data-theme="travel"]').getAttribute('aria-pressed'),'true');assert.equal(document.querySelector('#themeSelectionTitle').textContent,'La prochaine escale');assert.equal(document.querySelectorAll('.table-seat').length,0);
  }finally{v.dom.window.close()}
 });
+test('every home theme opens its own member invitation and preparation even with an empty catalogue',async()=>{
+ const v=await experience(true),{window:w,document:d}=v;
+ try{for(const theme of w.MomentoThemes.catalog){await w.go('home');await w.homeThemeOpen(theme.slug);
+ assert.equal(d.querySelector('dialog[open] h2')?.textContent,theme.title);d.querySelector('[data-lounge-join]').click();
+ assert.equal(d.querySelector('.roundtable-demo')?.dataset.roomTheme,theme.slug);assert.equal(d.querySelector('.table-preparation-panel')?.hidden,false);
+ assert.equal(d.querySelector('#callDemoPreflight')?.hidden,false);assert.equal(w.callVisits(),0);
+ }}finally{v.dom.window.close()}
+});
 test('icon explanations work with focus and touch, dismiss on Escape and close on navigation',async()=>{
  const v=await experience(),{window,document}=v;
  try{const hint=document.querySelector('.theme-facts [data-tip]');hint.focus();assert.equal(document.querySelector('#momento-ui-tip').hidden,false);assert.ok(hint.getAttribute('aria-label'));document.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));assert.equal(document.querySelector('#momento-ui-tip').hidden,true);hint.click();assert.equal(document.querySelector('#momento-ui-tip').hidden,false);hint.addEventListener('click',()=>window.go('concept'));hint.click();assert.equal(document.querySelector('#momento-ui-tip').hidden,true,'a detached click target cannot reopen a tooltip after navigation')}finally{v.dom.window.close()}

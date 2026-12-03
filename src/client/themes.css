@@ -71,3 +71,18 @@ details[open]>summary>.vibe-chevron{transform:rotate(225deg)}
 .vibe-invitation strong,.vibe-invitation q{display:block;color:var(--vibe)}
 .vibe-invitation strong{font:600 12px/1.5 Manrope,sans-serif}
 .vibe-invitation q{font:italic 17px/1.4 Georgia,serif}
+
+/* Light across the table, a bevel on each card and a foreground invitation. */
+.theme-discovery .lounge-board{padding:clamp(14px,2.4vw,32px);border:1px solid #d6c6d6;border-radius:26px;background:radial-gradient(ellipse at 9% 0%,#fff6f5,transparent 58%),linear-gradient(145deg,#eddbe6,#dae3f1);box-shadow:inset 0 2px 6px #74516d24,inset 0 -2px 0 #fff9}
+.lounge-board .theme-tiles{margin:0;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(11px,1.8vw,22px)}
+:is(.lounge-board,.home-envies) .theme-tile{background:linear-gradient(154deg,#fffdfa,var(--wash));border:1px solid color-mix(in srgb,var(--vibe) 28%,white);box-shadow:inset 0 1px 0 white,0 3px 0 color-mix(in srgb,var(--vibe) 38%,white),0 9px 16px -8px #51334c88}
+.lounge-board .vibe-cover{box-shadow:inset 0 1px 4px #49304622;background:linear-gradient(165deg,var(--wash),#fff9)}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){:is(.home-envies,.lounge-board) .theme-tile:hover{transform:perspective(650px) translateY(-3px) rotateX(3deg)}}
+.lounge-window{box-sizing:border-box;width:min(34rem,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:0;border:1px solid #fff9;border-radius:24px;background:#fff9f7;box-shadow:0 6px 0 #b5a1b4,0 30px 75px #31182d66;overflow:auto;overscroll-behavior:contain}
+.lounge-window::backdrop{background:#28162880;backdrop-filter:blur(4px)}
+.lounge-window-bar{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 16px;color:#66425f;background:#fcf4f8;border-bottom:1px solid #e4d7e1;font:600 13px/1.4 Manrope,sans-serif}
+.lounge-window-bar button{min-height:44px;background:transparent;border:0;color:inherit;font:inherit;cursor:pointer}
+.lounge-window .theme-selection{margin:0;grid-template-columns:auto minmax(0,1fr);align-items:start;padding:clamp(16px,4vw,28px);gap:14px;border:0;border-radius:0}
+.lounge-window .theme-selection-actions{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;justify-content:start}
+.lounge-window :focus-visible{outline:2px solid #724267;outline-offset:2px}
+@media(max-width:680px){.lounge-board .theme-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.lounge-board .theme-tile{min-height:70px;padding:8px}.lounge-board .vibe-landscape{height:30px}}

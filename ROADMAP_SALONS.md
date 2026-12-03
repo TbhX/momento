@@ -5,3 +5,5 @@ La découverte et la préparation partagent une illustration statique de table p
 Vérifications locales : 600 tests réussis, build Pages réussi, illustration du build identique à la source. Reste à vérifier : lisibilité du formulaire et de son bouton sur téléphone physique, clavier ouvert.
 
 Le plateau de découverte regroupe les huit cartes. Une sélection ouvre une invitation modale ; fermer ramène au choix du thème. La découverte publique ne consomme aucune entrée. Les ombres sont statiques ; le léger mouvement au survol respecte la préférence de réduction des animations.
+
+Invitation publique : les repères de capacité, de conversation et de match se lisent directement dans la fenêtre. Les anciennes infobulles étaient attachées à la page derrière le dialogue. Connexion et inscription utilisent des écouteurs locaux plutôt que des attributs HTML exécutables. Vérifier encore cette fenêtre sur appareils physiques.

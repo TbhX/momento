@@ -86,3 +86,5 @@ details[open]>summary>.vibe-chevron{transform:rotate(225deg)}
 .lounge-window .theme-selection-actions{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;justify-content:start}
 .lounge-window :focus-visible{outline:2px solid #724267;outline-offset:2px}
 @media(max-width:680px){.lounge-board .theme-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.lounge-board .theme-tile{min-height:70px;padding:8px}.lounge-board .vibe-landscape{height:30px}}
+.lounge-facts{display:grid;gap:4px 14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));padding:0;margin:12px 0 0;list-style:none;font:500 13px/1.55 Manrope,sans-serif;color:var(--palette-ink,#453546)}
+.lounge-facts li::before{content:"";display:inline-block;width:5px;height:5px;margin-inline-end:7px;vertical-align:middle;border-radius:50%;background:var(--vibe,currentColor)}

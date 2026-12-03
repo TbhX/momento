@@ -11,3 +11,5 @@ Invitation publique : les repères de capacité, de conversation et de match se 
 Mobile : invitation ancrée en bas, contenu défilant entre fermeture et actions, prise en compte du bord système et du mouvement réduit. En paysage très court, toute la fenêtre peut défiler. Validation sur téléphone physique encore nécessaire.
 
 Table ronde : le choix des huit ambiances précède désormais le décor 3D. Si la scène publique ne peut pas se charger et qu’aucun plan de remplacement n’existe, les commandes indisponibles sont masquées. Le bandeau de la répétition membre répartit ses indicateurs sur deux colonnes sur mobile. À valider sur téléphone physique, notamment en paysage.
+
+Mes envies : les huit répétitions partagent deux étapes, avec affinage et préférences du thème repliés au départ. Le choix du mode et la confirmation restent séparés de la première étape. Un créneau expiré propose de retrouver les salons. Validation physique avec clavier iOS et Android encore à effectuer.

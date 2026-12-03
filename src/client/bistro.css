@@ -205,3 +205,23 @@
   .roundtable-demo .table-toolbar #tableClock {font-variant-numeric:tabular-nums;font-size:18px}
   .table-public-teaser>.bistro-stage {height:clamp(230px,38dvh,360px)}
 }
+
+/* Un espace de préparation, deux choix successifs. */
+.roundtable-demo[data-wish-preview=true] :is(.conversation-intro,.conversation-heading .home-eyebrow,.table-toolbar,.table-participants){display:none}
+.roundtable-demo[data-wish-preview=true] .table-event-info{background-image:none;padding:12px 16px}
+.roundtable-demo #callDemoPreflight[data-wish-step]{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+.roundtable-demo #callDemoPreflight[hidden]{display:none}
+.roundtable-demo #callDemoPreflight[data-wish-step="1"] :is(.table-device-preparation,.table-preflight-footer,.table-event-info,#callAccessNote,[data-wish-back]),
+.roundtable-demo #callDemoPreflight[data-wish-step="2"] :is(.table-preferences,[data-wish-next]),
+.roundtable-demo[data-wish-expired=true] :is(.table-preparation-panel,.table-room-column,.table-toolbar){display:none}
+.wish-step-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.wish-step-nav small{color:#634c68;font-weight:650}
+.wish-step-nav button,.wish-ended button{min-height:44px}
+.wish-ended{padding:clamp(18px,4vw,32px);border:1px solid var(--palette-line);border-radius:22px;background:#fffafb}
+.wish-ended h2{margin:0}.wish-ended p{margin:8px 0 16px}
+.roundtable-demo[data-wish-preview=true] .table-preferences{background:none;box-shadow:none;padding:0}
+.roundtable-demo[data-wish-preview=true] .table-preparation-panel{max-width:38rem;margin-inline:auto;width:100%;box-sizing:border-box}
+.roundtable-demo #tablePreferenceError:empty{display:none}
+.roundtable-demo[data-wish-preview=true]:not([data-call-floating=true]) .table-layout{display:flex;flex-direction:column;align-items:center}
+.roundtable-demo[data-wish-preview=true]:not([data-call-floating=true]) .table-layout>div{width:min(100%,38rem)}
+.roundtable-demo[data-wish-preview=true] .table-preflight-footer .table-entry-note{margin:0}

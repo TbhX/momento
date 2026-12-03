@@ -338,6 +338,15 @@ test('roundtable preparation groups wishes, devices and a full-width confirmatio
  try{await window.go('table');window.pauseCallClock();const p=document.querySelector('#callDemoPreflight');assert.ok(p.querySelector('.table-preferences #tableGender'));assert.ok(p.querySelector('.table-device-preparation #callDemoMode'));assert.ok(p.querySelector('.table-preflight-footer .primary'));assert.ok(p.querySelector('.table-preflight-footer .table-entry-note'));assert.equal(document.querySelector('.conversation-view').hidden,true);assert.equal(window.callVisits(),0);assert.equal(document.querySelector('#tableGender').value,'')}
  finally{v.dom.window.close()}
 });
+test('wishes advance without an entry, preserve choices on return and stop at expiry',async()=>{
+ const v=await experience(true),{window,document}=v;
+ try{await window.go('table');window.pauseCallClock();const panel=document.querySelector('#callDemoPreflight'),next=panel.querySelector('[data-wish-next]');
+ next.click();assert.equal(panel.dataset.wishStep,'1');assert.equal(document.activeElement.id,'tableGender');
+ window.tableFilter('all');next.click();assert.equal(panel.dataset.wishStep,'2');assert.equal(document.activeElement.id,'callDemoMode');
+ panel.querySelector('[data-wish-back]').click();assert.equal(panel.dataset.wishStep,'1');assert.equal(document.querySelector('#tableGender').value,'all');
+ window.elapseCall(7200);assert.equal(document.querySelector('.wish-ended').hidden,false);assert.equal(window.callVisits(),0);
+ }finally{v.dom.window.close()}
+});
 test('own salon cards open safe private previews without publishing, reserving or charging',async()=>{
  const v=await experience(true),{window,document,calls}=v;
  const room={id:'00000000-0000-4000-8000-000000000001',title:'<img src=x onerror=bad()>',description:'Mon prochain salon',theme:'travel',capacity:50,status:'draft',opensAt:new Date(Date.now()+86400000).toISOString(),city:'Paris',minAge:25,maxAge:45,modes:['audio','video'],women:0,men:0,waiting:0,color:'duo'};

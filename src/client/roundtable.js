@@ -89,7 +89,7 @@ function roundtableMount(f){
  const theme=MomentoThemes.get(f.table.theme);
  const summary=preparation.querySelector('summary');
  summary.classList.add('theme-'+theme.slug);
- summary.innerHTML=MomentoThemes.signatureHeading(theme.slug,'Préparer mon entrée',theme.label+' · Envies, horaire et audio/vidéo');
+ summary.innerHTML=MomentoThemes.signatureHeading(theme.slug,'Préparer mon entrée',theme.label+' · Avant le premier bonjour');
  const device=preflight.querySelector('.table-device-preparation'),mode=preflight.querySelector(':scope > label');if(mode)device.append(mode);
  const affinityPanel=MomentoThemes.mountPreferences(preflight.querySelector('.table-preferences'),f.table.theme,{value:f.table.themePreferences,onSave:value=>{f.table.themePreferences=value;if(f.table.theme==='astrology')tablePreferencesChanged()},isActive:()=>callDemoFlow===f&&salonOwner===f.owner&&accountReady});
  if(f.table.theme==='nearby'){affinityPanel.open=true;tableBindProximity(f,affinityPanel)}

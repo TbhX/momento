@@ -37,3 +37,29 @@
 .wish-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;padding-bottom:8px}
 .wish-options>label{display:grid;align-content:start;gap:6px;min-width:0}
 .wish-options .table-age-range{padding:0;border:0;background:transparent}
+
+/* A little bistro invitation, with its own space beside the schedule. */
+.roundtable-demo .table-event-info,
+.theme-discovery .vibe-invitation {
+  box-sizing:border-box;
+  background-color:#fff9f5;
+  background-image:url('/table-for-two.svg'),linear-gradient(115deg,#fff9f5 20%,var(--wash,#f6edf4));
+  background-repeat:no-repeat;
+  background-size:clamp(54px,12%,94px) auto,cover;
+  background-position:right 12px center,center;
+  padding-inline-end:clamp(82px,17%,122px);
+  border:1px solid var(--palette-line,#e8dce2);
+  border-radius:16px;
+}
+.theme-discovery .vibe-invitation {border-inline-start:3px solid var(--vibe)}
+.theme-discovery .vibe-invitation q {color:var(--palette-ink,#453546)}
+.roundtable-demo .table-event-info h2,
+.table-preparation-panel>summary .vibe-heading strong {
+  font-family:Georgia,serif;
+  font-weight:normal;
+  letter-spacing:-.02em;
+}
+.table-preparation-panel>summary .vibe-heading strong {font-size:clamp(21px,2vw,27px);line-height:1.2}
+@media(max-width:480px){
+  .theme-discovery .vibe-invitation {background-image:linear-gradient(115deg,#fff9f5,var(--wash,#f6edf4));background-size:cover;padding-inline-end:14px}
+}

@@ -117,3 +117,5 @@ details[open]>summary>.vibe-chevron{transform:rotate(225deg)}
   .lounge-window[open]{animation:lounge-rise .18s ease-out}
   @keyframes lounge-rise{from{transform:translateY(16px);opacity:.7}to{transform:none;opacity:1}}
 }
+
+.theme-preference-choices span:has(.zodiac-art){display:inline-flex;align-items:center;gap:.45rem}.zodiac-art{width:2rem;height:2rem;flex:none}

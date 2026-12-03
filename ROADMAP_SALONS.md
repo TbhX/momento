@@ -17,3 +17,7 @@ Mes envies : les huit répétitions partagent deux étapes, avec affinage et pr�
 Corrections de la préparation : pendant l’attente du départ, « Modifier mes envies » rend les champs éditables et annule le départ prévu. Un résultat du radar arrivé après la fermeture est ignoré ; enregistrer ses préférences ne remplace plus son message. Ces cas sont couverts par des tests locaux, sans coordonnées ni comptes de production.
 
 Accueil membre : choisir une ambiance ouvre son invitation même si le catalogue hébergé est vide. Test local des huit invitations puis préparations sans entrée consommée. La date de Paris des identifiants de répétition utilise les composantes année-mois-jour, indépendamment des séparateurs du navigateur.
+
+### Entrée continue et affichage des répétitions
+
+Les invitations thématiques proposent un départ immédiat après préparation. Un groupe horaire conserve ses rencontres et dispose d’une heure de sortie après la fin des arrivées. Les invitations personnalisées conservent leurs dates. Le salon Astro illustre les douze signes sans les déduire du profil. L’affichage commun audio/vidéo expose le plein écran et le placement de la miniature ; sur grand écran la fenêtre de table se déplace par sa poignée. Les appels réels, la géolocalisation d’autres membres et les admissions ne sont pas ouverts par ces changements. Validation sur appareils physiques et entre deux comptes à réaliser.

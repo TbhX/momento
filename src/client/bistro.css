@@ -184,3 +184,24 @@
  .roundtable-demo .call-moment-panel :is(p,small,summary,.text-button,.primary,.secondary){font-size:.875rem;line-height:1.5;white-space:normal;overflow-wrap:anywhere}
  .roundtable-demo .table-call-chrome button,.roundtable-demo .room-mobile-nav button{max-width:100%;height:auto;font-size:.875rem;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
 }
+
+/* Table ronde : le choix du salon précède la visite de la salle. */
+.theme-discovery .table-public-heading {
+  box-sizing:border-box;
+  padding:clamp(18px,4vw,36px);
+  margin:0 0 16px;
+  border:1px solid var(--palette-line,#eadce4);
+  border-radius:24px;
+  background:linear-gradient(115deg,#fff3f6,#fffcfa 55%,#ebf1ff);
+  box-shadow:0 6px 20px #6542580d;
+  text-align:start;
+}
+.theme-discovery .table-public-heading h1 {margin:.3em 0;line-height:1.08;text-wrap:balance}
+.theme-discovery .table-public-heading p {margin:0;max-width:48ch;line-height:1.5}
+.table-public-teaser>.bistro-stage[hidden] {display:none}
+@media(max-width:760px){
+  .roundtable-demo .table-toolbar {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:6px 12px;padding:12px 14px}
+  .roundtable-demo .table-toolbar>span {min-width:0;margin:0;overflow-wrap:anywhere;line-height:1.35}
+  .roundtable-demo .table-toolbar #tableClock {font-variant-numeric:tabular-nums;font-size:18px}
+  .table-public-teaser>.bistro-stage {height:clamp(230px,38dvh,360px)}
+}

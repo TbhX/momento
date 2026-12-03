@@ -270,7 +270,7 @@ test('a higher price between the quote and acceptance cannot create a purchase a
 });
 test('public roundtable engages without exposing participants, filters or private actions',async()=>{
  const v=await experience(),{window,document,calls}=v;
- try{await window.go('tablePreview');assert.match(document.querySelector('h1').textContent,/Moins de profils/);assert.equal(document.querySelectorAll('.table-seat').length,0);assert.equal(document.querySelector('#tablePublicGender'),null);assert.equal(document.querySelector('.table-public-actions'),null);assert.equal(document.querySelector('video'),null);assert.equal(calls.some(x=>x.startsWith('/api/service')),false);window.tablePublicJoin();assert.ok(document.querySelector('.onboarding-card'));assert.equal(calls.some(x=>x.startsWith('/api/service')),false);
+ try{await window.go('tablePreview');assert.match(document.querySelector('h1').textContent,/À quelle table/);assert.equal(document.querySelectorAll('.table-seat').length,0);assert.equal(document.querySelector('#tablePublicGender'),null);assert.equal(document.querySelector('.table-public-actions'),null);assert.equal(document.querySelector('video'),null);assert.equal(calls.some(x=>x.startsWith('/api/service')),false);window.tablePublicJoin();assert.ok(document.querySelector('.onboarding-card'));assert.equal(calls.some(x=>x.startsWith('/api/service')),false);
  }finally{v.dom.window.close()}
 });
 test('roundtable reuses 1:1 controls, filtered turns, consent, countdown and consumed local entry',async()=>{

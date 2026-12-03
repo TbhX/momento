@@ -9,3 +9,5 @@ Le plateau de découverte regroupe les huit cartes. Une sélection ouvre une inv
 Invitation publique : les repères de capacité, de conversation et de match se lisent directement dans la fenêtre. Les anciennes infobulles étaient attachées à la page derrière le dialogue. Connexion et inscription utilisent des écouteurs locaux plutôt que des attributs HTML exécutables. Vérifier encore cette fenêtre sur appareils physiques.
 
 Mobile : invitation ancrée en bas, contenu défilant entre fermeture et actions, prise en compte du bord système et du mouvement réduit. En paysage très court, toute la fenêtre peut défiler. Validation sur téléphone physique encore nécessaire.
+
+Table ronde : le choix des huit ambiances précède désormais le décor 3D. Si la scène publique ne peut pas se charger et qu’aucun plan de remplacement n’existe, les commandes indisponibles sont masquées. Le bandeau de la répétition membre répartit ses indicateurs sur deux colonnes sur mobile. À valider sur téléphone physique, notamment en paysage.

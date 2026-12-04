@@ -97,7 +97,7 @@ function roundtableMount(f){
  summary.classList.add('theme-'+theme.slug);
  summary.innerHTML=MomentoThemes.signatureHeading(theme.slug,'Préparer mon entrée',theme.label+' · Avant le premier bonjour');
  const device=preflight.querySelector('.table-device-preparation'),mode=preflight.querySelector(':scope > label');if(mode)device.append(mode);
- const affinityPanel=MomentoThemes.mountPreferences(preflight.querySelector('.table-preferences'),f.table.theme,{value:f.table.themePreferences,onSave:value=>{f.table.themePreferences=value;if(f.table.theme==='astrology')tablePreferencesChanged()},isActive:()=>callDemoFlow===f&&salonOwner===f.owner&&accountReady});
+ const affinityPanel=MomentoThemes.mountPreferences(preflight.querySelector('.table-preferences'),f.table.theme,{value:f.table.themePreferences,onTrack:track=>{if(callDemoAlive(f))f.table.spotifyTrack=track},onSave:value=>{f.table.themePreferences=value;if(f.table.theme==='astrology')tablePreferencesChanged()},isActive:()=>callDemoFlow===f&&salonOwner===f.owner&&accountReady});
  if(f.table.theme==='nearby'){
    const body=affinityPanel.querySelector('.theme-preferences-body'),extra=document.createElement('details');
    extra.className='wish-refine';extra.innerHTML='<summary>Mes idées de sortie · facultatif</summary>';
@@ -253,6 +253,7 @@ function tableSyncThemeMoment(f){
  const title=document.createElement('summary');panel.className='table-theme-moment theme-'+slug;title.innerHTML=MomentoThemes.signatureHeading(slug,slug==='music'?'Notre pause musicale':'Une question à deux',MomentoThemes.ambiance(slug).name);panel.append(title);
  const q=document.createElement('p');q.textContent=info.question;panel.append(q);
  if(slug!=='music')return;
+ if(f.table.spotifyTrack)panel.append(MomentoThemes.spotifyTrackCard(f.table.spotifyTrack));
  const hint=document.createElement('small');hint.textContent='Extraits Momento · écoute sur votre appareil. Le choix du partenaire est fictif.';panel.append(hint);
  const audio=document.createElement('audio');audio.controls=true;audio.preload='none';audio.hidden=true;
  for(const [label,track] of [['Mon morceau',info.mine],['Son morceau',info.peer]]){if(!track)continue;const b=document.createElement('button');b.type='button';b.className='secondary';b.classList.add('vibe-track');const play=document.createElement('span');play.className='vibe-play';play.setAttribute('aria-hidden','true');play.textContent='▶';const copy=document.createElement('span');const name=document.createElement('strong');name.textContent=label;const genre=document.createElement('small');genre.textContent=MomentoThemes.library[track];copy.append(name,genre);b.append(play,copy);b.onclick=()=>{if(!callDemoAlive(f)||panel.hidden||panel.dataset.turn!==key)return;audio.src='/track-'+track+'.mp4';audio.volume=.35;audio.hidden=false;f.themeAudio=audio;audio.play().catch(()=>{if(f.themeAudio===audio)hint.textContent='Utilisez le lecteur pour lancer ou reprendre l’extrait.'})};panel.append(b)}

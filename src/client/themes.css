@@ -119,3 +119,5 @@ details[open]>summary>.vibe-chevron{transform:rotate(225deg)}
 }
 
 .theme-preference-choices span:has(.zodiac-art){display:inline-flex;align-items:center;gap:.45rem}.zodiac-art{width:2rem;height:2rem;flex:none}
+
+.spotify-track-card{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;min-width:0}.spotify-track-card strong,.spotify-track-card small{flex-basis:100%;overflow-wrap:anywhere}.spotify-track-card a{display:inline-flex;align-items:center;min-height:44px}.spotify-track-card input{max-width:100%}

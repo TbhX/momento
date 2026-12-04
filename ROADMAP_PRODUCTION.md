@@ -541,3 +541,5 @@ Les rencontres publiques et les ventes restent fermées. La démonstration est e
 Les mises à jour de routine sont autorisées après vérification, en préservant les changements du propriétaire. Un push seul ne prouve pas un déploiement. Les paramètres opérationnels, identifiants et détails d’infrastructure restent dans le suivi privé.
 
 Spotify : échange PKCE et import des titres avec redirections manuelles refusées ; retour navigateur en français si échec. Tests isolés des redirections et pannes réseau. Import depuis un compte Spotify autorisé à vérifier par son titulaire.
+
+Salon Musique : un seul morceau parmi les vingt derniers titres aimés. Carte retrouvée dans la pause musicale de la répétition ; partage explicite du lien Spotify, écoute individuelle chez Spotify. Aucun envoi automatique dans une salle réelle. Reste à valider à deux comptes et à raccorder la remise en salle lors de l’ouverture des admissions.

@@ -543,3 +543,5 @@ Les mises à jour de routine sont autorisées après vérification, en préserva
 Spotify : échange PKCE et import des titres avec redirections manuelles refusées ; retour navigateur en français si échec. Tests isolés des redirections et pannes réseau. Import depuis un compte Spotify autorisé à vérifier par son titulaire.
 
 Salon Musique : un seul morceau parmi les vingt derniers titres aimés. Carte retrouvée dans la pause musicale de la répétition ; partage explicite du lien Spotify, écoute individuelle chez Spotify. Aucun envoi automatique dans une salle réelle. Reste à valider à deux comptes et à raccorder la remise en salle lors de l’ouverture des admissions.
+
+Salon Musique : le morceau choisi est visible sous la vidéo de la répétition dès le début du tête-à-tête, même quand « Notre pause musicale » est replié. Le partage reste explicite par lien ; aucune diffusion automatique au partenaire.

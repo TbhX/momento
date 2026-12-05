@@ -45,7 +45,7 @@ export async function spotifyRoute(request,{env,context,user,session,origin,limi
  if(path==='/api/spotify/likes'&&request.method==='GET'){
   let record;try{record=await readSpotify(env.AUTH_COOKIE_SECRET,context.jar.get(SPOTIFY_COOKIES[1]),user.id,session);if(record.kind!=='access'||typeof record.token!=='string'||!record.token)throw 0}catch{clear();throw fail('spotify_reconnect',401)}
   const response=await spotifyFetch(fetcher,'https://api.spotify.com/v1/me/tracks?limit=20&offset=0',{headers:{Authorization:'Bearer '+record.token}},'spotify_library_unavailable');
-  if(response.status===401){clear();throw fail('spotify_reconnect',401)}if(response.status===429)throw Object.assign(fail('spotify_rate_limited',429),{retryAfter:Math.min(3600,Math.max(1,Number(response.headers.get('Retry-After'))||60))});if(!response.ok)throw fail('spotify_library_unavailable',502);
+  if(response.status===401){clear();throw fail('spotify_reconnect',401)}if(response.status===403)throw fail('spotify_library_forbidden',403);if(response.status===429)throw Object.assign(fail('spotify_rate_limited',429),{retryAfter:Math.min(3600,Math.max(1,Number(response.headers.get('Retry-After'))||60))});if(!response.ok)throw fail('spotify_library_unavailable',502);
   const data=await response.json();return json({items:(Array.isArray(data.items)?data.items:[]).slice(0,20).flatMap(item=>{const t=item?.track;return t&&/^[A-Za-z0-9]{22}$/.test(t.id)&&typeof t.name==='string'?[{id:t.id,name:t.name.slice(0,180),artists:(Array.isArray(t.artists)?t.artists:[]).slice(0,5).map(a=>String(a?.name||'').slice(0,80)).join(', '),url:'https://open.spotify.com/track/'+t.id}]:[]}),limit:20});
  }
  throw fail('method_not_allowed',405);

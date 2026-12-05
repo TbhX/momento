@@ -547,3 +547,5 @@ Salon Musique : un seul morceau parmi les vingt derniers titres aimés. Carte re
 Salon Musique : le morceau choisi est visible sous la vidéo de la répétition dès le début du tête-à-tête, même quand « Notre pause musicale » est replié. Le partage reste explicite par lien ; aucune diffusion automatique au partenaire.
 
 Salon Musique : un lien direct vers un morceau Spotify peut être choisi sans importer la bibliothèque ; le lien est normalisé et affiché dans le tête-à-tête local. La lecture chez Spotify et la transmission à un autre membre restent distinctes.
+
+Import musical : le refus Spotify de lire la bibliothèque est distinct des expirations de session, limites et erreurs temporaires. Test local du refus fournisseur ; cause du signalement initial et accès avec un compte réel non vérifiés.

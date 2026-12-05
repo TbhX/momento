@@ -108,7 +108,17 @@
  }
  function bindSpotifyImport(panel,isActive,onTrack){
  let generation=0,busy=false,tracks=[];const status=panel.querySelector('[role=status]'),list=panel.querySelector('[data-spotify-likes]');const active=ticket=>panel.isConnected&&isActive()&&ticket===generation;
- async function request(path,post=false){const r=await fetch('/api/spotify/'+path,{method:post?'POST':'GET',credentials:'same-origin',cache:'no-store',headers:post?{'X-Momento-Request':'1'}:{}});const data=await r.json();if(!r.ok)throw Error(r.status===401?'Connectez Spotify pour accéder à vos titres.':r.status===429?'Trop de demandes. Réessayez plus tard.':'Spotify indisponible : vérifiez votre accès de test puis réessayez.');return data}
+ async function request(path,post=false){
+  let r;try{r=await fetch('/api/spotify/'+path,{method:post?'POST':'GET',credentials:'same-origin',cache:'no-store',headers:post?{'X-Momento-Request':'1'}:{}})}catch{throw Error('Connexion interrompue. Vérifiez votre réseau ou collez le lien du morceau.')}
+  const data=await r.json().catch(()=>null);
+  if(!r.ok||!data){let message='Service momentanément indisponible. Réessayez plus tard ou collez le lien du morceau.';
+   if(data?.error==='spotify_library_forbidden')message='Spotify refuse l’accès aux titres aimés de ce compte. Vous pouvez choisir un morceau en collant son lien.';
+   else if(data?.error==='spotify_reconnect')message='Reconnectez Spotify pour accéder à vos titres aimés.';
+   else if(data?.error==='authentication_required')message='Reconnectez-vous à Momento, puis revenez dans le salon Musique.';
+   else if(r.status===429)message='Trop de demandes. Patientez avant de réessayer ou collez le lien du morceau.';
+   throw Error(message)
+  }return data
+ }
  function render(){
   list.replaceChildren();if(!tracks.length){list.textContent='Aucun titre aimé disponible.';return}
   const label=document.createElement('label'),select=document.createElement('select');label.textContent='Mon morceau pour le salon';select.append(new Option('Choisir un titre',''));

@@ -27,6 +27,7 @@ test('Spotify library exposes bounded metadata only, handles malformed items and
  f.fetcher=async(url,init)=>{assert.equal(url,'https://api.spotify.com/v1/me/tracks?limit=20&offset=0');assert.equal(init.headers.Authorization,'Bearer TEST-ACCESS');return Response.json({items:[null,{track:{id:'invalid',name:'x'}},...Array.from({length:30},()=>({track:{id:'a'.repeat(22),name:'x'.repeat(300),artists:[null,{name:'artist'}],secret:'never'}}))]})};
  const result=await (await spotifyRoute(req('/api/spotify/likes'),f)).json();assert.equal(result.items.length,18);assert.equal(result.items[0].name.length,180);assert.deepEqual(Object.keys(result.items[0]),['id','name','artists','url']);assert.ok(!JSON.stringify(result).includes('TEST-ACCESS'));
  f.fetcher=async()=>new Response(null,{status:429,headers:{'Retry-After':'9000'}});await assert.rejects(spotifyRoute(req('/api/spotify/likes'),f),e=>e.status===429&&e.retryAfter===3600);
+ f.fetcher=async()=>new Response(null,{status:403});await assert.rejects(spotifyRoute(req('/api/spotify/likes'),f),e=>e.status===403&&e.message==='spotify_library_forbidden');
  f.fetcher=async()=>new Response(null,{status:401});await assert.rejects(spotifyRoute(req('/api/spotify/likes'),f),e=>e.status===401);assert.ok(cookies.every(n=>f.context.jar.get(n)===''));
 });
 test('Spotify cancellation and disconnect do not fetch or retain access',async()=>{

@@ -549,3 +549,5 @@ Salon Musique : le morceau choisi est visible sous la vidéo de la répétition 
 Salon Musique : un lien direct vers un morceau Spotify peut être choisi sans importer la bibliothèque ; le lien est normalisé et affiché dans le tête-à-tête local. La lecture chez Spotify et la transmission à un autre membre restent distinctes.
 
 Import musical : le refus Spotify de lire la bibliothèque est distinct des expirations de session, limites et erreurs temporaires. Test local du refus fournisseur ; cause du signalement initial et accès avec un compte réel non vérifiés.
+
+Salon Musique : réafficher la bibliothèque conserve le morceau choisi pour la répétition. Le test du parcours sélectionne un titre, recharge la liste, commence le tête-à-tête et vérifie le lien sous la vidéo. Un retour Spotify illisible est traité comme une indisponibilité, distincte d’une liste vide. Ces tests utilisent un fournisseur simulé ; l’import avec un compte Spotify autorisé et l’écoute sur deux appareils restent à valider.

@@ -545,3 +545,5 @@ Spotify : échange PKCE et import des titres avec redirections manuelles refusé
 Salon Musique : un seul morceau parmi les vingt derniers titres aimés. Carte retrouvée dans la pause musicale de la répétition ; partage explicite du lien Spotify, écoute individuelle chez Spotify. Aucun envoi automatique dans une salle réelle. Reste à valider à deux comptes et à raccorder la remise en salle lors de l’ouverture des admissions.
 
 Salon Musique : le morceau choisi est visible sous la vidéo de la répétition dès le début du tête-à-tête, même quand « Notre pause musicale » est replié. Le partage reste explicite par lien ; aucune diffusion automatique au partenaire.
+
+Salon Musique : un lien direct vers un morceau Spotify peut être choisi sans importer la bibliothèque ; le lien est normalisé et affiché dans le tête-à-tête local. La lecture chez Spotify et la transmission à un autre membre restent distinctes.

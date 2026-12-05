@@ -66,8 +66,8 @@ test('astro filters use fictional declared choices, never a missing sign as an a
  assert.ok(!themes.astroAllows('demo-1',prefs));assert.ok(!themes.astroAllows('demo-0',{...prefs,choices:[[]]}));
  assert.ok(themes.astroAllows('demo-13',{details:{signFilter:'Taureau'}}));
 });
-test('in-call music comes only from the local catalogue, and travel uses the chosen destination',()=>{
- assert.equal(themes.themeMoment('music',{details:{track:'https://example.com'}},'demo-1').mine,null);
- assert.deepEqual(themes.themeMoment('music',{details:{track:'soleil'}},'demo-1'),{question:'Quelle sera la musique de votre mariage et pourquoi ?',mine:'soleil',peer:'minuit'});
+test('legacy music preferences do not add a default song, and travel uses the chosen destination',()=>{
+ assert.equal(themes.cleanPreferences('music',{details:{track:'soleil'}}).details.track,undefined);
+ assert.deepEqual(themes.themeMoment('music',{details:{track:'soleil'}},'demo-1'),{question:'Quelle sera la musique de votre mariage et pourquoi ?'});
  assert.match(themes.themeMoment('travel',{choices:[['Japon']]},'demo-0').question,/Japon/);
 });

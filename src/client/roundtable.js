@@ -243,7 +243,6 @@ function tableBindProximity(f,panel){
  });
 }
 
-function tableStopThemeAudio(f){if(f?.themeAudio){f.themeAudio.pause();f.themeAudio=null}}
 function tableSyncThemeMoment(f){
  const panel=document.querySelector('.table-theme-moment');if(!panel)return;
  const visible=f.table.hasStarted&&!f.waitingPeer&&['date','vote','continued','private'].includes(f.state.phase);
@@ -255,14 +254,8 @@ function tableSyncThemeMoment(f){
  }
  const key=visible?f.state.personId+':'+f.state.round:'';
  if(panel.dataset.turn===key)return;
- tableStopThemeAudio(f);panel.dataset.turn=key;panel.hidden=!visible;panel.open=false;panel.replaceChildren();if(!visible)return;
+ panel.dataset.turn=key;panel.hidden=!visible;panel.open=false;panel.replaceChildren();if(!visible)return;
  const slug=f.table.theme,info=MomentoThemes.themeMoment(slug,f.table.themePreferences,f.state.personId);
  const title=document.createElement('summary');panel.className='table-theme-moment theme-'+slug;title.innerHTML=MomentoThemes.signatureHeading(slug,slug==='music'?'Notre pause musicale':'Une question à deux',MomentoThemes.ambiance(slug).name);panel.append(title);
  const q=document.createElement('p');q.textContent=info.question;panel.append(q);
- if(slug!=='music')return;
- const hint=document.createElement('small');hint.textContent='Extraits Momento · écoute sur votre appareil. Le choix du partenaire est fictif.';panel.append(hint);
- const audio=document.createElement('audio');audio.controls=true;audio.preload='none';audio.hidden=true;
- for(const [label,track] of [['Mon morceau',info.mine],['Son morceau',info.peer]]){if(!track)continue;const b=document.createElement('button');b.type='button';b.className='secondary';b.classList.add('vibe-track');const play=document.createElement('span');play.className='vibe-play';play.setAttribute('aria-hidden','true');play.textContent='▶';const copy=document.createElement('span');const name=document.createElement('strong');name.textContent=label;const genre=document.createElement('small');genre.textContent=MomentoThemes.library[track];copy.append(name,genre);b.append(play,copy);b.onclick=()=>{if(!callDemoAlive(f)||panel.hidden||panel.dataset.turn!==key)return;audio.src='/track-'+track+'.mp4';audio.volume=.35;audio.hidden=false;f.themeAudio=audio;audio.play().catch(()=>{if(f.themeAudio===audio)hint.textContent='Utilisez le lecteur pour lancer ou reprendre l’extrait.'})};panel.append(b)}
- panel.append(audio);panel.ontoggle=()=>{if(!panel.open)tableStopThemeAudio(f)};
 }
-globalThis.document?.addEventListener?.('visibilitychange',()=>{if(document.hidden&&typeof callDemoFlow!=='undefined')tableStopThemeAudio(callDemoFlow)});

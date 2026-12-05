@@ -831,11 +831,12 @@ test('late thematic arrival has twelve named sign illustrations and can position
 test('chosen Spotify song is visible directly in an active table call without opening the music panel',async()=>{
  const v=await experience(true),{window:w,document:d}=v;
  try{await w.go('table');w.tableDemoOpen('music');w.pauseCallClock();
+  assert.equal(d.querySelector('[data-detail=track]'),null);
   const fallback=w.fetch,id='1234567890123456789012';w.fetch=(path,opts)=>path==='/api/spotify/likes'?Promise.resolve(Response.json({items:[{id,name:'Mon titre',artists:'Mon artiste'}]})):fallback(path,opts);
   d.querySelector('[data-spotify-load]').click();await new Promise(r=>setImmediate(r));const picker=d.querySelector('[data-spotify-likes] select');picker.value=id;picker.dispatchEvent(new w.Event('change',{bubbles:true}));
   d.querySelector('[data-spotify-load]').click();await new Promise(r=>setImmediate(r));assert.equal(d.querySelector('[data-spotify-likes] select').value,id);
   const card=d.querySelector('.conversation-view .table-call-spotify');assert.equal(card.hidden,true);
   w.tableFilter('all');w.callDemoStart();w.callSessionPeerArrived();
-  assert.equal(card.hidden,false);assert.equal(d.querySelector('.table-theme-moment').open,false);assert.match(card.textContent,/Mon titre/);assert.equal(card.querySelector('a').href,'https://open.spotify.com/track/'+id);
+  assert.equal(card.hidden,false);assert.equal(d.querySelector('.table-theme-moment').open,false);assert.equal(d.querySelector('.table-theme-moment audio, .table-theme-moment .vibe-track'),null);assert.equal(card.querySelectorAll('a').length,1);assert.match(card.textContent,/Mon titre/);assert.equal(card.querySelector('a').href,'https://open.spotify.com/track/'+id);
  }finally{v.dom.window.close()}
 });

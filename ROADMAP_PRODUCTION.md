@@ -32,11 +32,11 @@ Salons, Mes salons et Amis restent au premier niveau. Le profil est dans l’en-
 
 ## Repères visuels des salons
 
-Les huit thèmes partagent un pictogramme et une invitation courte entre les tuiles, les envies et le tête-à-tête. Les commandes Spotify sont facultatives et repliées ; les extraits distinguent le morceau du membre de celui du partenaire fictif.
+Les huit thèmes partagent un pictogramme et une invitation courte entre les tuiles, les envies et le tête-à-tête. Les commandes Spotify sont facultatives et repliées ; seul le morceau Spotify choisi est proposé dans la répétition.
 
 ## Conversations thématiques
 
-Dans la répétition, trois extraits instrumentaux Momento sont écoutables à la demande sur son appareil. Le profil fictif a son propre morceau. Les questions accompagnent le thème et les choix de visite ; le radar conserve le rayon maximal de 20 km. Le filtre Astro permet un signe précis ou le même élément, à titre ludique. Les choix ne sont pas transmis entre membres ; une écoute synchronisée et un essai sur deux appareils restent à valider.
+Dans la répétition, le membre peut ouvrir le seul morceau Spotify qu’il a choisi. Les questions accompagnent le thème et les choix de visite ; le radar conserve le rayon maximal de 20 km. Le filtre Astro permet un signe précis ou le même élément, à titre ludique. Les choix ne sont pas transmis entre membres ; une écoute synchronisée et un essai sur deux appareils restent à valider.
 
 ## Film de l’accueil
 
@@ -551,3 +551,5 @@ Salon Musique : un lien direct vers un morceau Spotify peut être choisi sans im
 Import musical : le refus Spotify de lire la bibliothèque est distinct des expirations de session, limites et erreurs temporaires. Test local du refus fournisseur ; cause du signalement initial et accès avec un compte réel non vérifiés.
 
 Salon Musique : réafficher la bibliothèque conserve le morceau choisi pour la répétition. Le test du parcours sélectionne un titre, recharge la liste, commence le tête-à-tête et vérifie le lien sous la vidéo. Un retour Spotify illisible est traité comme une indisponibilité, distincte d’une liste vide. Ces tests utilisent un fournisseur simulé ; l’import avec un compte Spotify autorisé et l’écoute sur deux appareils restent à valider.
+
+Salon Musique : retrait des trois extraits Momento et du titre attribué au partenaire fictif. Le test du tête-à-tête vérifie le lien du morceau choisi et l’absence de lecteur de démonstration. Écoute individuelle sur Spotify ; partage entre deux appareils à valider.

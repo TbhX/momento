@@ -58,7 +58,6 @@ details[open]>summary>.vibe-chevron{transform:rotate(225deg)}
 .theme-preferences,.table-theme-moment{background:linear-gradient(130deg,var(--wash),#fffafb 85%);border-color:color-mix(in srgb,var(--vibe) 24%,white)}
 .vibe-spotify{min-width:0}.vibe-spotify>summary{font-size:13px;padding:8px 0;min-height:40px}.vibe-spotify[open]{padding-bottom:10px}
 .table-theme-moment{padding:0;overflow-wrap:anywhere}.table-theme-moment>p{margin:0 12px 9px;padding:10px 12px;background:#ffffffbf;border-inline-start:3px solid var(--vibe);font:italic 18px/1.4 Georgia,serif}
-.table-theme-moment>small,.table-theme-moment>audio{margin:8px 12px;max-width:calc(100% - 24px)}.table-theme-moment .vibe-track{display:inline-flex;align-items:center;text-align:left;gap:10px;margin:5px 0 8px 12px;min-height:44px;max-width:calc(100% - 24px)}.vibe-track strong,.vibe-track small{display:block}.vibe-play{color:var(--vibe)}
 @media(max-width:760px){.theme-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.theme-tile{padding:12px}.theme-tile-arrow{display:block}}
 .theme-selection-symbol .vibe-badge,.theme-room-symbol .vibe-badge{width:44px;height:44px}.theme-selection-symbol .vibe-badge svg,.theme-room-symbol .vibe-badge svg{width:25px;height:25px;color:var(--vibe)}
 

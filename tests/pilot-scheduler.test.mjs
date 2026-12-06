@@ -1,4 +1,6 @@
 import test from 'node:test';
+import {JSDOM} from 'jsdom';
+import {mountAudioPanel} from '../development/thematic/audio-panel.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createSupabaseFixture} from './helpers/supabase-fixture.mjs';
@@ -10,6 +12,10 @@ for (const source of ['schemas','migrations']) test('isolated audio pilot: atomi
  const confirm=async(user,aal='aal1')=>db.transaction(async tx=>{
   await actor(tx,user,aal);await own(tx);
   return (await tx.query("select private.pilot_confirm_audio($1,array['woman','man'],array['love'],18,100) ok",[room])).rows[0].ok;
+ });
+ const turnFor=(user,action='state',expected=null,session=user)=>db.transaction(async tx=>{
+  await actor(tx,user,'aal1',session);
+  return (await tx.query('select private.pilot_audio_turn($1,$2,$3) as result',[room,action,expected])).rows[0].result;
  });
  // Move the fixture event only, without waiting five minutes per turn.
  async function turn(i){
@@ -39,6 +45,45 @@ for (const source of ['schemas','migrations']) test('isolated audio pilot: atomi
   assert.equal(first.encounterIds.length,2);
   assert.deepEqual(await reservePilotRound(db,room,0),first);
   assert.equal((await reservePilotRound(db,room,1)).status,'not_started');
+  const hidden={state:'unavailable',mediaEnabled:false};
+  assert.deepEqual(await turnFor(ids[0]),hidden);
+  await db.exec('update private.call_readiness_settings set enabled=true');
+  const [a,b,c,d]=await Promise.all(ids.map(user=>turnFor(user)));
+  assert.deepEqual(Object.keys(a).sort(),['bothReady','encounterId','endsAt','mediaEnabled','selfReady','state']);
+  assert.notEqual(a.encounterId,b.encounterId);
+  assert.ok(first.encounterIds.includes(a.encounterId));
+  const peer=c.encounterId===a.encounterId?ids[2]:ids[3];
+  assert.equal([c,d].filter(x=>x.encounterId===a.encounterId).length,1);
+  await db.query('insert into auth.sessions(id,user_id) values($1,$2)',[id(80),ids[0]]);
+  assert.deepEqual(await turnFor(ids[0],'state',null,id(80)),hidden);
+  assert.deepEqual(await turnFor(ids[0],'leave',a.encounterId,id(80)),hidden);
+  assert.deepEqual(await turnFor(ids[1],'prepare',a.encounterId),hidden);
+  assert.deepEqual(await turnFor(ids[1],'leave',a.encounterId),hidden);
+  await assert.rejects(turnFor(ids[0],'prepare'),/invalid_request/);
+  const dom=new JSDOM('<main></main>',{pretendToBeVisual:true});
+  const host=dom.window.document.querySelector('main');
+  let pending;
+  const destroy=mountAudioPanel(host,(action,expected)=>pending=turnFor(ids[0],action,expected));
+  try{
+   await pending;
+   assert.match(host.textContent,/Votre tour est disponible/);
+   host.querySelector('button').click();
+   assert.equal((await pending).bothReady,false);
+   assert.match(host.textContent,/En attente de votre partenaire/);
+  }finally{destroy();dom.window.close()}
+  const both=await turnFor(peer,'prepare',a.encounterId);
+  assert.equal(both.bothReady,true);assert.equal(both.mediaEnabled,false);assert.equal(both.state,'waiting');
+  assert.equal((await turnFor(ids[0],'heartbeat',a.encounterId)).bothReady,true);
+  await db.exec('update private.call_readiness_settings set enabled=false');
+  assert.equal((await turnFor(peer,'leave',a.encounterId)).state,'closed');
+  await db.exec('update private.call_readiness_settings set enabled=true');
+  assert.deepEqual(await turnFor(ids[0]),hidden);
+  assert.equal(await confirm(ids[1]),true);
+  assert.equal((await turnFor(ids[1])).encounterId,b.encounterId);
+  await db.query("update private.pilot_checkins set checked_at=clock_timestamp()-interval '46 seconds' where entry_id=$1",[ids[1]]);
+  assert.deepEqual(await turnFor(ids[1]),hidden);
+  assert.equal(await confirm(ids[1]),true);
+  assert.deepEqual(await turnFor(ids[1]),hidden);
   await db.query('delete from auth.sessions where id=$1',[ids[0]]);
   await db.query("insert into auth.mfa_factors(id,user_id,status) values($1,$1,'verified')",[ids[1]]);
   assert.equal(await confirm(ids[0]),false);
@@ -58,7 +103,49 @@ for (const source of ['schemas','migrations']) test('isolated audio pilot: atomi
   assert.equal((await turn(3)).encounterIds.length,2);
   const pairs=(await db.query('select user_a,user_b,status from public.encounters')).rows;
   assert.equal(new Set(pairs.map(e=>e.user_a+e.user_b)).size,4);
-  assert.ok(pairs.every(e=>e.status==='scheduled'));
+  assert.equal(pairs.filter(e=>e.status==='cancelled').length,1);
+  assert.equal(pairs.filter(e=>e.status==='scheduled').length,3);
+  const fresh=await turnFor(ids[0]);
+  assert.ok(fresh.encounterId && fresh.encounterId!==a.encounterId);
+  assert.deepEqual(await turnFor(ids[0],'prepare',a.encounterId),hidden);
+  assert.equal((await turnFor(ids[0])).selfReady,false);
   assert.deepEqual((await turn(4)).encounterIds,[]);
  }finally{await db.close()}
+});
+
+test('a late preparation cannot revive an audio panel after leave or teardown',async()=>{
+ const dom=new JSDOM('<main></main>',{pretendToBeVisual:true});
+ const host=dom.window.document.querySelector('main'), calls=[];
+ const destroy=mountAudioPanel(host,(action,expected)=>new Promise(resolve=>calls.push({action,expected,resolve})));
+ try{
+  const state={state:'waiting',encounterId:id(40),selfReady:false,bothReady:false,mediaEnabled:false};
+  calls[0].resolve(state);await new Promise(r=>setImmediate(r));
+  const [prepare,leave]=host.querySelectorAll('button');
+  prepare.click();leave.click();
+  assert.deepEqual(calls.map(c=>[c.action,c.expected]),[['state',null],['prepare',id(40)],['leave',id(40)]]);
+  calls[2].resolve({state:'closed',mediaEnabled:false});calls[1].resolve({...state,selfReady:true});
+  await new Promise(r=>setImmediate(r));assert.match(host.textContent,/quitté/);
+  prepare.click();destroy();calls[3].resolve(state);await new Promise(r=>setImmediate(r));assert.equal(host.textContent,'');
+ }finally{dom.window.close()}
+});
+
+test('only a visible prepared member renews; returning checks the new assignment first',async()=>{
+ const dom=new JSDOM('<main></main>',{pretendToBeVisual:true});
+ const w=dom.window,d=w.document,host=d.querySelector('main'),calls=[];
+ let tick,hidden=false;
+ Object.defineProperty(d,'hidden',{get:()=>hidden});
+ w.setTimeout=(fn,ms)=>{assert.equal(ms,15000);tick=fn;return 1};
+ w.clearTimeout=()=>{tick=null};
+ const destroy=mountAudioPanel(host,async(action,expected)=>{
+  calls.push([action,expected]);
+  return {state:'waiting',encounterId:id(50),selfReady:true,bothReady:true,mediaEnabled:false};
+ });
+ try{
+  await new Promise(r=>setImmediate(r));await tick();
+  assert.deepEqual(calls[1],['heartbeat',id(50)]);
+  hidden=true;d.dispatchEvent(new w.Event('visibilitychange'));assert.equal(tick,null);
+  hidden=false;d.dispatchEvent(new w.Event('visibilitychange'));await new Promise(r=>setImmediate(r));
+  assert.deepEqual(calls[2],['state',null]);
+  host.remove();await tick();assert.equal(calls.length,3);
+ }finally{destroy();w.close()}
 });

@@ -15,7 +15,8 @@ create table private.pilot_checkins (
  checked_at timestamptz not null,
  genders text[] not null, intentions text[] not null,
  min_age int not null check(min_age between 18 and 100),
- max_age int not null check(max_age between min_age and 100)
+ max_age int not null check(max_age between min_age and 100),
+ confirmation_id uuid not null unique default gen_random_uuid()
 );
 alter table private.pilot_rounds enable row level security;
 alter table private.pilot_checkins enable row level security;
@@ -26,7 +27,7 @@ create function private.pilot_confirm_audio(room uuid, genders text[], intention
 returns boolean language plpgsql set search_path='' as $$
 begin
  if not private.has_active_session() then return false; end if;
- insert into private.pilot_checkins
+ insert into private.pilot_checkins(entry_id,session_id,assurance,checked_at,genders,intentions,min_age,max_age)
  select n.id,(auth.jwt()->>'session_id')::uuid,
   case when auth.jwt()->>'aal'='aal2' then 'aal2' else 'aal1' end,
   clock_timestamp(),$2,$3,$4,$5
@@ -37,7 +38,12 @@ begin
  and exists(select 1 from private.runtime_settings where singleton and admissions_enabled and billing_environment='test')
  on conflict(entry_id) do update set session_id=excluded.session_id,assurance=excluded.assurance,
  checked_at=excluded.checked_at,genders=excluded.genders,intentions=excluded.intentions,
- min_age=excluded.min_age,max_age=excluded.max_age;
+ min_age=excluded.min_age,max_age=excluded.max_age,
+ confirmation_id=case when private.pilot_checkins.session_id=excluded.session_id
+  and private.pilot_checkins.checked_at>excluded.checked_at-interval '45 seconds'
+  and (private.pilot_checkins.genders,private.pilot_checkins.intentions,private.pilot_checkins.min_age,private.pilot_checkins.max_age)
+   =(excluded.genders,excluded.intentions,excluded.min_age,excluded.max_age)
+ then private.pilot_checkins.confirmation_id else excluded.confirmation_id end;
  return found;
 end $$;
 revoke all on function private.pilot_confirm_audio(uuid,text[],text[],int,int) from public,anon,authenticated,service_role;
@@ -54,3 +60,61 @@ end $$;
 revoke all on function private.pilot_forget_checkin() from public,anon,authenticated,service_role;
 create trigger pilot_forget_checkin after delete or update on public.room_presence
  for each row execute function private.pilot_forget_checkin();
+
+-- Keep only opaque confirmation references. Rejoining cannot revive a previous pair.
+create table private.pilot_pair_confirmations (
+ encounter_id uuid primary key references public.encounters on delete cascade,
+ confirmation_a uuid not null, confirmation_b uuid not null,
+ check(confirmation_a<>confirmation_b)
+);
+alter table private.pilot_pair_confirmations enable row level security;
+revoke all on private.pilot_pair_confirmations from public,anon,authenticated,service_role;
+
+-- Isolated authenticated adapter: discovery by room, mutations pinned to the displayed turn.
+-- No browser-supplied user, partner, round, clock, media mode or authorization.
+create function private.pilot_audio_turn(p_room uuid,p_action text,p_expected uuid default null)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare
+ actor uuid:=auth.uid(); moment timestamptz:=clock_timestamp(); item uuid; result jsonb;
+ unavailable constant jsonb:='{"state":"unavailable","mediaEnabled":false}';
+begin
+ if p_action is null or p_action not in ('state','prepare','heartbeat','leave')
+    or (p_action<>'state' and p_expected is null) then raise exception 'invalid_request'; end if;
+ if not private.is_active_member() then raise exception 'registration_required'; end if;
+ -- A withdrawal remains possible after shutdown, but must match this member and pilot.
+ if p_action='leave' then
+  if not exists(select 1 from private.pilot_pair_confirmations pc join public.encounters e on e.id=pc.encounter_id
+   join private.pilot_checkins c on c.confirmation_id=case when actor=e.user_a then pc.confirmation_a else pc.confirmation_b end
+   where c.session_id=(auth.jwt()->>'session_id')::uuid and e.id=p_expected and e.room_id=p_room and actor in(e.user_a,e.user_b)
+   and e.status in ('scheduled','live') and e.ends_at>moment) then return unavailable; end if;
+  return private.call_readiness(p_expected,'leave',null);
+ end if;
+ select e.id into item from private.round_assignments ra
+ join public.encounters e on e.id=ra.encounter_id
+ join private.pilot_pair_confirmations pc on pc.encounter_id=e.id
+ join private.pilot_rounds r on r.room_id=e.room_id and r.round_number=e.round_number and e.id=any(r.encounter_ids)
+ where ra.user_id=actor and ra.room_id=p_room and e.status in ('scheduled','live')
+ and e.starts_at<=moment and e.ends_at>moment and e.starts_at=r.starts_at and e.ends_at=r.ends_at
+ and exists(select 1 from private.runtime_settings where singleton and admissions_enabled and billing_environment='test')
+ and (select count(*) from private.pilot_checkins c
+  join public.room_presence p on p.entry_id=c.entry_id and p.room_id=e.room_id
+  join auth.sessions s on s.id=c.session_id and s.user_id=p.user_id
+  where (p.user_id,c.confirmation_id) in ((e.user_a,pc.confirmation_a),(e.user_b,pc.confirmation_b))
+  and (p.user_id<>actor or c.session_id=(auth.jwt()->>'session_id')::uuid)
+  and p.active and p.expires_at>moment and (s.not_after is null or s.not_after>moment)
+  and (c.assurance='aal2' or not exists(select 1 from auth.mfa_factors f where f.user_id=p.user_id and f.status='verified'))
+  and ((c.checked_at<=moment and c.checked_at>moment-interval '45 seconds')
+       or private.call_participant_valid(e.id,p.user_id,moment,'test')))=2
+ order by e.starts_at desc limit 1;
+ if item is null or (p_expected is not null and p_expected<>item) then
+  perform private.community_read_limit();return unavailable;
+ end if;
+ result:=private.call_readiness(item,p_action,case when p_action='prepare' then 'audio' end);
+ if result->>'state' not in ('waiting','ready') then return unavailable; end if;
+ return jsonb_build_object('encounterId',item,'state',result->>'state','selfReady',result->'selfReady',
+  'bothReady',result->'bothReady','endsAt',result->'endsAt','mediaEnabled',false);
+end $$;
+revoke all on function private.pilot_audio_turn(uuid,text,uuid) from public,anon,authenticated,service_role;
+grant execute on function private.pilot_audio_turn(uuid,text,uuid) to authenticated;
+-- Only in this isolated fixture: prevent bypassing the pilot binding via the generic RPC.
+revoke execute on function private.call_readiness(uuid,text,text) from authenticated;

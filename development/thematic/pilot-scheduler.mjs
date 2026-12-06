@@ -20,7 +20,7 @@ export async function reservePilotRound(db, roomId, roundIndex) {
    throw Error('pilot_round_conflict');
 
   const {rows:[{now}]} = await tx.query('select clock_timestamp() as now');
-  const {rows} = await tx.query(`select u.id,u.gender,u.age,c.checked_at,c.genders,c.intentions,c.min_age,c.max_age,
+  const {rows} = await tx.query(`select u.id,u.gender,u.age,c.confirmation_id,c.checked_at,c.genders,c.intentions,c.min_age,c.max_age,
    coalesce((select max(round_number) from private.round_assignments where room_id=$1 and user_id=u.id and round_number<$3),-1) last_round
    from public.room_presence p join public.profiles u on u.id=p.user_id and u.status='active'
    join public.room_entries n on (n.id,n.user_id,n.room_id)=(p.entry_id,p.user_id,p.room_id)
@@ -47,9 +47,12 @@ export async function reservePilotRound(db, roomId, roundIndex) {
   });
   if (plan.status!=='proposed') return {status:plan.status};
   const times = [new Date(plan.startsAt),new Date(plan.endsAt)], encounterIds = [];
+  const confirmations = new Map(rows.map(row=>[row.id,row.confirmation_id]));
   for (const {members:[a,b]} of plan.pairs) {
    const {rows:[{id}]} = await tx.query(`insert into public.encounters(room_id,round_number,user_a,user_b,starts_at,ends_at,status)
     values($1,$2,$3,$4,$5,$6,'scheduled') returning id`,[...key,a,b,...times]);
+   await tx.query('insert into private.pilot_pair_confirmations(encounter_id,confirmation_a,confirmation_b) values($1,$2,$3)',
+    [id,confirmations.get(a),confirmations.get(b)]);
    encounterIds.push(id);
   }
   // Seal even an empty round; a slow or failed writer rolls everything back.

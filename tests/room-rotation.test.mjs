@@ -199,5 +199,5 @@ test('nearby requires both fresh opt-ins and both radii including position uncer
  b.location.longitude=.19;assert.equal(count(),0);b.location.longitude=0;
  b.location.consented=false;assert.equal(count(),0);b.location.consented=true;
  b.location.measuredAt-=PRESENCE_TTL_MS;assert.equal(count(),0);
- delete b.location;assert.equal(count(),0);s.theme='music';assert.equal(count(),1);
+ delete b.location;assert.equal(count(),0);assert.deepEqual(planRoomRound(s).waiting.map(p=>p.reason),['no_compatible_presence','no_compatible_presence']);s.theme='music';assert.equal(count(),1);
 });

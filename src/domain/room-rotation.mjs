@@ -110,7 +110,7 @@ export function planRoomRound(snapshot) {
   }
   for (const p of eligible.sort(priority)) {
     if (matched.has(p.id)) continue;
-    const peers = eligible.filter(q => q.gender !== p.gender && compatible(p, q, now) && !blocked.has(pairKey(p.id, q.id)));
+    const peers = eligible.filter(q => q.gender !== p.gender && nearEnough(p, q) && compatible(p, q, now) && !blocked.has(pairKey(p.id, q.id)));
     const reason = peers.length === 0 ? 'no_compatible_presence' : peers.every(q => seen.has(pairKey(p.id, q.id))) ? 'all_met' : 'waiting_for_pair';
     base.waiting.push({id: p.id, reason});
   }

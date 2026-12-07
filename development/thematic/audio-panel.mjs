@@ -35,12 +35,16 @@ export function mountAudioPanel(host, request) {
    status.textContent=result.bothReady?'Vous êtes tous les deux prêts. Micro éteint.':
     result.selfReady?'En attente de votre partenaire. Micro éteint.':'Votre tour est disponible. Micro éteint.';
    if(result.selfReady)timer=win.setTimeout(()=>run('heartbeat'),15000);
-  } catch {
+  } catch (error) {
    if(seq!==version || disposed)return;
-   if(action==='leave'){
+   if(error?.status===401||error?.status===403){
+    clear('Reconnectez-vous à Momento pour vérifier votre tour.');
+   }else if(action==='leave'){
     status.textContent='Départ non confirmé. Réessayez de quitter ce tour.';
     prepare.hidden=true;
-   }else clear('Connexion interrompue. Actualisez pour vérifier votre tour.');
+   }else if(error?.status===429)clear('Trop de demandes. Patientez avant d’actualiser.');
+   else if(error?.status===409)clear('Votre préparation a expiré. Actualisez votre tour.');
+   else clear('Connexion interrompue. Actualisez pour vérifier votre tour.');
   } finally {
    if(seq===version){busy=false;prepare.disabled=false;leave.disabled=false}
   }

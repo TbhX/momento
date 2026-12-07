@@ -287,7 +287,7 @@ async function authenticationRoute(request,env,config,context){
  throw authFailure('not_found',404);
 }
 
-export function withExternalAuth(application,{staticHeaders={},staticBinding='PUBLIC_ASSETS',mediaCodec}={}){const worker={async fetch(request,env,ctx){
+export function withExternalAuth(application,{staticHeaders={},staticBinding='PUBLIC_ASSETS',mediaCodec,memberService}={}){const worker={async fetch(request,env,ctx){
  const url=new URL(request.url),authPath=url.pathname.startsWith('/api/auth/');
  const headers=new Headers(request.headers);
  // External requests can forge platform headers. Remove them before EVERY route.
@@ -313,6 +313,11 @@ export function withExternalAuth(application,{staticHeaders={},staticBinding='PU
   await requireMFA(context,data.user);
   if(spotifyPath){const current=await context.supabase.auth.getSession();return context.finish(await spotifyRoute(clean,{env,context,user:data.user,session:accessSessionId(current.data?.session),origin:config.origin,limit:async id=>{await countAttempt(env,'spotify-account',id,20,60000);await countAttempt(env,'spotify-ip',clientIP(clean),40,60000)},claim:(key,expires)=>reserveRecovery(env,key,expires)}))}
   if(usesSupabaseData(env)){
+   // Optional build-time adapter, never selected by a request or environment flag.
+   if(memberService && url.pathname.startsWith('/api/service/')){
+    const extra=await memberService(clean,{supabase:context.supabase,origin:config.origin,readJSON:limitedJSON});
+    if(extra)return context.finish(extra);
+   }
    const response=await supabaseAccountAPI(clean,env,context,data.user.id,{readJSON:limitedJSON,mediaCodec,origin:config.origin});
    if(url.pathname==='/api/me'&&clean.method==='DELETE'&&response.ok)clearIdentityCookies(context);
    return context.finish(response);

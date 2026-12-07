@@ -1,4 +1,6 @@
 import {test} from 'node:test';
+import {pilotWorker} from '../development/thematic/audio-worker.mjs';
+import {audioTransport} from '../development/thematic/audio-client.mjs';
 import assert from 'node:assert/strict';
 import {withExternalAuth,externalAuthConfiguration} from '../worker/external-auth.mjs';
 
@@ -32,6 +34,7 @@ function fixture(){
     case 'save_profile':f.profile={id,display_name:body.p_name,age:body.p_age,city:body.p_city,status:'active',created_at:'2026-10-20T08:00:00Z',profession:'',bio:'',gender:'unspecified'};return json(f.profile);
     case 'commit_profile_media':{const old=f.media.find(m=>m.kind===body.p_kind)?.object_path??null;f.media=f.media.filter(m=>m.kind!==body.p_kind);if(body.p_path)f.media.push({kind:body.p_kind,object_path:body.p_path,updated_at:'2026-10-20T09:00:00Z'});return json(old);}
     case 'room_photo_path':return json(f.roomPhoto??null);
+    case 'pilot_audio_turn':return json(f.pilot);
     case 'account_status':return json({premium:false,admin:false,unlimited:false,dailyLimit:1,used:0,bookingLimit:1});
     case 'export_hosted_rooms':return json({owned:[],registrations:[]});
     case 'export_call_readiness':return f.readinessExportError?Response.json({message:f.readinessExportError},{status:400}):json([{encounterId:'fixture-encounter',mode:'audio',preparedAt:'2026-11-17T00:00:00Z',checkedAt:'2026-11-17T00:00:00Z',leftAt:null}]);
@@ -237,3 +240,42 @@ test('Spotify connection preserves active-session and MFA guards, secure cookies
  user.factors=[{factor_type:'totp',status:'verified',id:'fixture'}];try{assert.equal((await connect()).status,403)}finally{delete user.factors}
  r=await worker.fetch(req('/api/auth/logout',{method:'POST',cookie:b.header()}),e);assert.equal(r.status,200);assert.ok(r.headers.getSetCookie().some(c=>c.startsWith('__Host-momento-spotify-flow=')&&c.includes('Max-Age=0')));
 }));
+
+test('audio pilot uses authenticated cookies, rejects cross-site and revoked sessions and strips private fields',async()=>run(async c=>{
+ const path='/api/service/pilot-audio/'+id;
+ const call=(body,headers={})=>pilotWorker.fetch(req(path,{cookie:c.b.header(),method:'POST',body,headers}),c.e);
+ const valid={action:'prepare',expected:sid};
+ const calls=()=>c.f.calls.filter(x=>x.path.endsWith('/pilot_audio_turn'));
+ assert.equal((await pilotWorker.fetch(req(path),c.e)).status,401);
+ assert.equal((await call(valid,{Origin:'https://other.invalid'})).status,403);
+ assert.equal((await call(valid,{'X-Momento-Request':'0'})).status,403);
+ assert.equal((await call({...valid,user:id})).status,400);
+ assert.equal((await call({action:'prepare'})).status,400);
+ assert.equal((await call({action:'join',expected:sid})).status,400);
+ assert.equal((await call('x'.repeat(513))).status,413);
+ const disabled=await c.worker.fetch(req(path,{cookie:c.b.header()}),c.e);
+ assert.equal(disabled.status,503);assert.equal((await disabled.json()).error,'feature_not_ready');
+ assert.equal(calls().length,0);
+ c.f.pilot={state:'waiting',mediaEnabled:false,encounterId:sid,selfReady:true,bothReady:false,
+  endsAt:'2026-12-07T20:00:00Z',session:'private',token:'private',user:id};
+ const response=await call(valid);
+ assert.equal(response.status,200);assert.match(response.headers.get('cache-control'),/no-store/);
+ assert.deepEqual(await response.json(),{state:'waiting',mediaEnabled:false,encounterId:sid,selfReady:true,bothReady:false,endsAt:'2026-12-07T20:00:00.000Z'});
+ assert.equal(calls()[0].apikey,pub);assert.deepEqual(calls()[0].body,{p_room:id,p_action:'prepare',p_expected:sid});
+ c.f.pilot.mediaEnabled=true;assert.equal((await call(valid)).status,503);
+ c.f.pilot.mediaEnabled=false;assert.equal((await call({...valid,expected:id})).status,503);
+ c.f.active=false;assert.equal((await call(valid)).status,401);
+ assert.equal(calls().length,3);
+}));
+
+test('audio transport does not replay a failed mutation or follow a redirect',async()=>{
+ let attempts=0;
+ const send=audioTransport(id,async(path,init)=>{
+  attempts++;assert.equal(path,'/api/service/pilot-audio/'+id);
+  assert.equal(init.redirect,'error');assert.equal(init.credentials,'same-origin');
+  assert.equal(init.cache,'no-store');assert.equal(init.method,'POST');
+  assert.deepEqual(JSON.parse(init.body),{action:'leave',expected:sid});
+  throw Error('connection reset');
+ });
+ await assert.rejects(send('leave',sid),/connection reset/);assert.equal(attempts,1);
+});

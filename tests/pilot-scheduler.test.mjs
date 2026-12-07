@@ -1,5 +1,9 @@
 import test from 'node:test';
 import {JSDOM} from 'jsdom';
+import {createServer} from 'node:http';
+import {once} from 'node:events';
+import {audioTransport} from '../development/thematic/audio-client.mjs';
+import {audioService} from '../development/thematic/audio-worker.mjs';
 import {mountAudioPanel} from '../development/thematic/audio-panel.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -15,7 +19,7 @@ for (const source of ['schemas','migrations']) test('isolated audio pilot: atomi
  });
  const turnFor=(user,action='state',expected=null,session=user)=>db.transaction(async tx=>{
   await actor(tx,user,'aal1',session);
-  return (await tx.query('select private.pilot_audio_turn($1,$2,$3) as result',[room,action,expected])).rows[0].result;
+  return (await tx.query('select public.pilot_audio_turn($1,$2,$3) as result',[room,action,expected])).rows[0].result;
  });
  // Move the fixture event only, without waiting five minutes per turn.
  async function turn(i){
@@ -62,15 +66,33 @@ for (const source of ['schemas','migrations']) test('isolated audio pilot: atomi
   await assert.rejects(turnFor(ids[0],'prepare'),/invalid_request/);
   const dom=new JSDOM('<main></main>',{pretendToBeVisual:true});
   const host=dom.window.document.querySelector('main');
+  // Loopback HTTP, with the member session and PostgREST layer simulated locally.
+  const server=createServer(async(req,res)=>{
+   try{
+    const chunks=[];for await(const chunk of req)chunks.push(chunk);
+    const request=new Request(origin+req.url,{method:req.method,headers:req.headers,
+     body:req.method==='POST'?Buffer.concat(chunks):undefined});
+    const response=await audioService(request,{origin,readJSON:r=>r.json(),supabase:{
+     rpc:async(name,args)=>{
+      assert.equal(name,'pilot_audio_turn');assert.equal(args.p_room,room);
+      return {data:await turnFor(ids[0],args.p_action,args.p_expected)};
+     }
+    }});
+    res.writeHead(response.status,Object.fromEntries(response.headers));res.end(await response.text());
+   }catch{res.writeHead(500);res.end()}
+  });
+  server.listen(0,'127.0.0.1');await once(server,'listening');
+  const origin='http://127.0.0.1:'+server.address().port;
+  const send=audioTransport(room,(path,init)=>fetch(origin+path,{...init,headers:{...init.headers,Origin:origin}}));
   let pending;
-  const destroy=mountAudioPanel(host,(action,expected)=>pending=turnFor(ids[0],action,expected));
+  const destroy=mountAudioPanel(host,(action,expected)=>pending=send(action,expected));
   try{
    await pending;
    assert.match(host.textContent,/Votre tour est disponible/);
    host.querySelector('button').click();
    assert.equal((await pending).bothReady,false);
    assert.match(host.textContent,/En attente de votre partenaire/);
-  }finally{destroy();dom.window.close()}
+  }finally{destroy();dom.window.close();server.close();server.closeAllConnections()}
   const both=await turnFor(peer,'prepare',a.encounterId);
   assert.equal(both.bothReady,true);assert.equal(both.mediaEnabled,false);assert.equal(both.state,'waiting');
   assert.equal((await turnFor(ids[0],'heartbeat',a.encounterId)).bothReady,true);
@@ -148,4 +170,21 @@ test('only a visible prepared member renews; returning checks the new assignment
   assert.deepEqual(calls[2],['state',null]);
   host.remove();await tick();assert.equal(calls.length,3);
  }finally{destroy();w.close()}
+});
+
+test('the panel stops renewing when authentication expires and does not replay preparation',async()=>{
+ const dom=new JSDOM('<main></main>',{pretendToBeVisual:true});
+ const host=dom.window.document.querySelector('main'),calls=[];
+ const send=audioTransport(id(70),async(url,options)=>{
+  calls.push(options.method);
+  return options.method==='GET'?Response.json({state:'waiting',encounterId:id(50),selfReady:false,bothReady:false,mediaEnabled:false}):new Response(null,{status:401});
+ });
+ const destroy=mountAudioPanel(host,send);
+ try{
+  await new Promise(r=>setImmediate(r));host.querySelector('button').click();
+  await new Promise(r=>setImmediate(r));assert.match(host.textContent,/Reconnectez-vous/);
+  assert.equal(host.querySelectorAll('button')[1].hidden,true);
+  host.querySelector('button').click();await new Promise(r=>setImmediate(r));
+  assert.deepEqual(calls,['GET','POST','GET']);
+ }finally{destroy();dom.window.close()}
 });

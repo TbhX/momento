@@ -118,3 +118,11 @@ revoke all on function private.pilot_audio_turn(uuid,text,uuid) from public,anon
 grant execute on function private.pilot_audio_turn(uuid,text,uuid) to authenticated;
 -- Only in this isolated fixture: prevent bypassing the pilot binding via the generic RPC.
 revoke execute on function private.call_readiness(uuid,text,text) from authenticated;
+
+-- Development PostgREST entry. All decisions remain bound to the caller's session.
+create function public.pilot_audio_turn(p_room uuid,p_action text,p_expected uuid)
+returns jsonb language sql security invoker set search_path='' as $$
+ select private.pilot_audio_turn(p_room,p_action,p_expected);
+$$;
+revoke all on function public.pilot_audio_turn(uuid,text,uuid) from public,anon,service_role;
+grant execute on function public.pilot_audio_turn(uuid,text,uuid) to authenticated;

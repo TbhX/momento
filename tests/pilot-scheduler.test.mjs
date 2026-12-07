@@ -8,6 +8,7 @@ import {mountAudioPanel} from '../development/thematic/audio-panel.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createSupabaseFixture} from './helpers/supabase-fixture.mjs';
+import {runPilotClock} from '../development/thematic/pilot-clock.mjs';
 import {reservePilotRound} from '../development/thematic/pilot-scheduler.mjs';
 import {id,actor,own} from './helpers/readiness-pair.mjs';
 
@@ -45,7 +46,23 @@ for (const source of ['schemas','migrations']) test('isolated audio pilot: atomi
   for(const table of ['public.encounters','private.pilot_rounds','private.round_assignments'])
    assert.equal((await db.query('select count(*)::int as n from '+table)).rows[0].n,0);
   await db.exec('alter table private.pilot_rounds drop constraint fixture_reject');
-  const first=await reservePilotRound(db,room,0);
+  let first, replay;
+  const stopped=await runPilotClock(db,room,{
+   signal:AbortSignal.timeout(5000),
+   reserve:async(...args)=>{
+    const receipt=await reservePilotRound(...args);
+    if(!first){
+     first=receipt;
+     throw Object.assign(Error('lost after commit'),{code:'ECONNRESET'});
+    }
+    replay=receipt;
+    return receipt;
+   },
+   wait:async ms=>{if(ms>500)await db.exec('update private.runtime_settings set admissions_enabled=false');}
+  });
+  assert.equal(stopped,'closed');
+  assert.deepEqual(replay,first);
+  await db.exec('update private.runtime_settings set admissions_enabled=true');
   assert.equal(first.encounterIds.length,2);
   assert.deepEqual(await reservePilotRound(db,room,0),first);
   assert.equal((await reservePilotRound(db,room,1)).status,'not_started');

@@ -283,10 +283,10 @@ test('public roundtable engages without exposing participants, filters or privat
 });
 test('roundtable reuses 1:1 controls, filtered turns, consent, countdown and consumed local entry',async()=>{
  const v=await experience(true),{window,document}=v;
- try{await window.go('table');window.pauseCallClock();assert.equal(window.route(),'table');assert.equal(window.callVisits(),0);assert.equal(document.querySelector('#callDemoMic').getAttribute('aria-pressed'),'false');window.tableFilter('woman');window.elapseCall(900,false);const pool=window.tableCompatible('woman',[],{format:{capacity:20}}).map(p=>p.id);assert.equal(window.callRehearsal().participants.length,pool.length);
+ try{await openAfterwork(window);window.pauseCallClock();assert.equal(window.route(),'table');assert.equal(window.callVisits(),0);assert.equal(document.querySelector('#callDemoMic').getAttribute('aria-pressed'),'false');window.tableFilter('woman');window.elapseCall(900,false);const pool=window.tableCompatible('woman',[],{format:{capacity:20}}).map(p=>p.id);assert.equal(window.callRehearsal().participants.length,pool.length);
   window.callDemoStart();window.callSessionPeerArrived();assert.equal(window.callVisits(),1);assert.equal(document.querySelector('#tableGender').disabled,true);window.callDemoLike();window.callDemoPeerLike(true);assert.equal(document.querySelector('#tableExtend').disabled,false);window.setCallCredit(1);window.callDemoRequest('continue');document.querySelector('[data-moment-action="send"]').click();assert.equal(window.callWallet().videoCredits,1);const state=window.callRehearsal(),q=state.records[state.personId].requests.continue;window.callDemoExtensionAnswer('peer',true,q.token);assert.equal(window.callWallet().videoCredits,0);assert.equal(state.phase,'continued');
   window.elapseCall(20);assert.match(document.querySelector('#tableClock').textContent,/2:4/);const target=pool.find(p=>p!==state.personId);window.tableSelect(target);assert.ok(document.querySelector('[data-call-dialog]'));window.tableConfirmSelect(target);assert.equal(state.personId,target);assert.equal(state.phase,'date');assert.equal(document.querySelector('#tableClock').textContent,'5:30');assert.equal(window.callVisits(),1);
-  const before=state.personId;window.tableSelect('demo-1');assert.equal(state.personId,before);await window.go('home');document.querySelector('[data-review-leave]').click();assert.equal(document.body.classList.contains('roundtable-mode'),false);await window.go('table');window.pauseCallClock();window.tableFilter('woman');window.elapseCall(900,false);window.callDemoStart();window.callSessionPeerArrived();assert.equal(window.callRehearsal().phase,'preview');assert.equal(window.callVisits(),1);
+  const before=state.personId;window.tableSelect('demo-1');assert.equal(state.personId,before);await window.go('home');document.querySelector('[data-review-leave]').click();assert.equal(document.body.classList.contains('roundtable-mode'),false);await openAfterwork(window);window.pauseCallClock();window.tableFilter('woman');window.elapseCall(900,false);window.callDemoStart();window.callSessionPeerArrived();assert.equal(window.callRehearsal().phase,'preview');assert.equal(window.callVisits(),1);
  }finally{v.dom.window.close()}
 });
 test('admin publishes a saved test salon despite closed real publication and gets sharing actions',async()=>{
@@ -300,6 +300,10 @@ test('admin publishes a saved test salon despite closed real publication and get
 test('public table and salon-builder deep links remain public during anonymous account initialization',async()=>{
  for(const [hash,selector] of [['#apercu-table-ronde','.roundtable-public'],['#creer-un-salon','.hosted-public-teaser']]){const v=await experience(false,{},false,hash);try{assert.ok(v.document.querySelector(selector));assert.equal(v.document.querySelector('.onboarding-card'),null);assert.equal(v.calls.some(x=>x.startsWith('/api/service')),false);assert.equal(v.window.experiencePageFromURL(),({concept:'concept',formules:'plans',confidentialite:'privacy','apercu-table-ronde':'tablePreview','creer-un-salon':'hostedPreview'})[hash.slice(1)])}finally{v.dom.window.close()}}
 });
+function openAfterwork(w,at='2026-12-08T19:30:00Z'){
+ w.Date.now=()=>Date.parse(at);
+ return w.go('table');
+}
 async function scheduledTable(w){await w.go('table');w.openScheduledFixture()}
 test('preferences and event departure precede any proposed person, entry, timer or device',async()=>{
  const v=await experience(true),{window,document}=v;
@@ -317,7 +321,7 @@ test('preferences and event departure precede any proposed person, entry, timer 
 });
 test('event history survives leaving, returning and changing preferences without replaying a person',async()=>{
  const v=await experience(true),{window,document}=v;
- try{await window.go('table');window.pauseCallClock();window.tableFilter('all');window.elapseCall(900,false);window.callDemoStart();window.callSessionPeerArrived();const first=window.callRehearsal().personId;window.callDemoSwipe('pass');const second=window.callRehearsal().personId;await window.go('home');document.querySelector('[data-review-leave]')?.click();await window.go('table');window.pauseCallClock();window.callWallet().entryCredits=1;window.tableFilter('all');window.elapseCall(900,false);window.callDemoStart();window.callSessionPeerArrived();assert.equal(window.callRehearsal().phase,'date');assert.ok(![first,second].includes(window.callRehearsal().personId));window.tableSelect(first);assert.notEqual(window.callRehearsal().personId,first);
+ try{await openAfterwork(window);window.pauseCallClock();window.tableFilter('all');window.elapseCall(900,false);window.callDemoStart();window.callSessionPeerArrived();const first=window.callRehearsal().personId;window.callDemoSwipe('pass');const second=window.callRehearsal().personId;await window.go('home');document.querySelector('[data-review-leave]')?.click();await openAfterwork(window);window.pauseCallClock();window.callWallet().entryCredits=1;window.tableFilter('all');window.elapseCall(900,false);window.callDemoStart();window.callSessionPeerArrived();assert.equal(window.callRehearsal().phase,'date');assert.ok(![first,second].includes(window.callRehearsal().personId));window.tableSelect(first);assert.notEqual(window.callRehearsal().personId,first);
   for(let n=0;n<20&&window.callRehearsal().phase!=='ended';n++)window.callDemoSwipe('pass');assert.equal(window.callRehearsal().phase,'ended');window.tableRestart();window.callDemoStart();window.callSessionPeerArrived();if(window.callRehearsal().phase==='date')assert.ok(![first,second].includes(window.callRehearsal().personId));
   window.elapseCall(7200);assert.notEqual(window.callRehearsal().phase,'date');assert.equal(document.querySelector('#tableProgress .primary').disabled,true);
  }finally{v.dom.window.close()}
@@ -336,20 +340,20 @@ test('public editorial pages have clean URLs, useful metadata and no release-sta
  const v=await experience(false,{email:true,emailSignup:true}),{window,document,calls}=v;try{for(const [route,path] of [['home','/'],['concept','/concept/'],['plans','/formules/'],['tablePreview','/speed-dating/'],['hostedPreview','/creer-un-salon/']]){await window.go(route);assert.equal(window.location.pathname,path);assert.equal(window.location.hash,'');assert.equal(document.querySelector('meta[name="robots"]').content,'index,follow');assert.equal(document.querySelector('link[rel="canonical"]').href,'https://momento-7se.pages.dev'+path);assert.doesNotMatch(document.body.textContent,/EN PRÉPARATION|SE PRÉPARENT|arrivent après les tests|Aucun compte ChatGPT|prod-ready|En préparation · aperçu/);assert.equal(document.querySelector('.home-release'),null)}assert.equal(calls.some(p=>p.startsWith('/api/service')),false);window.openAccount('signin');assert.equal(document.querySelector('meta[name="robots"]').content,'noindex,follow')}finally{v.dom.window.close()}
 });
 test('free photo teasers never embed a clear image URL; Premium rehearsal can inspect illustrative portraits',async()=>{
- const v=await experience(true),{window,document}=v;try{await window.go('table');window.pauseCallClock();let photos=document.querySelector('#tablePhotos');assert.ok(photos.querySelector('img[src="/profile-locked.svg"]'));assert.equal(photos.querySelector('[data-photo-src]'),null);assert.equal(photos.querySelector('img[src*="home-portrait"]'),null);window.salonPhotoUpsell();assert.match(document.querySelector('#modal').textContent,/Premium/);document.querySelector('#modal').close();window.setCallPremium(true);window.callDemoRefresh();photos=document.querySelector('#tablePhotos');assert.ok(photos.querySelector('img[src*="home-portrait"]'));const seatPhoto=document.querySelector('#tableInspectedSeats .salon-photo-button');assert.ok(seatPhoto.dataset.photoSrc);const before=window.callRehearsal().personId;window.salonPhotoOpen(seatPhoto);assert.equal(window.callRehearsal().personId,before);assert.match(document.querySelector('#modal').textContent,/Portrait illustratif/);assert.ok(document.querySelector('.salon-photo-full'))}finally{v.dom.window.close()}
+ const v=await experience(true),{window,document}=v;try{await openAfterwork(window);window.pauseCallClock();let photos=document.querySelector('#tablePhotos');assert.ok(photos.querySelector('img[src="/profile-locked.svg"]'));assert.equal(photos.querySelector('[data-photo-src]'),null);assert.equal(photos.querySelector('img[src*="home-portrait"]'),null);window.salonPhotoUpsell();assert.match(document.querySelector('#modal').textContent,/Premium/);document.querySelector('#modal').close();window.setCallPremium(true);window.callDemoRefresh();photos=document.querySelector('#tablePhotos');assert.ok(photos.querySelector('img[src*="home-portrait"]'));const seatPhoto=document.querySelector('#tableInspectedSeats .salon-photo-button');assert.ok(seatPhoto.dataset.photoSrc);const before=window.callRehearsal().personId;window.salonPhotoOpen(seatPhoto);assert.equal(window.callRehearsal().personId,before);assert.match(document.querySelector('#modal').textContent,/Portrait illustratif/);assert.ok(document.querySelector('.salon-photo-full'))}finally{v.dom.window.close()}
 });
 
 test('finishing a compatible roster invites another salon without repeating or spending an entry',async()=>{
- const v=await experience(true),{window,document}=v;try{await window.go('table');window.pauseCallClock();window.tableFilter('nonbinary');window.elapseCall(900,false);window.callDemoStart();window.callSessionPeerArrived();window.callDemoSwipe('pass');window.callDemoSwipe('pass');assert.equal(window.callRehearsal().phase,'ended');assert.match(document.querySelector('.table-complete h3').textContent,/Vous avez vu tous les participants/);assert.match(document.querySelector('.table-complete').textContent,/correspondant à vos envies/);const entries=window.callVisits();assert.match(document.querySelector('.table-complete button').getAttribute('onclick'),/go\('salon'\)/);await window.go('salon');document.querySelector('[data-review-leave]')?.click();await new Promise(r=>setImmediate(r));assert.equal(document.body.dataset.page,'salon');assert.equal(window.callVisits(),entries)}finally{v.dom.window.close()}
+ const v=await experience(true),{window,document}=v;try{await openAfterwork(window);window.pauseCallClock();window.tableFilter('nonbinary');window.elapseCall(900,false);window.callDemoStart();window.callSessionPeerArrived();window.callDemoSwipe('pass');window.callDemoSwipe('pass');assert.equal(window.callRehearsal().phase,'ended');assert.match(document.querySelector('.table-complete h3').textContent,/Vous avez vu tous les participants/);assert.match(document.querySelector('.table-complete').textContent,/correspondant à vos envies/);const entries=window.callVisits();assert.match(document.querySelector('.table-complete button').getAttribute('onclick'),/go\('salon'\)/);await window.go('salon');document.querySelector('[data-review-leave]')?.click();await new Promise(r=>setImmediate(r));assert.equal(document.body.dataset.page,'salon');assert.equal(window.callVisits(),entries)}finally{v.dom.window.close()}
 });
 test('roundtable preparation groups wishes, devices and a full-width confirmation without starting devices',async()=>{
  const v=await experience(true),{window,document}=v;
- try{await window.go('table');window.pauseCallClock();const p=document.querySelector('#callDemoPreflight');assert.ok(p.querySelector('.table-preferences #tableGender'));assert.ok(p.querySelector('.table-device-preparation #callDemoMode'));assert.ok(p.querySelector('.table-preflight-footer .primary'));assert.ok(p.querySelector('.table-preflight-footer .table-entry-note'));assert.equal(document.querySelector('.conversation-view').hidden,true);assert.equal(window.callVisits(),0);assert.equal(document.querySelector('#tableGender').value,'')}
+ try{await openAfterwork(window);window.pauseCallClock();const p=document.querySelector('#callDemoPreflight');assert.ok(p.querySelector('.table-preferences #tableGender'));assert.ok(p.querySelector('.table-device-preparation #callDemoMode'));assert.ok(p.querySelector('.table-preflight-footer .primary'));assert.ok(p.querySelector('.table-preflight-footer .table-entry-note'));assert.equal(document.querySelector('.conversation-view').hidden,true);assert.equal(window.callVisits(),0);assert.equal(document.querySelector('#tableGender').value,'')}
  finally{v.dom.window.close()}
 });
 test('wishes advance without an entry, preserve choices on return and stop at expiry',async()=>{
  const v=await experience(true),{window,document}=v;
- try{await window.go('table');window.pauseCallClock();const panel=document.querySelector('#callDemoPreflight'),next=panel.querySelector('[data-wish-next]');
+ try{await openAfterwork(window);window.pauseCallClock();const panel=document.querySelector('#callDemoPreflight'),next=panel.querySelector('[data-wish-next]');
  next.click();assert.equal(panel.dataset.wishStep,'1');assert.equal(document.activeElement.id,'tableGender');
  window.tableFilter('all');next.click();assert.equal(panel.dataset.wishStep,'2');assert.equal(document.activeElement.id,'callDemoMode');
  panel.querySelector('[data-wish-back]').click();assert.equal(panel.dataset.wishStep,'1');assert.equal(document.querySelector('#tableGender').value,'all');
@@ -380,7 +384,7 @@ test('salon sharing offers a thematic link preview and downloadable social forma
 
 test('the waiting video view consumes no entry or time before an explicit simulated peer arrival',async()=>{
  const v=await experience(true),{window,document,calls}=v;
- try{await window.go('table');window.pauseCallClock();window.tableFilter('all');window.elapseCall(900,false);window.callDemoStart();assert.ok(document.querySelector('[data-call-wait]'));assert.match(document.querySelector('[data-call-wait] h2').textContent,/bonjour se prépare/);assert.match(document.querySelector('[data-call-wait] .wait-state').textContent,/En attente/);assert.equal(document.querySelector('[data-call-wait] img').getAttribute('src'),'/momento-logo.png');assert.match(document.querySelector('[data-local-peer-arrival]').textContent,/Simuler l’arrivée/);assert.equal(document.querySelector('.conversation-view').hidden,false);assert.equal(document.querySelector('#callDemoPreflight').hidden,true);assert.equal(document.querySelector('#callDemoClock').textContent,'En attente');assert.equal(window.callRehearsal().phase,'preview');assert.equal(window.callVisits(),0);const before=window.callRehearsal().endsAt;window.elapseCall(20);assert.equal(window.callRehearsal().endsAt,before);assert.equal(document.querySelector('#callDemoClock').textContent,'En attente');window.callSessionPeerArrived();assert.equal(document.querySelector('[data-call-wait]'),null);assert.equal(window.callRehearsal().phase,'date');assert.equal(window.callVisits(),1);assert.equal(document.querySelector('#callDemoClock').textContent,'5:30');assert.equal(calls.some(p=>p.includes('/rooms/enter')||p.includes('/checkout')),false)}finally{v.dom.window.close()}
+ try{await openAfterwork(window);window.pauseCallClock();window.tableFilter('all');window.elapseCall(900,false);window.callDemoStart();assert.ok(document.querySelector('[data-call-wait]'));assert.match(document.querySelector('[data-call-wait] h2').textContent,/bonjour se prépare/);assert.match(document.querySelector('[data-call-wait] .wait-state').textContent,/En attente/);assert.equal(document.querySelector('[data-call-wait] img').getAttribute('src'),'/momento-logo.png');assert.match(document.querySelector('[data-local-peer-arrival]').textContent,/Simuler l’arrivée/);assert.equal(document.querySelector('.conversation-view').hidden,false);assert.equal(document.querySelector('#callDemoPreflight').hidden,true);assert.equal(document.querySelector('#callDemoClock').textContent,'En attente');assert.equal(window.callRehearsal().phase,'preview');assert.equal(window.callVisits(),0);const before=window.callRehearsal().endsAt;window.elapseCall(20);assert.equal(window.callRehearsal().endsAt,before);assert.equal(document.querySelector('#callDemoClock').textContent,'En attente');window.callSessionPeerArrived();assert.equal(document.querySelector('[data-call-wait]'),null);assert.equal(window.callRehearsal().phase,'date');assert.equal(window.callVisits(),1);assert.equal(document.querySelector('#callDemoClock').textContent,'5:30');assert.equal(calls.some(p=>p.includes('/rooms/enter')||p.includes('/checkout')),false)}finally{v.dom.window.close()}
 });
 test('cancelled waiting permits changing wishes and leaving never consumes an entry',async()=>{
  const v=await experience(true),{window,document}=v;
@@ -408,17 +412,17 @@ test('reduced motion omits the logo overlay and hiding the tab clears a private 
 
 test('administrator can reset all fictional salons while retaining the selected plan and wallet',async()=>{
  const v=await experience(true,{},true),{window,document,calls}=v;
- try{await window.go('admin');await window.adminUnlimitedSimulation(false);window.salonBuyReview('month');document.querySelector('#shopTerms').checked=true;document.querySelector('#shopImmediate').checked=true;window.salonConfirmPurchase();const wallet=window.callWallet(),subscription=wallet.subscription,orders=JSON.stringify(wallet.orders);await window.go('table');window.pauseCallClock();window.tableFilter('all');window.elapseCall(900,false);window.callDemoStart();window.callSessionPeerArrived();window.callDemoLike();const state=window.salonRehearsal();assert.equal(state.visits,1);window.adminResetRehearsal('all');assert.equal(window.callRehearsal().phase,'date');assert.equal(state.visits,1);document.querySelector('[data-reset-confirm]').click();await new Promise(r=>setTimeout(r,20));assert.equal(window.callRehearsal(),undefined);assert.equal(window.salonRehearsal().visits,0);assert.deepEqual(Object.keys(window.salonRehearsal().tableEvents),[]);assert.equal(window.callWallet(),wallet);assert.equal(wallet.subscription,subscription);assert.equal(JSON.stringify(wallet.orders),orders);assert.equal(window.MomentoShop.balance(wallet,'videoCredits'),Infinity);assert.match(document.querySelector('#shellPlanStatus').textContent,/Premium · essai/);assert.equal(document.querySelector('[data-admin-rehearsal-reset]'),null);assert.ok(calls.filter(p=>p==='/api/service/admin/test-access').length>=2);assert.equal(calls.some(p=>/\/rooms\/(enter|leave)|checkout/.test(p)),false)}finally{v.dom.window.close()}
+ try{await window.go('admin');await window.adminUnlimitedSimulation(false);window.salonBuyReview('month');document.querySelector('#shopTerms').checked=true;document.querySelector('#shopImmediate').checked=true;window.salonConfirmPurchase();const wallet=window.callWallet(),subscription=wallet.subscription,orders=JSON.stringify(wallet.orders);await openAfterwork(window);window.pauseCallClock();window.tableFilter('all');window.elapseCall(900,false);window.callDemoStart();window.callSessionPeerArrived();window.callDemoLike();const state=window.salonRehearsal();assert.equal(state.visits,1);window.adminResetRehearsal('all');assert.equal(window.callRehearsal().phase,'date');assert.equal(state.visits,1);document.querySelector('[data-reset-confirm]').click();await new Promise(r=>setTimeout(r,20));assert.equal(window.callRehearsal(),undefined);assert.equal(window.salonRehearsal().visits,0);assert.deepEqual(Object.keys(window.salonRehearsal().tableEvents),[]);assert.equal(window.callWallet(),wallet);assert.equal(wallet.subscription,subscription);assert.equal(JSON.stringify(wallet.orders),orders);assert.equal(window.MomentoShop.balance(wallet,'videoCredits'),Infinity);assert.match(document.querySelector('#shellPlanStatus').textContent,/Premium · essai/);assert.equal(document.querySelector('[data-admin-rehearsal-reset]'),null);assert.ok(calls.filter(p=>p==='/api/service/admin/test-access').length>=2);assert.equal(calls.some(p=>/\/rooms\/(enter|leave)|checkout/.test(p)),false)}finally{v.dom.window.close()}
 });
 test('resetting the current table clears its encounter history, releases devices and requires fresh wishes',async()=>{
  const v=await experience(true,{},true),{window,document}=v;let stopped=0;
- try{await window.go('admin');window.adminRunSimulation('free');await window.go('table');window.pauseCallClock();window.tableFilter('all');window.elapseCall(900,false);window.callDemoStart();window.callSessionPeerArrived();const first=window.callRehearsal().personId;window.callDemoLike();const snapshot=window.salonRehearsal();snapshot.tableEvents['another-local-event']={opensAt:Date.now(),closesAt:Date.now()+3600000,met:['demo-18']};snapshot.conversation.records['demo-18']={mine:true,theirs:false,requests:{}};
+ try{await window.go('admin');window.adminRunSimulation('free');await openAfterwork(window);window.pauseCallClock();window.tableFilter('all');window.elapseCall(900,false);window.callDemoStart();window.callSessionPeerArrived();const first=window.callRehearsal().personId;window.callDemoLike();const snapshot=window.salonRehearsal();snapshot.tableEvents['another-local-event']={opensAt:Date.now(),closesAt:Date.now()+3600000,met:['demo-18']};snapshot.conversation.records['demo-18']={mine:true,theirs:false,requests:{}};
  const track={kind:'video',enabled:true,readyState:'live',stop(){stopped++;this.readyState='ended'}};Object.defineProperty(window.navigator,'mediaDevices',{value:{getUserMedia:async()=>({getTracks:()=>[track],getVideoTracks:()=>[track],getAudioTracks:()=>[]})}});await window.callDemoToggleDevice('video');
  document.querySelector('[aria-label="Réinitialiser cette table d’essai"]').click();document.querySelector('[data-reset-confirm]').click();await new Promise(r=>setTimeout(r,20));assert.equal(stopped,1);assert.equal(window.callRehearsal().phase,'preview');assert.equal(window.callVisits(),0);assert.equal(document.querySelector('#tableGender').value,'');assert.equal(window.callRehearsal().records[first]?.mine,null);assert.equal(window.callRehearsal().records['demo-18'].mine,true);assert.deepEqual([...snapshot.tableEvents['another-local-event'].met],['demo-18']);assert.equal(document.querySelector('#callDemoMic').getAttribute('aria-pressed'),'false');window.pauseCallClock();window.tableFilter('all');window.elapseCall(900,false);window.callDemoStart();window.callSessionPeerArrived();assert.equal(window.callRehearsal().personId,first);assert.equal(window.callVisits(),1)}finally{v.dom.window.close()}
 });
 test('ordinary users have no reset button or callable reset action',async()=>{
  const v=await experience(true),{window,document,calls}=v;
- try{await window.go('table');const snapshot=window.salonRehearsal();assert.equal(document.querySelector('[aria-label="Réinitialiser cette table d’essai"]'),null);window.adminResetRehearsal('all');window.salonConfirmReset();assert.equal(document.querySelector('[data-admin-rehearsal-reset]'),null);assert.equal(window.salonRehearsal(),snapshot);assert.equal(calls.includes('/api/service/admin/test-access'),false)}finally{v.dom.window.close()}
+ try{await openAfterwork(window);const snapshot=window.salonRehearsal();assert.equal(document.querySelector('[aria-label="Réinitialiser cette table d’essai"]'),null);window.adminResetRehearsal('all');window.salonConfirmReset();assert.equal(document.querySelector('[data-admin-rehearsal-reset]'),null);assert.equal(window.salonRehearsal(),snapshot);assert.equal(calls.includes('/api/service/admin/test-access'),false)}finally{v.dom.window.close()}
 });
 test('a denied fresh administrator permission cannot reset data, and cancellation makes no permission request',async()=>{
  const v=await experience(true,{},true),{window,document,calls}=v;
@@ -443,14 +447,14 @@ test('salon selector only offers titles returned by the current native directory
 });
 
 test('photo likes and private drafts are per person, escaped and never send a request or encounter vote',async()=>{
- const v=await experience(true),{window,document,calls}=v;try{await window.go('table');window.pauseCallClock();window.setCallPremium(true);window.callDemoRefresh();const photos=[...document.querySelectorAll('#tableInspectedSeats .salon-photo-button')],before=JSON.stringify(window.callRehearsal()),requestCount=calls.length;
+ const v=await experience(true),{window,document,calls}=v;try{await openAfterwork(window);window.pauseCallClock();window.setCallPremium(true);window.callDemoRefresh();const photos=[...document.querySelectorAll('#tableInspectedSeats .salon-photo-button')],before=JSON.stringify(window.callRehearsal()),requestCount=calls.length;
  window.salonPhotoOpen(photos[0]);document.querySelector('#photoLike').click();assert.equal(document.querySelector('#photoLike').getAttribute('aria-pressed'),'true');const text='<img src=x onerror=alert(1)> Bonjour';document.querySelector('#photoMessage').value=text;document.querySelector('#photoMessageForm').dispatchEvent(new window.Event('submit',{cancelable:true}));assert.match(document.querySelector('#photoReactionStatus').textContent,/sans envoi/);document.querySelector('#modal').close();window.salonPhotoOpen(photos[0]);assert.equal(document.querySelector('#photoMessage').value,text);assert.equal(document.querySelector('#modal img[src=x]'),null);document.querySelector('#modal').close();window.salonPhotoOpen(photos[1]);assert.equal(document.querySelector('#photoMessage').value,'');assert.equal(document.querySelector('#photoLike').getAttribute('aria-pressed'),'false');window.setCallPremium(false);document.querySelector('#photoLike').click();assert.equal(document.querySelector('#photoLike').getAttribute('aria-pressed'),'false');assert.match(document.querySelector('#photoReactionStatus').textContent,/plus disponible/);assert.equal(calls.length,requestCount);assert.equal(JSON.stringify(window.callRehearsal()),before);
  }finally{v.dom.window.close()}
 });
 
 test('header wallet hides for visitors and separates native access from rehearsal credits',async()=>{
  const guest=await experience(false);try{guest.window.syncPlanBadge();assert.equal(guest.document.querySelector('#headerWallet').hidden,true)}finally{guest.dom.window.close()}
- const v=await experience(true),{window,document}=v;try{window.syncPlanBadge();assert.equal(document.querySelector('#headerWallet').hidden,false);assert.equal(document.querySelector('#headerWallet').dataset.rehearsal,'false');assert.equal(document.querySelector('#headerWallet b'),null);await window.go('table');window.pauseCallClock();window.syncPlanBadge();assert.equal(document.querySelector('#headerWallet').dataset.rehearsal,'true');document.querySelector('#headerWallet').click();assert.match(document.querySelector('#modal').textContent,/Crédits fictifs/);assert.equal(document.querySelectorAll('.wallet-units>div').length,3);document.querySelector('#modal').close();window.setReady(false);window.syncPlanBadge();assert.equal(document.querySelector('#headerWallet').hidden,true)}finally{v.dom.window.close()}
+ const v=await experience(true),{window,document}=v;try{window.syncPlanBadge();assert.equal(document.querySelector('#headerWallet').hidden,false);assert.equal(document.querySelector('#headerWallet').dataset.rehearsal,'false');assert.equal(document.querySelector('#headerWallet b'),null);await openAfterwork(window);window.pauseCallClock();window.syncPlanBadge();assert.equal(document.querySelector('#headerWallet').dataset.rehearsal,'true');document.querySelector('#headerWallet').click();assert.match(document.querySelector('#modal').textContent,/Crédits fictifs/);assert.equal(document.querySelectorAll('.wallet-units>div').length,3);document.querySelector('#modal').close();window.setReady(false);window.syncPlanBadge();assert.equal(document.querySelector('#headerWallet').hidden,true)}finally{v.dom.window.close()}
 });
 
 test('table capacity bounds the synthetic roster before compatibility filters',async()=>{
@@ -459,7 +463,7 @@ test('table capacity bounds the synthetic roster before compatibility filters',a
 
 test('whole-room map includes every seat, separates occupancy from compatibility and never books by choosing',async()=>{
  const v=await experience(true),{window,document,calls}=v;try{
- await window.go('table');window.pauseCallClock();assert.equal(document.querySelectorAll('[data-room-seat]').length,20);assert.equal(document.querySelectorAll('.table-map-table').length,10);assert.equal(document.querySelectorAll('[data-seat-state=occupied]').length,12);assert.equal(document.querySelectorAll('[data-seat-state=free]').length,8);assert.match(document.querySelector('#tableRoomCounts').textContent,/12 profils d’essai installés/);assert.match(document.querySelector('#tableCompatibleCount').textContent,/Envies à choisir/);
+ await openAfterwork(window);window.pauseCallClock();assert.equal(document.querySelectorAll('[data-room-seat]').length,20);assert.equal(document.querySelectorAll('.table-map-table').length,10);assert.equal(document.querySelectorAll('[data-seat-state=occupied]').length,12);assert.equal(document.querySelectorAll('[data-seat-state=free]').length,8);assert.match(document.querySelector('#tableRoomCounts').textContent,/12 profils d’essai installés/);assert.match(document.querySelector('#tableCompatibleCount').textContent,/Envies à choisir/);
  const state=JSON.stringify(window.callRehearsal()),wallet=JSON.stringify(window.callWallet()),visits=window.callVisits(),requests=calls.length;
  assert.equal(window.tableChooseSeat(0),false);assert.equal(window.tableChooseSeat(-1),false);assert.equal(window.tableChooseSeat(20),false);assert.equal(window.tableChooseSeat('3'),false);
  assert.equal(window.tableChooseSeat(3),true);assert.equal(document.querySelector('[data-room-seat="3"]').getAttribute('aria-pressed'),'true');assert.match(document.querySelector('#tableSeatStatus').textContent,/table 2, chaise B/);assert.equal(document.querySelectorAll('[data-seat-state=free]').length,7);assert.equal(window.callVisits(),visits);assert.equal(JSON.stringify(window.callRehearsal()),state);assert.equal(JSON.stringify(window.callWallet()),wallet);assert.equal(calls.length,requests);
@@ -470,10 +474,10 @@ test('whole-room map includes every seat, separates occupancy from compatibility
 });
 test('seat keyboard navigation and table selector expose full, partly occupied and free tables without a peer change',async()=>{
  const v=await experience(true),{window,document}=v;try{
- await window.go('table');window.pauseCallClock();const before=window.callRehearsal().personId,first=document.querySelector('[data-room-seat="0"]');first.focus();first.dispatchEvent(new window.KeyboardEvent('keydown',{key:'End',bubbles:true}));assert.equal(document.activeElement.dataset.roomSeat,'19');document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));assert.equal(document.activeElement.dataset.roomSeat,'0');document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}));assert.equal(document.activeElement.dataset.roomSeat,'19');document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Home',bubbles:true}));assert.equal(document.activeElement,first);
+ await openAfterwork(window);window.pauseCallClock();const before=window.callRehearsal().personId,first=document.querySelector('[data-room-seat="0"]');first.focus();first.dispatchEvent(new window.KeyboardEvent('keydown',{key:'End',bubbles:true}));assert.equal(document.activeElement.dataset.roomSeat,'19');document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));assert.equal(document.activeElement.dataset.roomSeat,'0');document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}));assert.equal(document.activeElement.dataset.roomSeat,'19');document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Home',bubbles:true}));assert.equal(document.activeElement,first);
  const select=document.querySelector('#tableInspectNumber');assert.equal(select.options.length,10);assert.equal(document.querySelectorAll('[data-room-choose]').length,0);select.value='5';select.dispatchEvent(new window.Event('change',{bubbles:true}));assert.equal(document.querySelectorAll('[data-room-choose]').length,2);assert.equal(window.callRehearsal().personId,before);assert.equal(window.callRehearsal().phase,'preview');document.querySelector('[data-room-choose]').click();assert.equal(document.querySelectorAll('[data-seat-state=mine]').length,1);assert.equal(document.activeElement.hasAttribute('data-room-leave'),true);assert.equal(window.callRehearsal().personId,before);
  document.querySelector('[data-room-leave]').click();assert.equal(document.querySelectorAll('[data-seat-state=mine]').length,0);
- await window.go('home');assert.equal(document.querySelector('#tableSeats'),null);await window.go('table');window.pauseCallClock();assert.equal(document.querySelectorAll('[data-seat-state=mine]').length,0);assert.equal(window.callVisits(),0);
+ await window.go('home');assert.equal(document.querySelector('#tableSeats'),null);await openAfterwork(window);window.pauseCallClock();assert.equal(document.querySelectorAll('[data-seat-state=mine]').length,0);assert.equal(window.callVisits(),0);
  }finally{v.dom.window.close()}
 });
 test('all capacity maps and seat plans use stable explicit indices, bounded unique occupants and free seats',async()=>{
@@ -484,13 +488,13 @@ test('all capacity maps and seat plans use stable explicit indices, bounded uniq
 });
 test('seat preference cannot modify an active turn or bypass the original start consent',async()=>{
  const v=await experience(true),{window,document}=v;try{
- await window.go('table');window.pauseCallClock();window.tableChooseSeat(3);window.elapseCall(900);assert.equal(window.callRehearsal().phase,'preview');assert.equal(window.callVisits(),0);assert.equal(document.querySelector('#callDemoMic').getAttribute('aria-pressed'),'false');assert.equal(document.querySelector('#callDemoCam').getAttribute('aria-pressed'),'false');window.tableFilter('all');window.callDemoStart();assert.equal(window.callRehearsal().phase,'preview');assert.equal(window.callVisits(),0);assert.equal(document.querySelector('[data-call-wait-arrive]'),null);window.callSessionPeerArrived();assert.equal(window.callRehearsal().phase,'date');const before=JSON.stringify(window.callRehearsal());assert.equal(window.tableChooseSeat(4),false);window.tableReleaseSeat();assert.equal(document.querySelector('[data-room-seat="3"]').dataset.seatState,'mine');assert.equal(JSON.stringify(window.callRehearsal()),before);
+ await openAfterwork(window);window.pauseCallClock();window.tableChooseSeat(3);window.elapseCall(900);assert.equal(window.callRehearsal().phase,'preview');assert.equal(window.callVisits(),0);assert.equal(document.querySelector('#callDemoMic').getAttribute('aria-pressed'),'false');assert.equal(document.querySelector('#callDemoCam').getAttribute('aria-pressed'),'false');window.tableFilter('all');window.callDemoStart();assert.equal(window.callRehearsal().phase,'preview');assert.equal(window.callVisits(),0);assert.equal(document.querySelector('[data-call-wait-arrive]'),null);window.callSessionPeerArrived();assert.equal(window.callRehearsal().phase,'date');const before=JSON.stringify(window.callRehearsal());assert.equal(window.tableChooseSeat(4),false);window.tableReleaseSeat();assert.equal(document.querySelector('[data-room-seat="3"]').dataset.seatState,'mine');assert.equal(JSON.stringify(window.callRehearsal()),before);
  }finally{v.dom.window.close()}
 });
 
 test('seat opens a non-modal central conversation window that can minimize without changing consent or devices',async()=>{
  const v=await experience(true),{window,document,calls}=v;try{
- await window.go('table');window.pauseCallClock();const state=JSON.stringify(window.callRehearsal()),wallet=JSON.stringify(window.callWallet()),requests=calls.length;
+ await openAfterwork(window);window.pauseCallClock();const state=JSON.stringify(window.callRehearsal()),wallet=JSON.stringify(window.callWallet()),requests=calls.length;
  const root=document.querySelector('.roundtable-demo'),panel=document.querySelector('#tableCallWindow');assert.equal(root.dataset.callFloating,'false');
  window.tableChooseSeat(3);assert.equal(root.dataset.callFloating,'true');assert.equal(panel.hidden,false);assert.equal(document.querySelector('.table-preparation-panel').open,true);assert.equal(panel.getAttribute('aria-modal'),null);
  document.querySelector('[data-table-call-minimize]').click();assert.equal(panel.hidden,true);assert.equal(document.activeElement,document.querySelector('[data-table-call-restore]'));window.callDemoRefresh();assert.equal(panel.hidden,true);
@@ -503,32 +507,32 @@ test('seat opens a non-modal central conversation window that can minimize witho
 
 test('admin rehearsal controls restore participant arrival and peer likes with fresh permission',async()=>{
  const v=await experience(true,{},true),{window,document,calls}=v;try{
- await window.go('table');window.pauseCallClock();assert.ok(document.querySelector('[data-call-admin-tools]'));
+ await openAfterwork(window);window.pauseCallClock();assert.ok(document.querySelector('[data-call-admin-tools]'));
  const click=async key=>{document.querySelector('[data-admin-call-action="'+key+'"]').click();await new Promise(r=>setTimeout(r,20))};
  await click('arrival');assert.equal(window.callRehearsal().phase,'preview');assert.equal(window.callVisits(),0);
  window.tableFilter('all');await click('start');window.callDemoStart();await click('arrival');assert.equal(window.callRehearsal().phase,'date');window.callDemoLike();await click('like');assert.equal(window.MomentoConversation.matched(window.callRehearsal()),true);assert.ok(calls.filter(p=>p==='/api/service/admin/test-access').length>=4);
  const before=JSON.stringify(window.callRehearsal()),fetch=window.fetch;window.fetch=(path,options)=>path==='/api/service/admin/test-access'?Promise.resolve(Response.json({error:'admin_required'},{status:403})):fetch(path,options);await click('unlike');assert.equal(JSON.stringify(window.callRehearsal()),before);assert.match(document.querySelector('[data-admin-call-status]').textContent,/refusé/);
  }finally{v.dom.window.close()}
- const ordinary=await experience(true);try{await ordinary.window.go('table');assert.equal(ordinary.document.querySelector('[data-call-admin-tools]'),null)}finally{ordinary.dom.window.close()}
+ const ordinary=await experience(true);try{await openAfterwork(ordinary.window);assert.equal(ordinary.document.querySelector('[data-call-admin-tools]'),null)}finally{ordinary.dom.window.close()}
 });
 
 test('waiting presence survives refresh without remount and expires cleanly without an entry',async()=>{
  const v=await experience(true),{window,document}=v;try{
- await window.go('table');window.pauseCallClock();window.tableFilter('all');window.elapseCall(900,false);window.callDemoStart();const wait=document.querySelector('[data-call-wait]');assert.ok(wait);window.callDemoRefresh();assert.equal(document.querySelector('[data-call-wait]'),wait);assert.equal(window.callVisits(),0);
+ await openAfterwork(window);window.pauseCallClock();window.tableFilter('all');window.elapseCall(900,false);window.callDemoStart();const wait=document.querySelector('[data-call-wait]');assert.ok(wait);window.callDemoRefresh();assert.equal(document.querySelector('[data-call-wait]'),wait);assert.equal(window.callVisits(),0);
  window.elapseCall(10000);assert.equal(document.querySelector('[data-call-wait]'),null);assert.equal(window.callVisits(),0);window.callSessionPeerArrived();assert.equal(window.callRehearsal().phase,'preview');assert.equal(window.callVisits(),0);assert.match(document.querySelector('#tablePreferenceError').textContent,/terminé/);
  }finally{v.dom.window.close()}
 });
 
 test('a delayed admin arrival cannot affect a departed rehearsal',async()=>{
  const v=await experience(true,{},true),{window,document}=v;try{
- await window.go('table');window.pauseCallClock();window.tableFilter('all');window.elapseCall(900,false);window.callDemoStart();let resolve;const fetch=window.fetch;window.fetch=(path,options)=>path==='/api/service/admin/test-access'?new Promise(r=>resolve=r):fetch(path,options);
- document.querySelector('[data-admin-call-action="arrival"]').click();await window.go('home');document.querySelector('[data-review-leave]')?.click();await window.go('table');window.pauseCallClock();const state=JSON.stringify(window.callRehearsal());resolve(Response.json({simulationOnly:true,unlimitedCredits:true,realSessions:false,paymentsEnabled:false}));await new Promise(r=>setTimeout(r,20));assert.equal(JSON.stringify(window.callRehearsal()),state);assert.equal(window.callVisits(),0);assert.equal(document.querySelector('[data-call-wait]'),null);
+ await openAfterwork(window);window.pauseCallClock();window.tableFilter('all');window.elapseCall(900,false);window.callDemoStart();let resolve;const fetch=window.fetch;window.fetch=(path,options)=>path==='/api/service/admin/test-access'?new Promise(r=>resolve=r):fetch(path,options);
+ document.querySelector('[data-admin-call-action="arrival"]').click();await window.go('home');document.querySelector('[data-review-leave]')?.click();await openAfterwork(window);window.pauseCallClock();const state=JSON.stringify(window.callRehearsal());resolve(Response.json({simulationOnly:true,unlimitedCredits:true,realSessions:false,paymentsEnabled:false}));await new Promise(r=>setTimeout(r,20));assert.equal(JSON.stringify(window.callRehearsal()),state);assert.equal(window.callVisits(),0);assert.equal(document.querySelector('[data-call-wait]'),null);
  }finally{v.dom.window.close()}
 });
 
 test('restarting a table requires a fresh participant arrival',async()=>{
  const v=await experience(true),{window,document}=v;try{
- await window.go('table');window.pauseCallClock();window.tableFilter('all');window.elapseCall(900,false);window.callDemoStart();window.callSessionPeerArrived();assert.equal(window.callRehearsal().phase,'date');window.callRehearsal().phase='ended';window.tableRestart();assert.equal(window.callRehearsal().phase,'preview');window.callDemoStart();assert.equal(window.callRehearsal().phase,'preview');assert.ok(document.querySelector('[data-call-wait]'));window.callSessionPeerArrived();assert.equal(window.callRehearsal().phase,'date');
+ await openAfterwork(window);window.pauseCallClock();window.tableFilter('all');window.elapseCall(900,false);window.callDemoStart();window.callSessionPeerArrived();assert.equal(window.callRehearsal().phase,'date');window.callRehearsal().phase='ended';window.tableRestart();assert.equal(window.callRehearsal().phase,'preview');window.callDemoStart();assert.equal(window.callRehearsal().phase,'preview');assert.ok(document.querySelector('[data-call-wait]'));window.callSessionPeerArrived();assert.equal(window.callRehearsal().phase,'date');
  }finally{v.dom.window.close()}
 });
 
@@ -675,7 +679,7 @@ test('simple member navigation keeps essentials first and secondary routes acces
  }finally{v.dom.window.close()}
 });
 test('salon preparation is immediately available without selecting an illustrative seat',async()=>{
- const v=await experience(true);try{const {document,window}=v;window.go('table');window.pauseCallClock();
+ const v=await experience(true);try{const {document,window}=v;openAfterwork(window);window.pauseCallClock();
  assert.equal(document.querySelector('.table-preparation-panel').open,true);
  assert.equal(document.querySelector('.table-optional-room').open,false);
  assert.equal(document.querySelector('.table-layout').firstElementChild.className,'table-call-column');
@@ -689,9 +693,9 @@ test('salon preparation is immediately available without selecting an illustrati
 });
 
 test('a local rehearsal can simulate arrival without admin access and rejects stale arrival controls',async()=>{
- const v=await experience(true);try{const {document,window,calls}=v;window.go('table');window.pauseCallClock();window.elapseCall(900);window.tableFilter('all');window.callDemoStart();
+ const v=await experience(true);try{const {document,window,calls}=v;openAfterwork(window);window.pauseCallClock();window.elapseCall(900);window.tableFilter('all');window.callDemoStart();
  const arrival=document.querySelector('[data-local-peer-arrival]');assert.ok(arrival);const before=calls.length;arrival.click();assert.equal(window.callRehearsal().phase,'date');assert.equal(calls.length,before);
- window.go('home');document.querySelector('[data-review-leave]')?.click();window.go('table');window.pauseCallClock();arrival.click();assert.equal(window.callRehearsal().phase,'preview');assert.equal(document.querySelector('.conversation-view').hidden,true);
+ window.go('home');document.querySelector('[data-review-leave]')?.click();openAfterwork(window);window.pauseCallClock();arrival.click();assert.equal(window.callRehearsal().phase,'preview');assert.equal(document.querySelector('.conversation-view').hidden,true);
  }finally{v.dom.window.close()}
 });
 
@@ -740,7 +744,7 @@ test('the pair can keep the same call for over fifteen minutes with separate exp
 });
 test('room recap separates received requests, refusal and consensual return, and closes at the event deadline',async()=>{
  const v=await experience(true),{window:w,document:d}=v;try{
- await w.go('table');w.pauseCallClock();w.tableFilter('all');w.elapseCall(900,false);w.callDemoStart();w.callSessionPeerArrived();
+ await openAfterwork(w);w.pauseCallClock();w.tableFilter('all');w.elapseCall(900,false);w.callDemoStart();w.callSessionPeerArrived();
  const recap=d.querySelector('#tableRecap'),click=action=>recap.querySelector('[data-recap="'+action+'"]').click();
  assert.ok(recap.hidden);for(let i=0;i<20&&w.callRehearsal().phase!=='ended';i++)w.callDemoSwipe('pass');assert.equal(recap.hidden,false);
  const entries=w.callVisits(),balance=w.callWallet().videoCredits;click('requests');assert.match(recap.textContent,/Aucune demande/);click('people');click('simulate');click('decline');assert.match(recap.textContent,/refusée/);assert.equal(w.callRehearsal().phase,'ended');
@@ -759,7 +763,7 @@ test('declared man on free plan: audio only and a fresh 15-second swipe delay fo
 });
 test('mobile room reserves separate rows for choices, notices and returning to the call',async()=>{
  const v=await experience(true,{},false,'',{mobile:true}),{window:w,document:d}=v;try{
- await w.go('table');w.pauseCallClock();w.tableChooseSeat(3);w.toast('Message du salon');
+ await openAfterwork(w);w.pauseCallClock();w.tableChooseSeat(3);w.toast('Message du salon');
  const notifications=d.querySelector('.momento-notices');assert.equal(notifications.previousElementSibling.className,'table-call-chrome');
  d.querySelector('[data-table-call-minimize]').click();assert.equal(notifications.previousElementSibling.className,'room-mobile-nav');d.querySelector('[data-table-call-restore]').click();assert.equal(notifications.previousElementSibling.className,'table-call-chrome');
  w.elapseCall(900);w.tableFilter('all');w.callDemoStart();w.callSessionPeerArrived();w.callDemoMomentOpen();assert.equal(d.querySelector('#callDemoStage').nextElementSibling.id,'callMomentPanel');d.querySelector('[data-moment-action="dismiss"]').click();assert.equal(d.querySelector('#callMomentPanel'),null);
@@ -787,7 +791,7 @@ test('nearby rehearsal asks only on click, filters matching fixtures and ignores
  const v=await experience(true),{window:w,document:d}=v;let success,denied,requests=0;
  Object.defineProperty(w.navigator,'geolocation',{value:{getCurrentPosition(ok,fail){success=ok;denied=fail;requests++}}});
  try{
-  w.tableDemoOpen('nearby');w.pauseCallClock();w.tableFilter('all');const count=()=>parseInt(d.querySelector('#tableCompatibleCount').textContent,10);
+  await openAfterwork(w);w.tableDemoOpen('nearby');w.pauseCallClock();w.tableFilter('all');const count=()=>parseInt(d.querySelector('#tableCompatibleCount').textContent,10);
   assert.equal(requests,0);assert.equal(count(),0);
   const position={coords:{latitude:48.8566,longitude:2.3522,accuracy:50}};
   d.querySelector('[data-nearby-locate]').click();success(position);assert.ok(count()>0&&count()<19);
@@ -819,7 +823,7 @@ test('returning to sign-in or registration keeps a server-confirmed profile out 
 
 test('late thematic arrival has twelve named sign illustrations and can position or expand the rehearsal',async()=>{
  const v=await experience(true),{window:w,document:d}=v;
- try{w.Date.now=()=>Date.UTC(2026,11,3,23,59,59);await w.go('table');w.tableDemoOpen('astrology');w.pauseCallClock();
+ try{await openAfterwork(w,'2026-12-03T20:49:59Z');w.tableDemoOpen('astrology');w.pauseCallClock();
  const marks=[...d.querySelectorAll('.zodiac-art')];assert.equal(marks.length,12);assert.equal(new Set(marks.map(m=>m.querySelector('path').getAttribute('d'))).size,12);assert.equal(marks[0].parentNode.textContent,'Bélier');
  w.tableFilter('all');w.callDemoStart();w.callSessionPeerArrived();assert.equal(w.callRehearsal().phase,'date');
  const view=d.querySelector('.conversation-view'),corner=view.querySelector('[aria-label="Placer ma miniature"]');corner.value='bl';w.callPlacePreview(corner);assert.equal(view.dataset.corner,'bl');assert.equal(view.dataset.layout,'pip');
@@ -830,7 +834,7 @@ test('late thematic arrival has twelve named sign illustrations and can position
 
 test('chosen Spotify song is visible directly in an active table call without opening the music panel',async()=>{
  const v=await experience(true),{window:w,document:d}=v;
- try{await w.go('table');w.tableDemoOpen('music');w.pauseCallClock();
+ try{await openAfterwork(w);w.tableDemoOpen('music');w.pauseCallClock();
   assert.equal(d.querySelector('[data-detail=track]'),null);
   const fallback=w.fetch,id='1234567890123456789012';w.fetch=(path,opts)=>path==='/api/spotify/likes'?Promise.resolve(Response.json({items:[{id,name:'Mon titre',artists:'Mon artiste'}]})):fallback(path,opts);
   d.querySelector('[data-spotify-load]').click();await new Promise(r=>setImmediate(r));const picker=d.querySelector('[data-spotify-likes] select');picker.value=id;picker.dispatchEvent(new w.Event('change',{bubbles:true}));
@@ -839,4 +843,44 @@ test('chosen Spotify song is visible directly in an active table call without op
   w.tableFilter('all');w.callDemoStart();w.callSessionPeerArrived();
   assert.equal(card.hidden,false);assert.equal(d.querySelector('.table-theme-moment').open,false);assert.equal(d.querySelector('.table-theme-moment audio, .table-theme-moment .vibe-track'),null);assert.equal(card.querySelectorAll('a').length,1);assert.match(card.textContent,/Mon titre/);assert.equal(card.querySelector('a').href,'https://open.spotify.com/track/'+id);
  }finally{v.dom.window.close()}
+});
+
+test('afterwork follows Paris evenings across midnight and both daylight saving changes',async()=>{
+ const v=await experience(false),w=v.window;
+ try{
+  for(const [at,start] of [
+   ['2026-03-28T21:00Z','2026-03-29T16:00Z'],
+   ['2026-03-29T00:30Z','2026-03-29T16:00Z'],
+   ['2026-10-24T20:00Z','2026-10-25T17:00Z'],
+   ['2026-10-25T00:30Z','2026-10-25T17:00Z'],
+   ['2026-12-08T17:00Z','2026-12-08T17:00Z'],
+   ['2026-12-08T20:59:59Z','2026-12-08T17:00Z'],
+   ['2026-12-08T21:00Z','2026-12-09T17:00Z'],
+   ['2026-12-08T23:15Z','2026-12-09T17:00Z']
+  ]){
+   const event=w.tableAfterwork(Date.parse(at));
+   assert.equal(event.opensAt,Date.parse(start),at);
+   assert.equal(event.closesAt,event.opensAt+14400000);
+  }
+  await w.go('tablePreview');
+  assert.match(v.document.querySelector('.table-public-heading').textContent,/18 h à 22 h/);
+ }finally{v.dom.window.close()}
+});
+
+test('afterwork waits without consuming an entry, then admits at 18 Paris and refuses a partial last round',async()=>{
+ const v=await experience(true),w=v.window;
+ try{
+  await openAfterwork(w,'2026-12-08T16:59:00Z');w.pauseCallClock();w.tableFilter('all');
+  w.callDemoStart();w.callSessionPeerArrived();assert.equal(w.callVisits(),0);
+  assert.equal(w.callRehearsal().phase,'preview');
+  w.elapseCall(61);w.callSessionPeerArrived();assert.equal(w.callVisits(),1);
+  assert.equal(w.callRehearsal().phase,'date');
+ }finally{v.dom.window.close()}
+ const late=await experience(true),u=late.window;
+ try{
+  await openAfterwork(u,'2026-12-08T20:59:00Z');u.pauseCallClock();u.tableFilter('all');
+  u.callDemoStart();u.callSessionPeerArrived();assert.equal(u.callVisits(),0);
+  assert.match(late.document.querySelector('#tablePreferenceError').textContent,/complet/);
+  u.elapseCall(61);assert.equal(late.document.querySelector('.wish-ended').hidden,false);
+ }finally{late.dom.window.close()}
 });

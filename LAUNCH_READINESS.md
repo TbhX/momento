@@ -20,7 +20,7 @@ Cette livraison ajoute le socle serveur des prolongations, conservé désactivé
 - Focus stable pendant le décompte, fermeture du panneau sans perdre la disposition vidéo, retour d’onglet masqué sans alerte périmée et reprise après un échange privé terminé.
 - Coût affiché selon le solde Gratuit ou Premium d’essai ; aucune proposition payante avant le match réciproque.
 - Aperçu membre avec appareils éteints, autorisations séparées, arrêt/réactivation et libération après navigation, y compris pour une autorisation tardive.
-- Tours de 5 minutes, choix de 30 secondes, deux likes, consentements explicites et présence pour un échange privé.
+- Échanges selon le format du salon (5 min, 5 min 30 ou 2 min 30), puis 30 secondes pour choisir en privé, deux likes, consentements explicites et présence pour un échange privé.
 - Refus, blocages, annulation, expiration, absence de crédit et répétition de confirmation sans double consommation ; un même accès couvre lien ami et échange privé de 3 minutes, puis un second rendez-vous nécessite un autre accès.
 - Swipe horizontal sans intercepter le défilement vertical, accès réservé au profil complété et aucune API de service appelée par l’illustration publique.
 - Clics rapides, réponses tardives, erreurs de chargement et retour arrière avec restauration du défilement interne.

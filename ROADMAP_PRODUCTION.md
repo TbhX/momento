@@ -1,5 +1,14 @@
 # Momento — travaux de production
 
+## 11 décembre 2026 — La démo avant le compte
+
+« Salons » ouvre la découverte publique pour les visiteurs. L’accueil, le Bar Momento et les fiches de thème mettent d’abord un tour fictif de 20 secondes, avec choix anticipé ou à la fin du chrono. Aucun accès micro/caméra, compte, vote transmis ni crédit. L’Afterwork reste un horaire de démonstration ; le radar filtre des lieux fictifs et les formules ne permettent pas d’achat réel.
+
+La première soirée se prépare : une seule soirée, un seul thème, un créneau, 20 places environ. Afficher l’état du projet sans recueillir d’adresses tant que l’alerte par e-mail, son consentement et son désabonnement ne sont pas opérationnels. Le formulaire de compte n’est pas une liste d’alerte. Aucune date annoncée.
+
+Avant d’ouvrir : en préproduction, deux comptes et deux appareils doivent réussir inscription et récupération, entrée et présence, coupure et retour réseau, match réciproque, blocage qui coupe l’appel et signalement traité en modération. Pour le pilote, relever le taux de présence (présents / inscrits confirmés) puis le taux de premier échange terminé (participants qui terminent / présents). Aucune ouverture de rencontres ni test réel sur le site hébergé.
+
+
 ## 11 décembre 2026 — Un swipe reste lié à son tête-à-tête
 
 Un geste commencé avant un changement de partenaire ou de tour ne peut plus faire passer la nouvelle personne. Les cartes latérales servent à l’aperçu ; en Gratuit aussi, les glisser ne vote pas. La carte centrale conserve le geste même si le doigt sort du cadre. En Premium, toucher une carte révèle toujours son portrait fictif sans changer de personne.

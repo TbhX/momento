@@ -22,6 +22,7 @@ function navigatePage(p){
  if(p==='adminSetup'&&typeof renderAdminSetup==='function'){renderAdminSetup();return}
  if(p==='hostedPreview'&&accountReady)p='hosted';
  if(p==='hostedPreview'){if(typeof leaveLiveRoom==='function')leaveLiveRoom();stop();page=p;publicView='info';syncExperienceShell(accountReady?'member':'home');setExperiencePage(p);renderHostedBuilder(true);return}
+ if(p==='salon'&&!accountReady)p='tablePreview';
  if(p==='tablePreview'){if(typeof leaveLiveRoom==='function')leaveLiveRoom();stop();page=p;publicView='info';syncExperienceShell(accountReady?'member':'home');setExperiencePage(p);renderRoundtablePreview();return}
  if(p==='home'){renderHome();window.scrollTo(0,0);return}
  if(p==='signin'||p==='signup'){openAccount(p);return}

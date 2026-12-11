@@ -18,7 +18,7 @@
  // A single visual signature follows each room from discovery to the conversation.
  const signatures={
  music:['Échanger un morceau','M9 18V6l10-2v12M9 9l10-2M9 17c0 4-6 5-6 2s6-5 6-2Zm10-2c0 4-6 5-6 2s6-5 6-2Z'],
- nearby:['Radar · 20 km max.','M20 12a8 8 0 1 1-8-8M16 12a4 4 0 1 1-4-4m0 4 8-8m-2 3h.1'],
+ nearby:['Radar simulé · 20 km max.','M20 12a8 8 0 1 1-8-8M16 12a4 4 0 1 1-4-4m0 4 8-8m-2 3h.1'],
  culture:['Partager un coup de cœur','M3 6q5-2 9 1 4-3 9-1v13q-5-2-9 1-4-3-9-1Zm9 1v13M6 10l3 1m6 0 3-1'],
  travel:['Rêver d’une escale','M4 7l5-2 6 2 5-2v13l-5 2-6-2-5 2Zm5-2v13m6-11v13'],
  astrology:['Explorer les signes','m3 16 5-8 7 4 5-8M5 16a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm5-8a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm7 4a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm5-8a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z'],

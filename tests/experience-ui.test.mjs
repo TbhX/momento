@@ -117,13 +117,13 @@ test('ordinary accounts cannot launch unlimited testing by calling its browser h
 });
 test('anonymous visitors discover the home page but cannot open member pages or call service APIs',async()=>{
  const v=await experience(),{document,window,calls}=v;assert.match(document.querySelector('h1').textContent,/De vraies conversations/);assert.equal(document.querySelector('[data-member-nav]').hidden,true);
- for(const route of ['salon','friends','videos','shop','profile','bookings','callDemo']){window.go(route);assert.equal(document.querySelector('[data-member-nav]').hidden,true);assert.ok(document.querySelector('.onboarding-card'));assert.equal(document.querySelector('#authEmailForm'),null);window.go('home');}
+ for(const route of ['friends','videos','shop','profile','bookings','callDemo']){window.go(route);assert.equal(document.querySelector('[data-member-nav]').hidden,true);assert.ok(document.querySelector('.onboarding-card'));assert.equal(document.querySelector('#authEmailForm'),null);window.go('home');}
  assert.equal(calls.some(p=>p.startsWith('/api/service')),false);v.dom.window.close();
 });
 test('the home signup action follows native signup availability independently of existing-member login',async()=>{
  for(const enabled of [true,false]){
   const v=await experience(false,{email:true,emailSignup:enabled}),{document,window}=v;
-  assert.match(document.querySelector('.home-actions button.primary').textContent,enabled?/Commencer gratuitement/:/Se connecter/);
+  assert.match(document.querySelector('[data-discovery-action=account]').textContent,enabled?/Créer mon compte/:/Se connecter/);
   assert.match(document.querySelector('.home-account-note').textContent,enabled?/compte gratuit/:/inscriptions momentanément fermées/);
   window.homeAccountAction();assert.equal(document.querySelector('#authEmailSubmit').textContent,enabled?'Créer mon compte':'Se connecter');window.go('audit');assert.match(document.body.textContent,enabled?/Les comptes sont ouverts/:/nouvelles inscriptions sont momentanément fermées/);v.dom.window.close();
  }
@@ -203,7 +203,7 @@ test('privacy is rendered in the main panel with in-app anchors and return links
  const v=await experience(false,{},false,'#confidentialite'),{window,document}=v;assert.ok(document.querySelector('.privacy-panel .legal-copy'));assert.equal(document.querySelector('.privacy-panel iframe'),null);const anchor=document.querySelector('.privacy-panel .legal-nav a');anchor.click();assert.equal(window.location.hash,'#confidentialite');document.querySelector('.privacy-panel a[href="/"]').click();assert.equal(document.body.dataset.page,'home');assert.match(document.querySelector('h1').textContent,/De vraies conversations/);v.dom.window.close();
 });
 test('the initial home does not flash a false closed-signup message while Auth settings load',async()=>{
- let firstLabel,firstCopy;const v=await experience(false,{email:true,emailSignup:true},false,'',{inspectInitial(document){firstLabel=document.querySelector('.home-actions .primary').textContent;firstCopy=document.querySelector('.home-account-note').textContent}});assert.match(firstLabel,/Découvrir les salons/);assert.doesNotMatch(firstCopy,/fermées/);assert.match(v.document.querySelector('.home-actions .primary').textContent,/Commencer gratuitement/);v.dom.window.close();
+ let firstLabel,firstCopy;const v=await experience(false,{email:true,emailSignup:true},false,'',{inspectInitial(document){firstLabel=document.querySelector('.home-actions .primary').textContent;firstCopy=document.querySelector('.home-account-note').textContent}});assert.match(firstLabel,/Essayer un tour sans compte/);assert.doesNotMatch(firstCopy,/fermées/);assert.match(v.document.querySelector('.home-actions .primary').textContent,/Essayer un tour sans compte/);v.dom.window.close();
 });
 test('privacy links from the account form keep the application frame and use the public route',async()=>{
  const v=await experience(false,{email:true,emailSignup:true}),{window,document}=v;window.openAccount('signin');document.querySelector('#app a[href="/confidentialite.html"]').click();assert.equal(window.location.hash,'#confidentialite');await window.go('privacy');assert.ok(document.querySelector('.privacy-panel .legal-copy'));assert.equal(document.querySelector('#authEmailForm'),null);v.dom.window.close();
@@ -581,7 +581,7 @@ test('discovery navigation buttons work without HTML event handlers and keep acc
  try{
   const buttons=()=>[...document.querySelectorAll('#app [data-discovery-page],#app [data-discovery-action]')];
   assert.ok(buttons().length>=5);assert.ok(buttons().every(b=>!b.hasAttribute('onclick')));
-  document.querySelector('.home-actions [data-discovery-page="concept"] span').click();
+  document.querySelector('.home-hero [data-discovery-page="concept"] span').click();
   assert.equal(window.route(),'concept');
   document.querySelector('.home-view-tabs [data-discovery-page="plans"]').click();
   assert.equal(window.route(),'plans');assert.ok(buttons().every(b=>!b.hasAttribute('onclick')));
@@ -595,7 +595,7 @@ test('discovery navigation buttons work without HTML event handlers and keep acc
 test('discovery actions capture their destination and ignore detached, hidden and disabled buttons',async()=>{
  const v=await experience(),{window,document}=v;
  try{
-  const concept=document.querySelector('.home-actions [data-discovery-page="concept"]');
+  const concept=document.querySelector('.home-hero [data-discovery-page="concept"]');
   concept.dataset.discoveryPage='admin';concept.click();assert.equal(window.route(),'concept');
   await window.go('home');concept.click();assert.equal(window.route(),'home','old button is detached');
   const plans=document.querySelector('[data-discovery-page="plans"]');
@@ -705,9 +705,9 @@ test('a local rehearsal can simulate arrival without admin access and rejects st
 test('homepage explains the encounter flow without fake presence or device activation',async()=>{
  const v=await experience(false,{email:true,emailSignup:true});try{const {document,window,calls}=v;
  assert.equal(document.querySelectorAll('.home-entry-steps li').length,3);assert.equal(document.querySelector('.home-film img').getAttribute('src'),'/home-lounge.jpg');
- assert.match(document.querySelector('.home-entry-availability').textContent,/démonstration/);assert.match(document.querySelector('.home-entry-illustration').textContent,/aucun appel/);
+ assert.match(document.querySelector('.home-entry-availability').textContent,/Démo disponible/);assert.match(document.querySelector('.home-entry-illustration').textContent,/aucun appel/);
  assert.equal(document.querySelector('.home-entry video').getAttribute('data-src'),'/home-lounge.mp4');assert.equal(calls.some(p=>p.includes('/rooms/enter')),false);
- document.querySelector('.home-actions .primary').click();assert.equal(document.querySelector('#authEmailSubmit').textContent,'Créer mon compte');
+ document.querySelector('[data-discovery-action=account]').click();assert.equal(document.querySelector('#authEmailSubmit').textContent,'Créer mon compte');
  }finally{v.dom.window.close()}
 });
 
@@ -916,5 +916,20 @@ test('a gesture stays with its starting partner and pointer; free side cards nev
   send(stage,'pointerup',60,3);assert.equal(peer(),next);
   const center=d.querySelector('#encounterDeck .center');send(center,'pointerdown',170,5);send(center,'pointercancel',120,5);send(center,'pointerup',60,5);assert.equal(peer(),next);
   send(center,'pointerdown',170,6);send(center,'pointerup',60,6);assert.notEqual(peer(),next);
+ }finally{v.dom.window.close()}
+});
+
+test('visitor can open Salons, finish a timed public tour and check pilot status without an account',async()=>{
+ const v=await experience(false,{},false,'#salons'),{window:w,document:d,calls}=v;try{
+  assert.equal(w.location.pathname,'/speed-dating/');assert.equal(d.querySelector('#authEmailForm'),null);
+  const apiCount=calls.length;
+  assert.ok(d.querySelector('[data-public-tour]').compareDocumentPosition(d.querySelector('.lounge-board'))&w.Node.DOCUMENT_POSITION_FOLLOWING);
+  let t=1000;w.Date.now=()=>t;d.querySelector('[data-public-tour]').click();
+  assert.equal(d.querySelector('.public-tour-dialog [role=timer]').textContent,'0:20');
+  t+=20000;await new Promise(r=>setTimeout(r,300));
+  d.querySelector('[data-tour-like]').click();assert.match(d.querySelector('.public-tour-body').textContent,/Aucun choix n’a été envoyé/);
+  d.querySelector('.public-tour-dialog').close();
+  d.querySelector('[data-public-pilot]').click();assert.match(d.querySelector('.public-tour-body').textContent,/alertes par e-mail ne sont pas ouvertes/);assert.equal(d.querySelector('input[type=email]'),null);
+  assert.equal(calls.length,apiCount);
  }finally{v.dom.window.close()}
 });

@@ -231,3 +231,5 @@
 
 .theme-discovery .table-public-heading{padding:clamp(16px,3vw,34px);border-radius:24px;color:#fff4ec;background:linear-gradient(90deg,#321c32 10%,#492940ee 48%,#40293760),url('/home-lounge.jpg') center 53%/cover}
 .theme-discovery .table-public-heading :is(h1,p,.home-eyebrow){color:#fff3ec}.theme-discovery .table-public-heading h1 em{color:#ffbfae}
+
+.public-tour-dialog{color:inherit}.public-tour-body{overflow:auto;min-height:0;padding:clamp(16px,5vw,32px)}.public-tour-body h2{margin-block:8px 12px}.public-tour-clock{font:600 1.65rem Manrope,sans-serif;font-variant-numeric:tabular-nums}.public-tour-actions{gap:8px;flex-wrap:wrap}.public-tour-actions button{min-height:44px;white-space:normal}.table-public-heading .public-tour-actions .home-text-action{color:#fff3ec}.theme-selection-actions .public-tour-actions{margin-inline-end:auto}

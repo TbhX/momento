@@ -19,6 +19,7 @@ function go(p){if(typeof callSessionShouldReview==='function'&&callSessionShould
 function navigatePage(p){
  if(typeof MomentoAuth!=='undefined')MomentoAuth.clear?.();
  p=typeof normalizeExperiencePage==='function'?normalizeExperiencePage(p):p;
+ if(!accountReady&&['signin','signup'].includes(page)&&!['signin','signup'].includes(p))pendingMemberPage='salon';
  if(p==='adminSetup'&&typeof renderAdminSetup==='function'){renderAdminSetup();return}
  if(p==='hostedPreview'&&accountReady)p='hosted';
  if(p==='hostedPreview'){if(typeof leaveLiveRoom==='function')leaveLiveRoom();stop();page=p;publicView='info';syncExperienceShell(accountReady?'member':'home');setExperiencePage(p);renderHostedBuilder(true);return}

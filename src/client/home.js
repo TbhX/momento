@@ -27,6 +27,17 @@ function setExperiencePage(p){
  if(!experienceHistory){const hash=experienceRoutes[p],publicPath=typeof MomentoPublicSEO!=='undefined'?MomentoPublicSEO.pages[p]?.path:null,target=publicPath?publicPath+location.search:'/'+location.search+(hash?'#'+hash:'');if(hash!==undefined&&location.pathname+location.search+location.hash!==target)history.pushState(null,'',target)}
 }
 function homeSection(id){go(({'le-concept':'concept','les-envies':'salon','les-offres':'plans','bientot-en-vrai':'dates'})[id]||'home')}
+// Keep only a public theme, never an identity, entitlement or external return URL.
+function themedAccountAction(mode,slug){
+ if(!MomentoThemes.catalog.some(theme=>theme.slug===slug))return;
+ MomentoThemes.select(slug);
+ if(accountReady)return go('table');
+ pendingMemberPage='table';
+ return openAccount(mode);
+}
+function accountSignInDestination(){
+ return pendingMemberPage==='table'?'/?salon='+encodeURIComponent(MomentoThemes.selected())+'#table-ronde':'/';
+}
 function openAccount(mode='signin'){
  if(accountReady&&accountIdentity&&accountProfile&&!accountDeletionPending&&!MomentoAuth.recovering())return go('home');
  return MomentoNavigation.run(mode,()=>{
@@ -55,7 +66,7 @@ function bindDiscoveryActions(){
 function discoveryTabs(active){return `<nav class="home-view-tabs" aria-label="Découvrir Momento">${[['home','Pour vous'],['concept','Le concept'],['plans','Les formules']].map(([route,label])=>`<button ${active===route?'aria-current="page" class="selected"':''} data-discovery-page="${route}">${label}</button>`).join('')}</nav>`}
 function prepareDiscovery(view){if(typeof leaveLiveRoom==='function')leaveLiveRoom();stop();page=view;publicView=view==='home'?'home':'info';syncExperienceShell('home');setExperiencePage(view)}
 function publicTourActions(){
- return '<div class="home-actions public-tour-actions"><button class="primary" type="button" data-public-tour>Essayer un tour sans compte <span aria-hidden="true">→</span></button><button class="home-text-action" type="button" data-public-pilot>Être prévenu de la première soirée <small>· à venir</small></button></div>';
+ return '<div class="home-actions public-tour-actions"><button class="primary" type="button" data-public-tour>Essayer un tour sans compte <span aria-hidden="true">→</span></button><button class="home-text-action" type="button" data-public-pilot>Préviens-moi de la première soirée <small>· à venir</small></button></div>';
 }
 function bindPublicTour(){
  app.querySelectorAll('[data-public-tour],[data-public-pilot]').forEach(button=>button.addEventListener('click',()=>openPublicTour(button,button.hasAttribute('data-public-pilot'))));
@@ -70,22 +81,29 @@ function openPublicTour(button,pilot){
  const stopTour=()=>{clearInterval(interval);interval=null};
  dialog.onclose=()=>{stopTour();dialog.remove();if(button.isConnected&&!button.closest('dialog:not([open])'))button.focus({preventScroll:true});else app.querySelector('.lounge-board [aria-pressed="true"]')?.focus({preventScroll:true})};
  if(pilot){
-  body.innerHTML='<span class="home-eyebrow">MOMENTO · SOIRÉE PILOTE</span><h2 id="publicTourTitle">La première soirée se prépare.</h2><p>Un thème, un créneau et environ 20 places. La date n’est pas encore annoncée et les alertes par e-mail ne sont pas ouvertes. L’annonce paraîtra ici.</p>';
+  body.innerHTML='<span class="home-eyebrow">MOMENTO · SOIRÉE PILOTE</span><h2 id="publicTourTitle">La première soirée se prépare.</h2><p>Le format envisagé : une soirée Musique à 19 h (Paris), environ 20 places. La date n’est pas encore annoncée et les alertes par e-mail ne sont pas ouvertes. L’annonce paraîtra ici.</p>';
  }else{
+   dialog.dataset.tourActive='';
+  const theme=page==='tablePreview'?MomentoThemes.selected():'music';
   const title='<span class="home-eyebrow">DÉMO · PROFIL FICTIF</span>';
+  function bindStep(selector,callback){const control=body.querySelector(selector);control?.addEventListener('click',()=>{if(control.isConnected&&dialog.open)callback()})}
+  function showResult(continued){
+   const accountLabel=accountReady?'Préparer mes envies':MomentoAuth.signupEnabled?.()===true?'Créer mon compte':'Se connecter';
+   body.innerHTML=title+'<h2 id="publicTourTitle" tabindex="-1">'+(continued?'Vous aimeriez vous revoir.':'Tour terminé.')+'</h2><p>'+(continued?'Dans cet exemple, Camille accepte aussi. Vous pourriez vous retrouver à deux, en dehors de la rotation.':'Vous passez à la suite.')+'</p><p>Aucun choix n’a été envoyé ni enregistré.</p><div class="home-actions"><button class="primary" type="button" data-tour-account>'+accountLabel+'</button><button class="secondary" type="button" data-tour-replay>Rejouer le tour</button></div><p>Le compte permet d’explorer les salons. Les rencontres réelles ne sont pas encore ouvertes.</p>';
+   body.querySelector('h2').focus();bindStep('[data-tour-replay]',startTour);bindStep('[data-tour-account]',()=>{dialog.close();themedAccountAction(MomentoAuth.signupEnabled?.()===true?'signup':'signin',theme)});
+  }
+  function showMatch(){
+   body.innerHTML=title+'<h2 id="publicTourTitle" tabindex="-1">Match avec Camille !</h2><p>Dans cet exemple, Camille a aussi choisi « J’aime ». C’est seulement après deux « J’aime » que le match apparaît.</p><div class="home-actions"><button class="primary" type="button" data-tour-meet>Se revoir</button><button class="secondary" type="button" data-tour-finish>Terminer le tour</button></div>';
+   body.querySelector('h2').focus();bindStep('[data-tour-meet]',()=>showResult(true));bindStep('[data-tour-finish]',()=>showResult(false));
+  }
   function showChoice(){
    stopTour();
    body.innerHTML=title+'<h2 id="publicTourTitle" tabindex="-1">Envie de revoir Camille ?</h2><p>Dans un vrai tour, chacun choisit en privé. Il faut deux « J’aime » pour créer un match.</p><div class="home-actions"><button type="button" class="primary" data-tour-like>J’aime</button><button type="button" class="secondary" data-tour-pass>Passer</button></div>';
    body.querySelector('h2').focus();
-   body.querySelectorAll('[data-tour-like],[data-tour-pass]').forEach(choice=>choice.addEventListener('click',()=>{
-    if(!dialog.open||!choice.isConnected)return;
-    const like=choice.hasAttribute('data-tour-like');
-    body.innerHTML=title+'<h2 id="publicTourTitle" tabindex="-1">'+(like?'Votre « J’aime » resterait privé.':'Vous passez à la suite.')+'</h2><p>Tour terminé. Aucun choix n’a été envoyé ni enregistré.</p><button class="secondary" type="button" data-tour-replay>Rejouer le tour</button>';
-    body.querySelector('h2').focus();body.querySelector('[data-tour-replay]').addEventListener('click',startTour);
-   }));
+   bindStep('[data-tour-like]',showMatch);bindStep('[data-tour-pass]',()=>showResult(false));
   }
   function startTour(){
-   body.innerHTML=title+'<h2 id="publicTourTitle" tabindex="-1">Un bonjour avec Camille</h2><p>« Quel morceau te met toujours de bonne humeur ? »</p><p>Imaginez votre réponse : cette démo n’active ni le micro ni la caméra.</p><p class="public-tour-clock" role="timer" aria-label="Temps restant">0:20</p><button class="secondary" type="button" data-tour-end>Faire mon choix</button>';
+   body.innerHTML=title+'<h2 id="publicTourTitle" tabindex="-1">Un bonjour avec Camille</h2><p>« '+escapeHTML(MomentoThemes.ambiance(theme).questions[0])+' »</p><p>Imaginez votre réponse : cette démo n’active ni le micro ni la caméra.</p><p class="public-tour-clock" role="timer" aria-label="Temps restant">0:20</p><button class="secondary" type="button" data-tour-end>Faire mon choix</button>';
    body.querySelector('h2').focus();body.querySelector('[data-tour-end]').addEventListener('click',showChoice);
    const end=Date.now()+20000,timer=body.querySelector('[role="timer"]');
    interval=setInterval(()=>{

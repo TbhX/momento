@@ -1,5 +1,12 @@
 # Momento — travaux de production
 
+## Du tour public à la première soirée Musique
+
+Dans la démo publique, la conversation fictive occupe l’écran sur mobile. Après le chrono, un choix privé ouvre une fiche de match uniquement dans l’exemple avec deux « J’aime ». « Se revoir » illustre le second accord avant de sortir ensemble de la rotation. Le compte est proposé en fin de tour ; le retour après connexion par mot de passe reprend le thème public choisi et demande toujours un profil complet. Aucun choix, demande ou match réel n’est écrit.
+
+Le premier pilote envisagé : Musique à 19 h (Paris), une vingtaine de places, brise-glace autonome sans Spotify. Tester 3 min d’échange + 15 s de choix en préproduction ; ce format n’est pas appliqué aux rotations existantes. Afficher l’attente sans compteur inventé, proposer « Passer » sans swipe obligatoire et protéger l’entrée gratuite lors d’un incident technique. Mesurer présence, premier échange terminé et matchs ayant demandé à se revoir. Vérification d’adresse et récupération par e-mail attendent un expéditeur configuré et un essai du lien réel. Avant ouverture, valider à deux comptes les départs, reconnexions, refus d’appareils, blocages qui coupent l’appel et signalements pris en charge.
+
+
 ## 11 décembre 2026 — La démo avant le compte
 
 « Salons » ouvre la découverte publique pour les visiteurs. L’accueil, le Bar Momento et les fiches de thème mettent d’abord un tour fictif de 20 secondes, avec choix anticipé ou à la fin du chrono. Aucun accès micro/caméra, compte, vote transmis ni crédit. L’Afterwork reste un horaire de démonstration ; le radar filtre des lieux fictifs et les formules ne permettent pas d’achat réel.

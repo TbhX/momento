@@ -233,3 +233,5 @@
 .theme-discovery .table-public-heading :is(h1,p,.home-eyebrow){color:#fff3ec}.theme-discovery .table-public-heading h1 em{color:#ffbfae}
 
 .public-tour-dialog{color:inherit}.public-tour-body{overflow:auto;min-height:0;padding:clamp(16px,5vw,32px)}.public-tour-body h2{margin-block:8px 12px}.public-tour-clock{font:600 1.65rem Manrope,sans-serif;font-variant-numeric:tabular-nums}.public-tour-actions{gap:8px;flex-wrap:wrap}.public-tour-actions button{min-height:44px;white-space:normal}.table-public-heading .public-tour-actions .home-text-action{color:#fff3ec}.theme-selection-actions .public-tour-actions{margin-inline-end:auto}
+
+@media(max-width:760px){.public-tour-dialog[data-tour-active]{inset:0;width:100%;height:100dvh;max-height:100dvh;border-radius:0;margin:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}.public-tour-dialog[data-tour-active] .public-tour-body{flex:1;align-content:center}}

@@ -47,7 +47,7 @@ const MomentoAuth=(()=>{
    if(mode!=='signin'&&Date.now()<emailResendAt)throw Error('Patientez '+Math.ceil((emailResendAt-Date.now())/1000)+' secondes avant de demander un autre lien.');
    if(mode==='signup'&&form.elements.password.value!==form.elements.confirmation.value)throw Error('Les deux mots de passe doivent être identiques.');
    const result=await request('email/'+mode,{email:form.elements.email.value,...(mode==='signin'?{rememberMe:form.elements.rememberMe.checked}:{}),...(['recover','resend'].includes(mode)?{}:{password:form.elements.password.value})});if(!current())return;
-   if(mode==='signin'||result.authenticated===true){location.replace('/');return}
+   if(mode==='signin'||result.authenticated===true){location.replace(accountSignInDestination());return}
    if(configuration.emailMode==='basic'){showStatus('Votre demande a été traitée. Si vous avez déjà un compte, utilisez Se connecter avec votre mot de passe.');return}
    emailResendAt=Date.now()+60000;
    showStatus(mode==='signup'||mode==='resend'?'Si l’inscription peut être finalisée, vous recevrez un lien de confirmation. Ouvrez-le dans ce navigateur dans les dix minutes. Si vous avez déjà un compte, utilisez Se connecter ou Mot de passe oublié.':'Si un compte correspond à cette adresse, vous recevrez un lien pour choisir un nouveau mot de passe. Ouvrez-le dans ce navigateur dans les dix minutes.');

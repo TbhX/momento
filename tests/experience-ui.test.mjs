@@ -927,9 +927,28 @@ test('visitor can open Salons, finish a timed public tour and check pilot status
   let t=1000;w.Date.now=()=>t;d.querySelector('[data-public-tour]').click();
   assert.equal(d.querySelector('.public-tour-dialog [role=timer]').textContent,'0:20');
   t+=20000;await new Promise(r=>setTimeout(r,300));
-  d.querySelector('[data-tour-like]').click();assert.match(d.querySelector('.public-tour-body').textContent,/Aucun choix n’a été envoyé/);
+  d.querySelector('[data-tour-like]').click();assert.match(d.querySelector('.public-tour-body').textContent,/Camille a aussi choisi/);
+  d.querySelector('[data-tour-meet]').click();assert.match(d.querySelector('.public-tour-body').textContent,/Aucun choix n’a été envoyé/);
   d.querySelector('.public-tour-dialog').close();
   d.querySelector('[data-public-pilot]').click();assert.match(d.querySelector('.public-tour-body').textContent,/alertes par e-mail ne sont pas ouvertes/);assert.equal(d.querySelector('input[type=email]'),null);
   assert.equal(calls.length,apiCount);
  }finally{v.dom.window.close()}
+});
+
+test('a public theme survives the password return through the normal account and profile gates',async()=>{
+ const v=await experience(false,{email:true,emailSignup:true}),{window:w,document:d}=v;try{
+  await w.homeThemeOpen('travel');assert.equal(d.querySelector('[data-lounge-join]'),null);
+  d.querySelector('.lounge-window [data-public-tour]').click();d.querySelector('[data-tour-end]').click();
+  d.querySelector('[data-tour-pass]').click();assert.equal(d.querySelector('[data-tour-meet]'),null);
+  d.querySelector('[data-tour-account]').click();assert.equal(w.accountSignInDestination(),'/?salon=travel#table-ronde');
+  assert.ok(d.querySelector('#authEmailForm'));
+ }finally{v.dom.window.close()}
+ const member=await experience(true,{},false,'?salon=travel#table-ronde');try{
+  assert.equal(member.document.querySelector('.roundtable-demo')?.dataset.roomTheme,'travel');
+  assert.equal(member.window.location.search,'');
+ }finally{member.dom.window.close()}
+ const visitor=await experience(false,{},false,'?salon=travel#table-ronde');try{
+  assert.ok(visitor.document.querySelector('.roundtable-public'));
+  assert.equal(visitor.document.querySelector('.roundtable-demo'),null);
+ }finally{visitor.dom.window.close()}
 });

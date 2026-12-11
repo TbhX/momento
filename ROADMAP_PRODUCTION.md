@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 11 décembre 2026 — Un swipe reste lié à son tête-à-tête
+
+Un geste commencé avant un changement de partenaire ou de tour ne peut plus faire passer la nouvelle personne. Les cartes latérales servent à l’aperçu ; en Gratuit aussi, les glisser ne vote pas. La carte centrale conserve le geste même si le doigt sort du cadre. En Premium, toucher une carte révèle toujours son portrait fictif sans changer de personne.
+
+Le test local couvre le changement de partenaire entre pression et relâchement, deux pointeurs distincts et l’annulation du geste. Dans Chromium à 390 × 844, avec un compte simulé et la souris : glisser sur le côté conserve le partenaire, glisser au centre le change et toucher la carte Premium révèle la photo. À confirmer au doigt sur iOS et Android ; aucun appel réel ni changement des droits serveur.
+
 ## Bar Momento · cartes de rencontre
 
 Dans l’appel de démonstration, la carte centrale accompagne le tête-à-tête et jusqu’à deux cartes latérales représentent des rencontres encore possibles. Les cartes gratuites utilisent uniquement une silhouette ; en Premium, toucher une carte révèle son portrait fictif. Le geste horizontal sur la carte centrale conserve les règles du tour. Aucun ordre de passage garanti.

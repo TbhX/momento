@@ -887,3 +887,19 @@ test('afterwork waits without consuming an entry, then admits at 18 Paris and re
   u.elapseCall(61);assert.equal(late.document.querySelector('.wish-ended').hidden,false);
  }finally{late.dom.window.close()}
 });
+
+test('in-call deck reveals fictional photos on demand and relocks when Premium ends',async()=>{
+ const v=await experience(true),{window:w,document:d}=v;try{
+  await openAfterwork(w);w.pauseCallClock();w.tableFilter('all');w.callDemoStart();w.callSessionPeerArrived();
+  const deck=d.querySelector('#encounterDeck'),peer=w.callRehearsal().personId;
+  assert.equal(deck.hidden,false);assert.ok(deck.querySelector('.left'));assert.equal(deck.querySelector('button'),null);
+  assert.ok([...deck.querySelectorAll('img')].every(i=>i.getAttribute('src')==='/profile-locked.svg'));
+  w.setCallPremium(true);w.callDemoRefresh();deck.querySelector('button.center').click();
+  assert.match(deck.querySelector('.center img').src,/home-portrait-/);assert.equal(w.callRehearsal().personId,peer);
+  w.setCallPremium(false);w.callDemoRefresh();assert.equal(deck.querySelector('.revealed'),null);assert.equal(deck.querySelector('button'),null);
+  w.setCallPremium(true);w.callDemoRefresh();const card=deck.querySelector('.center');
+  card.dispatchEvent(new w.MouseEvent('pointerdown',{bubbles:true,clientX:160,clientY:100}));
+  card.dispatchEvent(new w.MouseEvent('pointerup',{bubbles:true,clientX:60,clientY:102}));
+  assert.notEqual(w.callRehearsal().personId,peer);assert.equal(deck.querySelector('.revealed'),null);
+ }finally{v.dom.window.close()}
+});

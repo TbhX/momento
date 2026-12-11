@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## Bar Momento · cartes de rencontre
+
+Dans l’appel de démonstration, la carte centrale accompagne le tête-à-tête et jusqu’à deux cartes latérales représentent des rencontres encore possibles. Les cartes gratuites utilisent uniquement une silhouette ; en Premium, toucher une carte révèle son portrait fictif. Le geste horizontal sur la carte centrale conserve les règles du tour. Aucun ordre de passage garanti.
+
+Vérifications locales : 621 tests réussis, build Pages et parcours Chromium à 390 × 844 avec compte simulé (trois cartes visibles et portrait révélé). À valider : gestes sur téléphone physique et photos autorisées entre deux membres sur staging avant toute intégration aux appels réels. Aucun changement SQL ni ouverture des médias.
+
 Préparation du salon : une tranche d’âge vide, inversée, décimale ou hors limites bloque la confirmation et indique quoi corriger. Le parcours de démonstration est couvert par un test d’interface local ; la saisie au clavier sur téléphone physique reste à vérifier.
 
 ## Découvrir l’ambiance des huit salons

@@ -1,5 +1,12 @@
 # Momento — travaux de production
 
+## 12 décembre 2026 — Reprendre le thème après la double authentification
+
+Après un tour public, si la connexion exige un code TOTP, le thème choisi reste la destination après validation du code et relecture de la session. Un échec de lecture des méthodes ou un mauvais code ne donne aucun accès. Le parcours garde l’étape de profil obligatoire, sans conserver de code ni de destination externe. Vérifié localement avec une API simulée : lecture indisponible, nouvelle tentative, code refusé, puis validation et retour à Voyages. Aucun test TOTP réel ni changement Auth distant.
+
+La prochaine étape reste la confirmation et la récupération par e-mail : expéditeur configuré, puis validation des liens dans un environnement de test. Les réglages d’inscription, les alertes et les admissions du pilote restent à leurs valeurs actuelles.
+
+
 ## Du tour public à la première soirée Musique
 
 Dans la démo publique, la conversation fictive occupe l’écran sur mobile. Après le chrono, un choix privé ouvre une fiche de match uniquement dans l’exemple avec deux « J’aime ». « Se revoir » illustre le second accord avant de sortir ensemble de la rotation. Le compte est proposé en fin de tour ; le retour après connexion par mot de passe reprend le thème public choisi et demande toujours un profil complet. Aucun choix, demande ou match réel n’est écrit.

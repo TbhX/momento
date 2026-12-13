@@ -53,6 +53,26 @@ test('account bootstrap does not request the profile while a recovery flow is be
  const view=await ui({recovery:true}),{window}=view;window.app=window.document.querySelector('#app');window.eval(await readFile(new URL('../src/client/account.js',import.meta.url),'utf8'));let profiles=0,gates=0;window.accountRequest=async()=>{profiles++;throw Error('Unexpected profile load')};window.renderAccountGate=()=>gates++;window.setupInstall=()=>{};await window.initAccount();assert.equal(profiles,0);assert.equal(gates,1);view.dom.window.close();
 });
 
+test('a temporary Auth outage preserves recovery intent and retries without reading the member profile',async()=>{
+ const view=await ui(),{window,document}=view;try{
+  window.history.replaceState(null,'','/?authFlow=recovery');
+  window.app=document.querySelector('#app');window.eval(await readFile(new URL('../src/client/account.js',import.meta.url),'utf8'));
+  window.MomentoAuth=view.auth;window.renderAccountGate=view.render;
+  let reads=0,profileReads=0;
+  window.fetch=async(path)=>{
+   assert.equal(path,'/api/auth/config');
+   return ++reads===1?Response.json({error:'auth_provider_unavailable'},{status:503}):Response.json({mode:'supabase',configured:true,providers:[],email:true,emailRecovery:true,recovery:true});
+  };
+  window.accountRequest=async()=>{profileReads++;throw Error('Unexpected profile load')};window.setupInstall=()=>{};
+  await window.initAccount();
+  assert.equal(profileReads,0);assert.equal(window.location.search,'?authFlow=recovery');
+  assert.match(document.body.textContent,/Impossible de vérifier votre lien/);
+  assert.equal(document.querySelector('#newPasswordForm'),null);
+  document.querySelector('[data-auth-retry]').click();await settle();
+  assert.equal(reads,2);assert.equal(profileReads,0);assert.ok(document.querySelector('#newPasswordForm'));
+ }finally{view.dom.window.close()}
+});
+
 test('basic password mode offers only signup and login, explains no recovery, and never promises a confirmation email',async()=>{
  const view=await ui({providers:[],sms:false,emailMode:'basic',emailRecovery:false},()=>Response.json({accepted:true,next:'signin'})),{document,window,calls}=view;
  assert.equal(document.querySelector('[data-provider]'),null);assert.ok(document.querySelector('#authEmailForm'));assert.equal(document.querySelector('#authForgotPassword').hidden,true);assert.equal(document.querySelector('#authResendConfirmation').hidden,true);assert.match(document.querySelector('#authBasicNotice').textContent,/sans confirmation/);assert.match(document.querySelector('#authBasicNotice').textContent,/récupération.*pas encore disponible/);

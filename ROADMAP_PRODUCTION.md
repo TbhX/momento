@@ -1,5 +1,10 @@
 # Momento — travaux de production
 
+## 13 décembre 2026 — Réessayer la vérification d’un lien de récupération
+
+Lors d’une indisponibilité de la configuration Auth, l’écran de récupération garde le contexte du lien et propose de réessayer. Il ne conclut pas que le lien a expiré et ne tente pas de charger le profil. Test local avec une API simulée : 503, nouvelle tentative, puis affichage du formulaire de nouveau mot de passe. Aucun changement des réglages d’inscription ou de livraison d’e-mails. L’expéditeur et le parcours complet via un e-mail reçu restent à valider en préproduction.
+
+
 ## 12 décembre 2026 — Reprendre le thème après la double authentification
 
 Après un tour public, si la connexion exige un code TOTP, le thème choisi reste la destination après validation du code et relecture de la session. Un échec de lecture des méthodes ou un mauvais code ne donne aucun accès. Le parcours garde l’étape de profil obligatoire, sans conserver de code ni de destination externe. Vérifié localement avec une API simulée : lecture indisponible, nouvelle tentative, code refusé, puis validation et retour à Voyages. Aucun test TOTP réel ni changement Auth distant.

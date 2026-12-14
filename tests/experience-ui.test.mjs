@@ -977,3 +977,30 @@ test('the themed return waits for successful MFA and rereads the member session 
   assert.equal(d.querySelector('.roundtable-demo')?.dataset.roomTheme,'travel');assert.equal(w.location.search,'');
  }finally{v.dom.window.close()}
 });
+
+test('Music pilot uses fixed deadlines and ignores a late like or a missed choice',async()=>{
+ const v=await experience(false,{},false,'#concept'),{window:w,document:d,calls}=v;
+ try{
+  let now=1000,tick;
+  const count=calls.length,click=selector=>d.querySelector(selector).click();
+  w.Date.now=()=>now;
+  w.setInterval=fn=>{tick=fn;return 1};
+  w.clearInterval=()=>{tick=null};
+  click('[data-public-pilot]');
+  click('[data-tour-pilot-start]');
+  const timer=()=>d.querySelector('.public-tour-dialog [role=timer]').textContent;
+  assert.equal(timer(),'3:00');
+  now+=184000;tick();assert.equal(timer(),'0:11');
+  now+=11000;click('[data-tour-like]');
+  assert.match(d.querySelector('.public-tour-body').textContent,/Temps écoulé/);
+  assert.equal(d.querySelector('[data-tour-meet]'),null);
+  assert.equal(tick,null);
+  click('[data-tour-replay]');now+=196000;tick();
+  assert.equal(d.querySelector('[data-tour-like]'),null);
+  click('[data-tour-replay]');click('[data-tour-end]');assert.equal(timer(),'0:15');
+  now+=14999;click('[data-tour-like]');assert.ok(d.querySelector('[data-tour-meet]'));
+  assert.equal(tick,null);
+  click('[data-tour-finish]');click('[data-tour-replay]');click('[data-tour-pass]');
+  assert.equal(tick,null);assert.equal(calls.length,count);
+ }finally{w.close()}
+});

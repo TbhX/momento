@@ -66,7 +66,7 @@ function bindDiscoveryActions(){
 function discoveryTabs(active){return `<nav class="home-view-tabs" aria-label="Découvrir Momento">${[['home','Pour vous'],['concept','Le concept'],['plans','Les formules']].map(([route,label])=>`<button ${active===route?'aria-current="page" class="selected"':''} data-discovery-page="${route}">${label}</button>`).join('')}</nav>`}
 function prepareDiscovery(view){if(typeof leaveLiveRoom==='function')leaveLiveRoom();stop();page=view;publicView=view==='home'?'home':'info';syncExperienceShell('home');setExperiencePage(view)}
 function publicTourActions(){
- return '<div class="home-actions public-tour-actions"><button class="primary" type="button" data-public-tour>Essayer un tour sans compte <span aria-hidden="true">→</span></button><button class="home-text-action" type="button" data-public-pilot>Préviens-moi de la première soirée <small>· à venir</small></button></div>';
+ return '<div class="home-actions public-tour-actions"><button class="primary" type="button" data-public-tour>Essayer un tour sans compte <span aria-hidden="true">→</span></button><button class="home-text-action" type="button" data-public-pilot>Découvrir la soirée pilote <small>· Musique</small></button></div>';
 }
 function bindPublicTour(){
  app.querySelectorAll('[data-public-tour],[data-public-pilot]').forEach(button=>button.addEventListener('click',()=>openPublicTour(button,button.hasAttribute('data-public-pilot'))));
@@ -80,40 +80,67 @@ function openPublicTour(button,pilot){
  let interval;
  const stopTour=()=>{clearInterval(interval);interval=null};
  dialog.onclose=()=>{stopTour();dialog.remove();if(button.isConnected&&!button.closest('dialog:not([open])'))button.focus({preventScroll:true});else app.querySelector('.lounge-board [aria-pressed="true"]')?.focus({preventScroll:true})};
- if(pilot){
-  body.innerHTML='<span class="home-eyebrow">MOMENTO · SOIRÉE PILOTE</span><h2 id="publicTourTitle">La première soirée se prépare.</h2><p>Le format envisagé : une soirée Musique à 19 h (Paris), environ 20 places. La date n’est pas encore annoncée et les alertes par e-mail ne sont pas ouvertes. L’annonce paraîtra ici.</p>';
- }else{
-   dialog.dataset.tourActive='';
-  const theme=page==='tablePreview'?MomentoThemes.selected():'music';
-  const title='<span class="home-eyebrow">DÉMO · PROFIL FICTIF</span>';
-  function bindStep(selector,callback){const control=body.querySelector(selector);control?.addEventListener('click',()=>{if(control.isConnected&&dialog.open)callback()})}
-  function showResult(continued){
-   const accountLabel=accountReady?'Préparer mes envies':MomentoAuth.signupEnabled?.()===true?'Créer mon compte':'Se connecter';
-   body.innerHTML=title+'<h2 id="publicTourTitle" tabindex="-1">'+(continued?'Vous aimeriez vous revoir.':'Tour terminé.')+'</h2><p>'+(continued?'Dans cet exemple, Camille accepte aussi. Vous pourriez vous retrouver à deux, en dehors de la rotation.':'Vous passez à la suite.')+'</p><p>Aucun choix n’a été envoyé ni enregistré.</p><div class="home-actions"><button class="primary" type="button" data-tour-account>'+accountLabel+'</button><button class="secondary" type="button" data-tour-replay>Rejouer le tour</button></div><p>Le compte permet d’explorer les salons. Les rencontres réelles ne sont pas encore ouvertes.</p>';
-   body.querySelector('h2').focus();bindStep('[data-tour-replay]',startTour);bindStep('[data-tour-account]',()=>{dialog.close();themedAccountAction(MomentoAuth.signupEnabled?.()===true?'signup':'signin',theme)});
-  }
-  function showMatch(){
-   body.innerHTML=title+'<h2 id="publicTourTitle" tabindex="-1">Match avec Camille !</h2><p>Dans cet exemple, Camille a aussi choisi « J’aime ». C’est seulement après deux « J’aime » que le match apparaît.</p><div class="home-actions"><button class="primary" type="button" data-tour-meet>Se revoir</button><button class="secondary" type="button" data-tour-finish>Terminer le tour</button></div>';
-   body.querySelector('h2').focus();bindStep('[data-tour-meet]',()=>showResult(true));bindStep('[data-tour-finish]',()=>showResult(false));
-  }
-  function showChoice(){
-   stopTour();
-   body.innerHTML=title+'<h2 id="publicTourTitle" tabindex="-1">Envie de revoir Camille ?</h2><p>Dans un vrai tour, chacun choisit en privé. Il faut deux « J’aime » pour créer un match.</p><div class="home-actions"><button type="button" class="primary" data-tour-like>J’aime</button><button type="button" class="secondary" data-tour-pass>Passer</button></div>';
-   body.querySelector('h2').focus();
-   bindStep('[data-tour-like]',showMatch);bindStep('[data-tour-pass]',()=>showResult(false));
-  }
-  function startTour(){
-   body.innerHTML=title+'<h2 id="publicTourTitle" tabindex="-1">Un bonjour avec Camille</h2><p>« '+escapeHTML(MomentoThemes.ambiance(theme).questions[0])+' »</p><p>Imaginez votre réponse : cette démo n’active ni le micro ni la caméra.</p><p class="public-tour-clock" role="timer" aria-label="Temps restant">0:20</p><button class="secondary" type="button" data-tour-end>Faire mon choix</button>';
-   body.querySelector('h2').focus();body.querySelector('[data-tour-end]').addEventListener('click',showChoice);
-   const end=Date.now()+20000,timer=body.querySelector('[role="timer"]');
-   interval=setInterval(()=>{
-    if(!dialog.isConnected||!dialog.open){stopTour();return}
-    const left=Math.max(0,Math.ceil((end-Date.now())/1000));if(!left)showChoice();else timer.textContent='0:'+String(left).padStart(2,'0');
-   },250);
-  }
-  app.append(dialog);dialog.showModal();startTour();return;
+ const theme=pilot?'music':page==='tablePreview'?MomentoThemes.selected():'music';
+ const title='<span class="home-eyebrow">DÉMO · PROFIL FICTIF · '+escapeHTML(MomentoThemes.get(theme).label)+'</span>';
+ function bindStep(selector,callback){
+  const control=body.querySelector(selector);
+  control?.addEventListener('click',()=>{if(control.isConnected&&dialog.open)callback()});
  }
- app.append(dialog);dialog.showModal();
+ function countdown(end,done){
+  stopTour();
+  const timer=body.querySelector('[role="timer"]');
+  function tick(){
+   if(!dialog.isConnected||!dialog.open){stopTour();return}
+   const left=Math.ceil((end-Date.now())/1000);
+   if(left<=0){stopTour();done();return}
+   const label=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+   if(timer.textContent!==label)timer.textContent=label;
+  }
+  interval=setInterval(tick,250);
+  tick();
+ }
+ function showResult(continued,expired=false){
+  stopTour();
+  const accountLabel=accountReady?'Préparer mes envies':MomentoAuth.signupEnabled?.()===true?'Créer mon compte':'Se connecter';
+  body.innerHTML=title+'<h2 id="publicTourTitle" tabindex="-1">'+(continued?'Vous aimeriez vous revoir.':'Tour terminé.')+'</h2><p>'+(continued?'Dans cet exemple, Camille accepte aussi. Vous pourriez vous retrouver à deux, en dehors de la rotation.':expired?'Temps écoulé. Sans réponse, vous passez sans envoyer de « J’aime ».':'Vous passez à la suite.')+'</p><p>Aucun choix n’a été envoyé ni enregistré.</p><div class="home-actions"><button class="primary" type="button" data-tour-account>'+accountLabel+'</button><button class="secondary" type="button" data-tour-replay>Rejouer le tour</button></div><p>Le compte permet d’explorer les salons. Les rencontres réelles ne sont pas encore ouvertes.</p>';
+  body.querySelector('h2').focus();bindStep('[data-tour-replay]',startTour);bindStep('[data-tour-account]',()=>{dialog.close();themedAccountAction(MomentoAuth.signupEnabled?.()===true?'signup':'signin',theme)});
+ }
+ function showMatch(){
+  body.innerHTML=title+'<h2 id="publicTourTitle" tabindex="-1">Match avec Camille !</h2><p>Dans cet exemple, Camille a aussi choisi « J’aime ». C’est seulement après deux « J’aime » que le match apparaît.</p><div class="home-actions"><button class="primary" type="button" data-tour-meet>Se revoir</button><button class="secondary" type="button" data-tour-finish>Terminer le tour</button></div>';
+  body.querySelector('h2').focus();bindStep('[data-tour-meet]',()=>showResult(true));bindStep('[data-tour-finish]',()=>showResult(false));
+ }
+ function showChoice(at){
+  stopTour();
+  const deadline=at+15000;
+  const expire=()=>showResult(false,true);
+  if(pilot&&Date.now()>=deadline)return expire();
+  body.innerHTML=title+'<h2 id="publicTourTitle" tabindex="-1">Envie de revoir Camille ?</h2><p>Chacun choisit en privé. Il faut deux « J’aime » pour créer un match.</p>'+
+   (pilot?'<p>15 secondes pour choisir. Sans réponse, vous passez.</p><p class="public-tour-clock" role="timer" aria-label="Temps de choix restant"></p>':'<p>Pour cet essai rapide, prenez votre temps.</p>')+
+   '<div class="home-actions"><button type="button" class="primary" data-tour-like>J’aime</button><button type="button" class="secondary" data-tour-pass>Passer</button></div>';
+  body.querySelector('h2').focus();
+  bindStep('[data-tour-like]',()=>{
+   if(pilot&&Date.now()>=deadline)return expire();
+   stopTour();showMatch();
+  });
+  bindStep('[data-tour-pass]',()=>showResult(false));
+  if(pilot)countdown(deadline,expire);
+ }
+ function startTour(){
+  dialog.dataset.tourActive='';
+  const end=Date.now()+(pilot?180000:20000);
+  body.innerHTML=title+'<h2 id="publicTourTitle" tabindex="-1">Un bonjour avec Camille</h2><p>« '+escapeHTML(MomentoThemes.ambiance(theme).questions[0])+' »</p><p>Imaginez votre réponse : cette démo n’active ni le micro ni la caméra.</p><p class="public-tour-clock" role="timer" aria-label="Temps d’échange restant"></p><div class="home-actions"><button class="secondary" type="button" data-tour-end>Faire mon choix</button><button class="home-text-action" type="button" data-tour-pass>Passer</button></div>';
+  body.querySelector('h2').focus();
+  bindStep('[data-tour-end]',()=>showChoice(Math.min(end,Date.now())));
+  bindStep('[data-tour-pass]',()=>showResult(false));
+  countdown(end,()=>showChoice(end));
+ }
+ app.append(dialog);
+ if(pilot){
+  body.innerHTML='<span class="home-eyebrow">MOMENTO · SOIRÉE PILOTE</span><h2 id="publicTourTitle">Musique à 19 h</h2><p>Une seule table, environ 20 places, à 19 h (Paris). La date reste à confirmer et les alertes par e-mail ne sont pas ouvertes. Aucune réservation pour le moment.</p><p>Essayez le rythme proposé avec Camille, un profil fictif : 3 minutes pour discuter, puis 15 secondes pour choisir en privé.</p><button class="primary" type="button" data-tour-pilot-start>Tester le format · 3 min + 15 s</button>';
+  bindStep('[data-tour-pilot-start]',startTour);
+ }
+ dialog.showModal();
+ if(!pilot)startTour();
 }
 function renderHome(connectionError=''){return MomentoNavigation.run('home',()=>{
  prepareDiscovery('home');const signupReady=MomentoAuth.signupEnabled?.()===true,authKnown=MomentoAuth.initialized?.()!==false;
@@ -129,7 +156,7 @@ function renderDiscovery(view){
  prepareDiscovery(view);
  if(view==='privacy')return renderPrivacyPanel(liveGeneration);
  const signupReady=MomentoAuth.signupEnabled?.()===true;
- if(view==='concept'){app.innerHTML=`<div class="discover-page concept-page">${discoveryTabs(view)}<section class="home-concept"><div class="home-section-heading"><span class="home-eyebrow">FAITES PLACE À LA RENCONTRE</span><h1>Un peu de curiosité.<br><em>Le reste peut commencer.</em></h1><p>À 20 places, chaque échange dure 5 min 30. À 50 ou 100 places, il dure 2 min 30.</p></div><div class="home-steps"><article><span class="home-step-number">01</span><span class="home-step-symbol" aria-hidden="true">✧</span><h2>Trouvez votre point commun.</h2><p>Une ville, la musique, les voyages… Découvrez un salon avant d’y entrer. L’aperçu ne consomme aucune entrée.</p></article><article><span class="home-step-number">02</span><span class="home-step-symbol" aria-hidden="true">◷</span><h2>Osez le premier bonjour.</h2><p>Discutez à deux, en audio ou en vidéo selon votre formule. Vous pouvez sélectionner « J’aime » dès que vous le souhaitez.</p></article><article><span class="home-step-number">03</span><span class="home-step-symbol" aria-hidden="true">♡</span><h2>Envie de vous revoir ?</h2><p>Après l’échange, vous avez encore 30 secondes pour choisir en privé. Deux « J’aime » créent un match. En démo, « Passer » permet de continuer sans attendre.</p></article></div></section>${typeof callInterfaceSample==='function'?callInterfaceSample():''}<div class="concept-bottom"><div><b>À votre rythme, toujours.</b><p>Une entrée gratuite par jour, heure de Paris. Après une sortie volontaire, cette entrée reste consommée. Premium offre plus de liberté.</p></div><button class="primary" data-discovery-action="account">${accountReady?'Découvrir mes salons':signupReady?'Créer mon compte':'Se connecter'} ↗</button></div></div>`;bindDiscoveryActions();return}
+ if(view==='concept'){app.innerHTML=`<div class="discover-page concept-page">${discoveryTabs(view)}<section class="home-concept"><div class="home-section-heading"><span class="home-eyebrow">FAITES PLACE À LA RENCONTRE</span><h1>Un peu de curiosité.<br><em>Le reste peut commencer.</em></h1><p>Démo rapide : 20 secondes avec un profil fictif, puis un choix sans limite de temps. Pour la première soirée Musique, testez 3 minutes à deux puis 15 secondes pour choisir.</p></div><div class="home-steps"><article><span class="home-step-number">01</span><span class="home-step-symbol" aria-hidden="true">✧</span><h2>Trouvez votre point commun.</h2><p>Une ville, la musique, les voyages… Découvrez un salon avant d’y entrer. L’aperçu ne consomme aucune entrée.</p></article><article><span class="home-step-number">02</span><span class="home-step-symbol" aria-hidden="true">◷</span><h2>Osez le premier bonjour.</h2><p>Discutez à deux, en audio ou en vidéo selon votre formule. Dans la démo, imaginez votre réponse sans micro ni caméra.</p></article><article><span class="home-step-number">03</span><span class="home-step-symbol" aria-hidden="true">♡</span><h2>Envie de vous revoir ?</h2><p>Choisissez en privé « J’aime » ou « Passer ». Seuls deux « J’aime » créent un match. Vous pouvez alors proposer de vous revoir.</p></article></div>${publicTourActions()}</section>${typeof callInterfaceSample==='function'?callInterfaceSample():''}<div class="concept-bottom"><div><b>Dans la répétition membre</b><p>Le format dépend de la capacité : 5 min 30 à 20 places, 2 min 30 à 50 ou 100 places. Les 30 secondes suivantes servent à choisir en privé.</p></div><button class="primary" data-discovery-action="account">${accountReady?'Découvrir mes salons':signupReady?'Créer mon compte':'Se connecter'} ↗</button></div></div>`;bindDiscoveryActions();bindPublicTour();return}
  const money=n=>(n/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'}),catalog=MomentoShop.catalog;
  app.innerHTML=`<div class="discover-page plans-page">${discoveryTabs(view)}<section class="home-pricing"><div class="home-section-heading"><span class="home-eyebrow">À VOTRE RYTHME</span><h1>Un premier pas gratuit.<br><em>Plus de liberté avec Premium.</em></h1><p>Formules envisagées · aucun achat réel disponible. Les montants servent de repères.</p></div><div class="home-plan-grid"><article class="home-plan"><span class="home-plan-label">POUR DÉCOUVRIR</span><h2>Momento gratuit</h2><div class="home-price">0 €</div><ul><li>Aperçu des salons sans consommer d’entrée</li><li>Une entrée gratuite par jour, heure de Paris</li><li>Audio et/ou vidéo au choix</li><li>Demandes d’ami et choix réciproques</li></ul><p>Une sortie volontaire consomme l’entrée du jour.</p><button class="secondary wide" data-discovery-action="account">${accountReady?'Découvrir les salons':signupReady?'Créer mon compte':'Se connecter'}</button></article><article class="home-plan home-plan-featured"><span class="home-plan-label">PLUS DE PLACE AU FEELING</span><h2>Momento Premium <span aria-hidden="true">✧</span></h2><div class="home-price">${money(catalog.month.cents)} <small>/ mois</small></div><ul><li>Tous les salons pendant l’abonnement actif</li><li>Photos des participants dans les salons</li><li>Entrées et réentrées sans plafond quotidien</li><li>Échanges privés après accord réciproque</li><li>Un salon de 20 places à créer tous les 30 jours</li><li>Résiliation du renouvellement à tout moment</li></ul><p>Annuel : ${money(catalog.year.cents)} en une fois. Découverte : ${money(catalog.week.cents)} pour 7 jours, sans renouvellement automatique.</p><button class="primary wide" data-discovery-page="shop">Voir la boutique de démonstration ↗</button></article></div><p class="home-price-note">Tarifs TTC. Accès selon les places disponibles. Entrées et échanges privés également disponibles à l’unité dans le catalogue. Création de salons : 20 places à 6,90 €, 50 à 12,90 € ou 100 à 24,90 €.</p></section></div>`;
  bindDiscoveryActions();

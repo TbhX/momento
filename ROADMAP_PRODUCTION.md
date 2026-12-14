@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 14 décembre 2026 — Tester le rythme du pilote Musique
+
+Depuis l’accueil, le concept ou les salons, l’essai rapide dure 20 secondes puis laisse choisir sans chrono. « Découvrir la soirée pilote » lance, après confirmation, une simulation Musique de 3 minutes puis 15 secondes de choix privé. Le bouton Passer reste disponible. Un retour tardif ne rallonge pas le délai et aucune absence de réponse ne crée de match. Les 30 secondes de la répétition membre servent au choix privé ; le pilote ne modifie pas ces durées.
+
+Preuves locales : 627 tests réussis, build Pages, parcours Chromium sur le build à 320, 375 et 1 280 px avec API de compte simulée (choix, match, se revoir, rejouer et passer). Aucun envoi de vote ni accès aux appareils dans la démo. Le créneau de 19 h à Paris et la vingtaine de places restent une proposition, sans réservation ni alerte. Priorités : expéditeur et liens de récupération en préproduction, puis essais à deux comptes sur appareils physiques (reconnexion, entrée préservée, blocage et signalement) avant toute ouverture.
+
 ## 13 décembre 2026 — Réessayer la vérification d’un lien de récupération
 
 Lors d’une indisponibilité de la configuration Auth, l’écran de récupération garde le contexte du lien et propose de réessayer. Il ne conclut pas que le lien a expiré et ne tente pas de charger le profil. Test local avec une API simulée : 503, nouvelle tentative, puis affichage du formulaire de nouveau mot de passe. Aucun changement des réglages d’inscription ou de livraison d’e-mails. L’expéditeur et le parcours complet via un e-mail reçu restent à valider en préproduction.

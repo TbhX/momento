@@ -318,3 +318,13 @@
 
 .momento-shell .home-physical.physical-full button.secondary{background:#53304d;color:#fff;border:1px solid #ffdaed;font-size:15px;font-weight:700;min-height:46px;white-space:normal}
 .momento-shell .home-physical.physical-full button.secondary:is(:hover,:focus-visible){background:#713760;color:#fff;outline:2px solid #fff;outline-offset:3px}
+
+.tour-swipe-frame{position:relative;display:flex;flex:1;min-width:0;min-height:235px;overflow:hidden}
+.tour-swipe{touch-action:pan-y pinch-zoom;user-select:none;cursor:grab}
+.tour-swipe:active{cursor:grabbing}
+.tour-swipe video{pointer-events:none}
+.tour-departing{position:absolute;inset:0;background:#42304b center 40%/cover no-repeat;pointer-events:none}
+.tour-gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:380px;margin:14px auto;font:700 14px Manrope,sans-serif}
+.tour-gallery figure{margin:0;min-width:0}
+.tour-gallery img{display:block;width:100%;height:clamp(85px,20dvh,155px);object-fit:cover;object-position:center 38%;border-radius:16px;margin-bottom:6px;box-shadow:0 4px 12px #41183720}
+@media(max-height:650px){.tour-gallery{margin:6px auto}.tour-gallery img{height:85px}.tour-benefit:has(.tour-gallery){padding:10px}}

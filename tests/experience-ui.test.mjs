@@ -1123,3 +1123,31 @@ test('Passer moves straight through three unique duos with fresh clocks and no a
   assert.equal(calls.length,before);
  }finally{w.close()}
 });
+
+test('guest portrait swipes ignore short, vertical and cancelled drags; either direction passes privately',async()=>{
+ const v=await experience(false),{window:w,document:d,calls}=v;
+ try{
+  const before=calls.length;
+  d.querySelector('[data-public-tour]').click();
+  function drag(x,y,end='pointerup'){
+   const scene=d.querySelector('.tour-swipe');
+   scene.setPointerCapture=()=>{};
+   for(const [type,dx,dy] of [['pointerdown',0,0],['pointermove',x,y],[end,x,y]]){
+    const event=new w.Event(type);
+    Object.assign(event,{isPrimary:true,button:0,pointerId:1,clientX:dx,clientY:dy});
+    scene.dispatchEvent(event);
+   }
+  }
+  drag(24,0);drag(75,150);drag(110,0,'pointercancel');
+  assert.equal(d.querySelector('#publicTourTitle').textContent,'Camille');
+  drag(-140,10);
+  assert.equal(d.querySelector('#publicTourTitle').textContent,'Noé');
+  drag(140,12);
+  assert.equal(d.querySelector('#publicTourTitle').textContent,'Inès');
+  d.querySelector('.tour-map-toggle').click();
+  d.querySelector('[data-tour-photos]').click();
+  assert.match(d.querySelector('#tourBenefitTitle').textContent,/3 participants fictifs/);
+  assert.equal(new Set([...d.querySelectorAll('.tour-gallery img')].map(img=>img.src)).size,3);
+  assert.equal(calls.length,before);
+ }finally{w.close()}
+});

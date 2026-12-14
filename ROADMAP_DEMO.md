@@ -17,3 +17,9 @@ Preuves : 633 tests locaux réussis et build Pages réussi. Chromium local sur c
 « Passer » enchaîne Camille, Noé puis Inès sans retour imposé à la table. La table permet aussi de quitter le duo pour une autre place libre. Chaque profil a son propre chrono de 20 secondes et ses réponses. Noé et Inès indiquent « Portrait » ; aucune autre vidéo n’est lancée. Après les trois profils, inscription ou reprise explicite. Le pilote reste distinct.
 
 634 tests et build Pages réussis. Chromium local sur le build à 320, 390 et 1280 px : passage direct, ordre personnalisé, fin, reprise et bouton « Découvrir le format en ligne » en blanc sur prune contrôlés. Aucun essai physique, appel distant ou changement de données.
+
+## 14 décembre 2026 — Balayage du duo et galerie Premium
+
+Glisser le portrait à gauche ou à droite fait passer au profil suivant sans vote. Le bouton « Passer » déclenche la même transition. Les mouvements courts, verticaux ou annulés ne valident rien. « Voir les photos » montre le nombre et les portraits des trois participants fictifs dans un aperçu Premium sans compte. Aucune photo de membre ni capacité Premium réelle.
+
+635 tests et build Pages réussis. Chromium local sur les sources à 320, 390 et 1280 px : glissements à la souris dans les deux sens, galerie chargée sans débordement, reprise et bouton. À contrôler sur téléphone tactile et avec des comptes autorisés en préproduction pour les photos réelles.

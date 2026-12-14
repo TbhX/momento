@@ -90,14 +90,13 @@ const tourGuests=[
  {name:'Inès',portrait:'/home-portrait-1.jpg'}
 ];
 function tourTable(met,current,premium){
- const locked=tourGuests.some((_,i)=>!premium&&!met.has(i)&&i!==current);
  const seats=tourGuests.map((guest,i)=>{
   const done=met.has(i),active=i===current;
   const label=active?'En duo':done?'Déjà vu':current===null?'Rencontrer':'Passer ici';
   return `<button type="button" class="tour-seat" data-seat="${i}" ${done||active?'disabled':''} ${active?'aria-current="true"':''}><img src="${done||active||premium?guest.portrait:'/profile-locked.svg'}" alt=""><b>${guest.name}</b><small>${label}</small></button>`;
  });
  return `<div class="tour-table" role="group" aria-label="Table ronde · profils fictifs">
-  ${locked?'<button type="button" class="tour-coaster" data-tour-photos>Voir les photos<small>✧ Premium</small></button>':'<div class="tour-coaster">Momento<small>Table ronde</small></div>'}
+  ${!premium?'<button type="button" class="tour-coaster" data-tour-photos>Voir les photos<small>✧ Premium</small></button>':'<div class="tour-coaster">Premium<small>3 profils fictifs</small></div>'}
   ${seats.join('')}<div class="tour-seat tour-self"><span aria-hidden="true">♡</span>Vous</div></div>`;
 }
 function renderTourCall(body,theme,bindStep,guest){
@@ -209,9 +208,12 @@ function openPublicTour(button,pilot){
   const panel=document.createElement('section');
   panel.className='tour-benefit';
   panel.innerHTML=`<span class="home-eyebrow">DÉMO · MOMENTO PREMIUM</span>
-   <img class="tour-face" src="${photos?'/profile-locked.svg':guest.portrait}" alt="">
-   <h2 tabindex="-1" id="tourBenefitTitle">${photos?'Voir les photos':'Encore 3 minutes à deux ?'}</h2>
-   <p>${photos?'Avec Premium, découvrez les photos disponibles avant le premier bonjour.':'Après un match, proposez un aparté. Il faut deux accords. Inclus avec Premium ou accessible à l’unité.'}</p>
+   ${photos?`<h2 tabindex="-1" id="tourBenefitTitle">3 participants fictifs</h2>
+   <div class="tour-gallery">${tourGuests.map(p=>`<figure><img alt="" src="${p.portrait}"><figcaption>${p.name}</figcaption></figure>`).join('')}</div>
+   <p>Avec Premium, voyez les photos disponibles avant le premier duo.</p>`:
+   `<img class="tour-face" src="${guest.portrait}" alt="">
+   <h2 tabindex="-1" id="tourBenefitTitle">Encore 3 minutes à deux ?</h2>
+   <p>Après un match, proposez un aparté. Il faut deux accords. Inclus avec Premium ou accessible à l’unité.</p>`}
    <small>Formules à venir · Aucun achat dans la démo.</small>
    <button type="button" class="primary" data-benefit-account>${accountReady?'Préparer mes envies':signup?'Créer mon compte gratuit':'Se connecter'}</button>
    ${signup?'<button type="button" class="home-text-action" data-benefit-login>J’ai déjà un compte</button>':''}
@@ -279,13 +281,26 @@ function openPublicTour(button,pilot){
   }
   body.querySelector('h2').focus();bindStep('[data-tour-meet]',()=>showResult(true));bindStep('[data-tour-finish]',()=>showResult(false));
  }
- function passTour(index){
+ function passTour(index,offset=0){
   if(pilot)return showResult(false);
   met.add(current);
   const next=index??tourGuests.findIndex((_,i)=>!met.has(i));
   if(next<0)return showResult(false);
+  const previous=guest.portrait;
   stopTour();
   startTour(next);
+  if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+  const scene=body.querySelector('.tour-scene');
+  if(!scene.animate)return;
+  const distance=(offset>0?1:-1)*scene.clientWidth;
+  const old=document.createElement('div');
+  old.className='tour-departing';
+  old.style.backgroundImage='url("'+previous+'")';
+  scene.parentElement.append(old);
+  const timing={duration:280,easing:'cubic-bezier(.22,.72,.24,1)'};
+  const move=x=>({transform:'translateX('+x+'px)'});
+  scene.animate([move(offset-distance),move(0)],timing);
+  old.animate([move(offset),move(distance)],timing).onfinish=()=>old.remove();
  }
  function showChoice(at){
   stopTour();
@@ -312,7 +327,36 @@ function openPublicTour(button,pilot){
   const bar=dialog.querySelector('.lounge-window-bar');
   let toggle,pausedAt;
   if(!pilot){
-   if(met.size<tourGuests.length-1)call.querySelector('[data-tour-pass]').textContent='Passer →';
+   const scene=call.querySelector('.tour-scene');
+   call.querySelector('[data-tour-pass]').textContent='↔ Passer';
+   const frame=document.createElement('div');
+   frame.className='tour-swipe-frame';
+   scene.replaceWith(frame);frame.append(scene);
+   scene.classList.add('tour-swipe');
+   let drag;
+   scene.addEventListener('pointerdown',event=>{
+    if(drag||!event.isPrimary||event.button!==0)return;
+    scene.setPointerCapture(event.pointerId);
+    drag={id:event.pointerId,x:event.clientX,y:event.clientY};
+   });
+   scene.addEventListener('pointermove',event=>{
+    if(drag?.id!==event.pointerId)return;
+    const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+    if(Math.abs(dx)>Math.abs(dy)&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+     scene.style.transform='translateX('+dx+'px)';
+   });
+   function resetDrag(){
+    drag=null;scene.style.transform='';
+   }
+   scene.addEventListener('lostpointercapture',resetDrag);
+   scene.addEventListener('pointercancel',resetDrag);
+   scene.addEventListener('pointerup',event=>{
+    if(drag?.id!==event.pointerId)return;
+    const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+    resetDrag();
+    if(!call.isConnected||call.hidden||!dialog.open||Date.now()>=end)return;
+    if(Math.abs(dx)>Math.max(46,scene.clientWidth*.17)&&Math.abs(dx)>1.5*Math.abs(dy))passTour(undefined,dx);
+   });
    toggle=document.createElement('button');
    toggle.type='button';toggle.className='tour-map-toggle';
    toggle.innerHTML=tourGuests.map((p,i)=>'<img alt="" src="'+(premium||met.has(i)||current===i?p.portrait:'/profile-locked.svg')+'">').join('')+'<span>Voir la table · '+(met.size+1)+'/3</span>';

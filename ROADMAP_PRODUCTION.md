@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 14 décembre 2026 — Tuiles de salons sans gestionnaire HTML
+
+Les huit tuiles thématiques de l’accueil, du Bar Momento et du catalogue membre n’embarquent plus de code d’événement dans le HTML. Un seul binder JavaScript relie chaque tuile à une fonction déjà sélectionnée par la vue ; une tuile détachée, masquée, inerte ou désactivée est ignorée. Les clics accueil → invitation, catalogue → filtre serveur et Bar → fiche thématique restent couverts.
+
+Preuves locales : tests ciblés des thèmes et du parcours d’interface réussis, y compris double liaison et contrôle détaché ; aucun appel réseau ajouté et aucune donnée de compte conservée. Cette étape réduit progressivement la dépendance à `script-src 'unsafe-inline'`, mais les autres gestionnaires historiques empêchent encore son retrait global. Aucun changement SQL, Auth, média, paiement ou admission.
+
 ## 14 décembre 2026 — Tester le rythme du pilote Musique
 
 Depuis l’accueil, le concept ou les salons, l’essai rapide dure 20 secondes puis laisse choisir sans chrono. « Découvrir la soirée pilote » lance, après confirmation, une simulation Musique de 3 minutes puis 15 secondes de choix privé. Le bouton Passer reste disponible. Un retour tardif ne rallonge pas le délai et aucune absence de réponse ne crée de match. Les 30 secondes de la répétition membre servent au choix privé ; le pilote ne modifie pas ces durées.

@@ -28,7 +28,7 @@ Pour la cible Supabase actuelle, les connexions réseau du navigateur restent su
 
 Le cadre de navigation initial et les cinq documents publics pré-rendus n’utilisent plus d’attributs d’événement exécutables. Les écouteurs du script local capturent uniquement les destinations connues et préservent les comportements natifs des liens ; aucune résolution de nom de fonction depuis le HTML n’est ajoutée. Les tests bloquent la réintroduction de gestionnaires intégrés dans ces documents.
 
-Limite connue : les gestionnaires d’événements HTML historiques restent autorisés par `script-src`. `script-src-elem 'self'` bloque les balises script injectées mais ne remplace pas leur refonte complète. Ne pas présenter la politique comme supprimant tout risque XSS. Les données de membres affichées doivent rester échappées et les accès sensibles validés côté serveur.
+Limite connue : les gestionnaires d’événements HTML historiques restent autorisés par `script-src`. `script-src-elem 'self'` bloque les balises script injectées mais ne remplace pas leur refonte complète. Les tuiles thématiques utilisent désormais des écouteurs liés après rendu et refusent les contrôles obsolètes ; les autres parcours historiques restent à migrer avant de retirer `unsafe-inline`. Ne pas présenter la politique comme supprimant tout risque XSS. Les données de membres affichées doivent rester échappées et les accès sensibles validés côté serveur.
 
 ## Données et exploitation
 

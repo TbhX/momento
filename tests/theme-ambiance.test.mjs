@@ -13,6 +13,17 @@ test('conversation prompts work without WebGL, requests, persistence or automati
  const dom=new JSDOM('<main></main>',{runScripts:'outside-only'});const w=dom.window;w.fetch=()=>{throw Error('No external request allowed')};w.eval(await readFile('src/client/themes.js','utf8'));
  for(const t of w.MomentoThemes.catalog){const host=w.document.querySelector('main');host.replaceChildren();const panel=w.MomentoThemes.mount(host,t.slug);assert.equal(panel.open,false);const q=panel.querySelector('blockquote').textContent;panel.querySelector('button').click();assert.notEqual(panel.querySelector('blockquote').textContent,q);assert.equal(host.dataset.roomTheme,t.slug);for(const a of panel.querySelectorAll('a')){assert.equal(a.target,'_blank');assert.equal(a.rel,'noopener noreferrer')}assert.equal(panel.querySelector('[onclick]'),null)}dom.window.close();
 });
+test('theme tiles use bound listeners without executable HTML and ignore detached controls',async()=>{
+ const dom=new JSDOM('<main></main>',{runScripts:'outside-only'}),w=dom.window;
+ w.eval(await readFile('src/client/themes.js','utf8'));
+ const host=w.document.querySelector('main');host.innerHTML=w.MomentoThemes.tiles('legacyGlobal','travel');
+ assert.equal(host.querySelector('[onclick]'),null);assert.equal(host.querySelector('[data-theme-action]'),null);
+ const picked=[];w.MomentoThemes.bindTiles(host,slug=>picked.push(slug));
+ const travel=host.querySelector('[data-theme=travel]');travel.click();assert.deepEqual(picked,['travel']);
+ w.MomentoThemes.bindTiles(host,slug=>picked.push('duplicate-'+slug));travel.click();assert.deepEqual(picked,['travel','travel']);
+ travel.remove();travel.click();assert.deepEqual(picked,['travel','travel']);
+ dom.window.close();
+});
 test('random room confirmation shuffles only compatible, unblocked and unseen profiles',async()=>{
  const dom=new JSDOM('<p id="tablePreferenceError"></p>',{runScripts:'outside-only'}),w=dom.window;
  w.eval(await readFile('src/client/themes.js','utf8'));w.eval(await readFile('src/client/roundtable.js','utf8'));

@@ -40,7 +40,18 @@
   random:'<path stroke-dasharray="3 4" d="M2 29q18-20 35-1t30-6 34 5 25-10"/><g transform="rotate(-14 57 21)"><rect x="45" y="9" width="24" height="24" rx="5"/><circle cx="51" cy="15" r="1"/><circle cx="57" cy="21" r="1"/><circle cx="63" cy="27" r="1"/></g>'
  };
  function landscape(slug){return '<svg class="vibe-landscape" viewBox="0 0 128 50" aria-hidden="true" focusable="false">'+landscapes[get(slug).slug]+'</svg>'}
- function tiles(action,selected='',items=catalog){return `<div class="theme-tiles" aria-label="Thèmes des tables rondes">${items.map(t=>`<button type="button" class="theme-tile theme-${t.slug}" data-theme="${t.slug}" aria-pressed="${t.slug===selected}" onclick="${action}('${t.slug}')" data-tip="${escape(t.description)}"><span class="vibe-cover">${landscape(t.slug)}</span><span class="vibe-heading"><strong>${escape(t.label)}</strong><small>${escape(signatures[t.slug][0])}</small></span><span class="theme-tile-arrow" aria-hidden="true">↗</span></button>`).join('')}</div>`}
+ function tiles(_action,selected='',items=catalog){return `<div class="theme-tiles" aria-label="Thèmes des tables rondes">${items.map(t=>`<button type="button" class="theme-tile theme-${t.slug}" data-theme="${t.slug}" aria-pressed="${t.slug===selected}" data-tip="${escape(t.description)}"><span class="vibe-cover">${landscape(t.slug)}</span><span class="vibe-heading"><strong>${escape(t.label)}</strong><small>${escape(signatures[t.slug][0])}</small></span><span class="theme-tile-arrow" aria-hidden="true">↗</span></button>`).join('')}</div>`}
+ function bindTiles(host,listener){
+  if(!host||typeof listener!=='function')return;
+  host.querySelectorAll('.theme-tiles [data-theme]').forEach(button=>{
+   if(button.dataset.themeBound==='true')return;
+   button.dataset.themeBound='true';
+   button.addEventListener('click',()=>{
+    if(!button.isConnected||!host.contains(button)||button.disabled||button.closest('[hidden],[inert]'))return;
+    listener(button.dataset.theme);
+   });
+  });
+ }
  const ambiances={
  music:{name:'Le vinyle rose',accent:'#995577',floor:'#f5e3ec',wall:'#ba9fcf',prop:'vinyl',questions:['Quelle sera la musique de votre mariage et pourquoi ?','La chanson qui vous donne immédiatement le sourire ?','Quel concert aimeriez-vous vivre à deux ?','Votre playlist idéale pour un premier rendez-vous ?'],date:'Imaginer ensemble un concert ou un café musical.',link:['Explorer Radio France','https://www.radiofrance.fr/']},
  nearby:{name:'La terrasse du quartier',accent:'#427c69',floor:'#e4eee0',wall:'#a7c6b1',prop:'plant',questions:['Votre petit bonheur du dimanche ?','Un lieu public où vous aimez prendre le temps ?','Balade ou café pour un premier rendez-vous ?'],date:'Choisir un lieu public, sans partager votre adresse personnelle.',link:['Trouver une idée de sortie','https://www.france.fr/fr/destination/']},
@@ -155,7 +166,7 @@
  const panel=document.createElement('details');panel.className='room-connections';panel.innerHTML=`<summary>${badge(t.slug)}<span>${escape(a.name)}<small>Un point commun, un premier bonjour</small></span></summary><div class="room-connections-body"><p>Le thème ouvre la conversation. Vos envies et votre accord restent essentiels ; aucune affinité amoureuse n’est garantie.</p><blockquote aria-live="polite"></blockquote><button type="button" class="secondary">${icon('refresh')} Une autre question</button><p class="room-date-idea">${escape(a.date)}</p>${a.link?`<a href="${a.link[1]}" target="_blank" rel="noopener noreferrer">${escape(a.link[0])} ↗<small>Site externe · nouvel onglet</small></a>`:''}<small>Questions à partager oralement, sans enregistrement ni envoi automatique.</small></div>`;
  let questions=shuffle(a.questions),index=0;const quote=panel.querySelector('blockquote');quote.textContent=questions[0];panel.querySelector('button').addEventListener('click',()=>{index=(index+1)%questions.length;quote.textContent=questions[index]});host.append(panel);anchorPanel(panel);return panel;
  }
- let selected='music';const api={spotifyTrackCard,landscape,badge,signatureHeading,astroAllows,themeMoment,catalog:Object.freeze(catalog),get,icon,hint,tiles,ambiance,mount,shuffle,cleanPreferences,mountPreferences,selected:()=>selected,select:slug=>{if(catalog.some(t=>t.slug===slug))selected=slug}};
+ let selected='music';const api={spotifyTrackCard,landscape,badge,signatureHeading,astroAllows,themeMoment,catalog:Object.freeze(catalog),get,icon,hint,tiles,bindTiles,ambiance,mount,shuffle,cleanPreferences,mountPreferences,selected:()=>selected,select:slug=>{if(catalog.some(t=>t.slug===slug))selected=slug}};
  if(typeof module!=='undefined'){module.exports=api;return}root.MomentoThemes=api;
  let tip,anchor;
  function hide(){if(tip)tip.hidden=true;anchor?.removeAttribute('aria-describedby');anchor=null}

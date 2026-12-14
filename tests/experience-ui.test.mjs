@@ -32,11 +32,11 @@ test('empty or invalid call criteria keep the neutral preparation visible withou
 test('the eight discovery themes reach public round tables and native paged filters without consuming an entry',async()=>{
  const v=await experience(true),{window,document,calls}=v;
  try{
-  assert.equal(document.querySelectorAll('.home-envies [data-theme]').length,8);window.homeThemeOpen('travel');await new Promise(r=>setImmediate(r));
+  assert.equal(document.querySelectorAll('.home-envies [data-theme]').length,8);assert.equal(document.querySelector('.home-envies [onclick]'),null);document.querySelector('.home-envies [data-theme="travel"]').click();await new Promise(r=>setImmediate(r));
   const oldFetch=window.fetch;window.fetch=(path,options)=>path==='/api/service/community/overview'?Promise.resolve(Response.json({themes:window.MomentoThemes.catalog,admissionsEnabled:false})):oldFetch(path,options);
-  await window.go('salon');window.communityTheme('travel');await new Promise(r=>setTimeout(r,20));
+  await window.go('salon');document.querySelector('.directory-theme-picker [data-theme="travel"]').click();await new Promise(r=>setTimeout(r,20));
   assert.equal(document.querySelector('#communityFilters').elements.theme.value,'travel');assert.ok(calls.some(p=>p.includes('/community/page?')&&p.includes('theme=travel')));assert.equal(window.callVisits(),undefined);
-  await window.go('tablePreview');assert.equal(document.querySelector('[data-theme="travel"]').getAttribute('aria-pressed'),'true');assert.equal(document.querySelector('#themeSelectionTitle').textContent,'La prochaine escale');assert.equal(document.querySelectorAll('.table-seat').length,0);
+  await window.go('tablePreview');assert.equal(document.querySelector('[data-theme="travel"]').getAttribute('aria-pressed'),'true');assert.equal(document.querySelector('#themeSelectionTitle').textContent,'La prochaine escale');document.querySelector('.lounge-board [data-theme="music"]').click();assert.equal(document.querySelector('#themeSelectionTitle').textContent,'Sur la même fréquence');assert.equal(document.querySelectorAll('.table-seat').length,0);
  }finally{v.dom.window.close()}
 });
 test('every home theme opens its own member invitation and preparation even with an empty catalogue',async()=>{

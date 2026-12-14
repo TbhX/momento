@@ -1058,10 +1058,42 @@ test('guest table pauses the clock, rotates three distinct peers and resets on r
   click('[data-tour-end]');click('[data-tour-like]');
   assert.match(d.querySelector('#publicTourTitle').textContent,/Inès/);
   assert.match(d.querySelector('.tour-face').src,/home-portrait-1/);
-  click('[data-tour-meet]');assert.equal(d.querySelectorAll('.tour-table button:enabled').length,1);
+  click('[data-tour-meet]');assert.equal(d.querySelectorAll('.tour-table button[data-seat]:enabled').length,1);
   click('[data-seat="1"]');assert.equal(d.querySelector('#publicTourTitle').textContent,'Noé');
   click('[data-tour-pass]');assert.equal(d.querySelector('.tour-table'),null);
   click('[data-tour-replay]');assert.equal(d.querySelector('#publicTourTitle').textContent,'Camille');
   assert.equal(calls.length,before);
+ }finally{w.close()}
+});
+
+test('guest photos invite signup without revealing future faces or losing the paused duo',async()=>{
+ const v=await experience(false,{email:true,emailSignup:true}),{window:w,document:d}=v;
+ try{
+  const click=s=>d.querySelector(s).click();
+  await w.homeThemeOpen('travel');click('.lounge-window [data-public-tour]');
+  const timer=d.querySelector('.tour-top [role=timer]');
+  click('.tour-map-toggle');
+  assert.equal(d.querySelectorAll('.tour-table img[src="/profile-locked.svg"]').length,2);
+  assert.equal(d.querySelectorAll('.tour-map-toggle img[src="/profile-locked.svg"]').length,2);
+  click('[data-tour-photos]');assert.match(d.querySelector('[data-benefit-account]').textContent,/Créer mon compte gratuit/);
+  const old=d.querySelector('[data-benefit-account]');
+  click('[data-benefit-back]');old.click();click('[data-tour-resume]');
+  assert.equal(timer,d.querySelector('.tour-top [role=timer]'));
+  click('[data-tour-pass]');click('[data-tour-photos]');click('[data-benefit-account]');
+  assert.ok(d.querySelector('#authEmailForm'));assert.equal(w.accountSignInDestination(),'/?salon=travel#table-ronde');
+  assert.equal(w.location.hash,'#inscription');
+ }finally{w.close()}
+});
+test('extension discovery follows a match, respects closed signup and returns without spending',async()=>{
+ const v=await experience(false,{email:true,emailSignup:false}),{window:w,document:d,calls}=v;
+ try{
+  const click=s=>d.querySelector(s).click(),before=calls.length;
+  click('[data-public-tour]');click('[data-tour-end]');assert.equal(d.querySelector('[data-tour-extend]'),null);
+  click('[data-tour-like]');click('[data-tour-extend]');
+  assert.equal(d.querySelector('[data-benefit-account]').textContent,'Se connecter');
+  assert.match(d.querySelector('.tour-benefit').textContent,/deux accords/);
+  d.querySelector('.public-tour-dialog').dispatchEvent(new w.Event('cancel',{cancelable:true}));
+  assert.equal(d.activeElement,d.querySelector('[data-tour-extend]'));
+  click('[data-tour-meet]');assert.equal(calls.length,before);
  }finally{w.close()}
 });

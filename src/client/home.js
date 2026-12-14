@@ -89,14 +89,15 @@ const tourGuests=[
  {name:'Noé',portrait:'/home-portrait-2.jpg'},
  {name:'Inès',portrait:'/home-portrait-1.jpg'}
 ];
-function tourTable(met,current){
+function tourTable(met,current,premium){
+ const locked=tourGuests.some((_,i)=>!premium&&!met.has(i)&&i!==current);
  const seats=tourGuests.map((guest,i)=>{
   const done=met.has(i),active=i===current;
   const label=active?'En duo':done?'Déjà vu':current===null?'Rencontrer':'À venir';
-  return `<button type="button" class="tour-seat" data-seat="${i}" ${done||current!==null?'disabled':''} ${active?'aria-current="true"':''}><img src="${guest.portrait}" alt=""><b>${guest.name}</b><small>${label}</small></button>`;
+  return `<button type="button" class="tour-seat" data-seat="${i}" ${done||current!==null?'disabled':''} ${active?'aria-current="true"':''}><img src="${done||active||premium?guest.portrait:'/profile-locked.svg'}" alt=""><b>${guest.name}</b><small>${label}</small></button>`;
  });
  return `<div class="tour-table" role="group" aria-label="Table ronde · profils fictifs">
-  <div class="tour-coaster">Momento<small>Table ronde</small></div>
+  ${locked?'<button type="button" class="tour-coaster" data-tour-photos>Voir les photos<small>✧ Premium</small></button>':'<div class="tour-coaster">Momento<small>Table ronde</small></div>'}
   ${seats.join('')}<div class="tour-seat tour-self"><span aria-hidden="true">♡</span>Vous</div></div>`;
 }
 function renderTourCall(body,theme,bindStep,guest){
@@ -186,6 +187,7 @@ function openPublicTour(button,pilot){
  dialog.innerHTML='<form method="dialog" class="lounge-window-bar"><span>Bar Momento</span><button aria-label="Fermer">Fermer ×</button></form><section class="public-tour-body"></section>';
  const body=dialog.querySelector('section');
  const met=new Set();
+ const premium=accountReady&&MomentoSalon.isPremium(salonState);
  let current,guest;
  const face=()=>'<img class="tour-face" alt="" src="'+guest.portrait+'">';
  let interval,releaseCall;
@@ -196,6 +198,46 @@ function openPublicTour(button,pilot){
  function bindStep(selector,callback){
   const control=body.querySelector(selector);
   control?.addEventListener('click',()=>{if(control.isConnected&&dialog.open)callback()});
+ }
+ function joinTour(mode){
+  dialog.close();
+  themedAccountAction(mode,theme);
+ }
+ function showBenefit(kind,trigger){
+  if(dialog.querySelector('.tour-benefit'))return;
+  const photos=kind==='photos',signup=!accountReady&&MomentoAuth.signupEnabled?.()===true;
+  const panel=document.createElement('section');
+  panel.className='tour-benefit';
+  panel.innerHTML=`<span class="home-eyebrow">DÉMO · MOMENTO PREMIUM</span>
+   <img class="tour-face" src="${photos?'/profile-locked.svg':guest.portrait}" alt="">
+   <h2 tabindex="-1" id="tourBenefitTitle">${photos?'Voir les photos':'Encore 3 minutes à deux ?'}</h2>
+   <p>${photos?'Avec Premium, découvrez les photos disponibles avant le premier bonjour.':'Après un match, proposez un aparté. Il faut deux accords. Inclus avec Premium ou accessible à l’unité.'}</p>
+   <small>Formules à venir · Aucun achat dans la démo.</small>
+   <button type="button" class="primary" data-benefit-account>${accountReady?'Préparer mes envies':signup?'Créer mon compte gratuit':'Se connecter'}</button>
+   ${signup?'<button type="button" class="home-text-action" data-benefit-login>J’ai déjà un compte</button>':''}
+   <button type="button" class="secondary" data-benefit-back>Continuer la démo</button>`;
+  const bar=dialog.querySelector('.lounge-window-bar');
+  body.hidden=true;bar.hidden=true;
+  dialog.append(panel);dialog.setAttribute('aria-labelledby','tourBenefitTitle');
+  panel.querySelector('h2').focus();
+  function back(){
+   dialog.removeEventListener('cancel',cancel);
+   panel.remove();body.hidden=false;bar.hidden=false;
+   dialog.setAttribute('aria-labelledby','publicTourTitle');
+   trigger.focus({preventScroll:true});
+  }
+  function cancel(event){event.preventDefault();back()}
+  dialog.addEventListener('cancel',cancel);
+  panel.addEventListener('click',event=>{
+   if(!panel.isConnected||!dialog.open)return;
+   if(event.target.closest('[data-benefit-back]'))back();
+   else if(event.target.closest('[data-benefit-account]'))joinTour(signup?'signup':'signin');
+   else if(event.target.closest('[data-benefit-login]'))joinTour('signin');
+  });
+ }
+ function bindPhotos(){
+  const button=body.querySelector('[data-tour-photos]');
+  bindStep('[data-tour-photos]',()=>showBenefit('photos',button));
  }
  function countdown(end,done,duration=end-Date.now()){
   const timer=body.querySelector('[role="timer"]');
@@ -220,15 +262,21 @@ function openPublicTour(button,pilot){
   const heading=continued?'Envie partagée !':next?'Qui voulez-vous rencontrer ?':pilot?'Tour terminé.':'Fin de la soirée';
   const note=continued?guest.name+' aussi veut continuer à deux.':expired?'Temps écoulé. Sans réponse, vous passez sans envoyer de « J’aime ».':next?'Choisissez une place à la table.':pilot?'Vous avez passé ce tour.':'Vous avez rencontré les trois profils fictifs.';
   body.innerHTML=(next?title.replace('PROFIL FICTIF','PROFILS FICTIFS'):title)+(next?'':face())+'<h2 id="publicTourTitle" tabindex="-1">'+heading+'</h2><p>'+note+'</p>'+
-   (next?tourTable(met,null):'')+
-   '<div class="home-actions"><button class="'+(next?'secondary':'primary')+'" type="button" data-tour-account>'+accountLabel+'</button><button class="home-text-action" type="button" data-tour-replay>Rejouer depuis le début</button></div><small>Aucun choix n’a été envoyé ni enregistré.</small>';
+   (next?tourTable(met,null,premium):'')+
+   '<div class="home-actions"><button class="primary" type="button" data-tour-account>'+accountLabel+'</button><button class="home-text-action" type="button" data-tour-replay>Rejouer depuis le début</button></div><small>Aucun choix n’a été envoyé ni enregistré.</small>';
   body.querySelector('h2').focus();
+  bindPhotos();
   if(next)tourGuests.forEach((_,i)=>bindStep('[data-seat="'+i+'"]',()=>{if(!met.has(i))startTour(i)}));
   bindStep('[data-tour-replay]',()=>{met.clear();startTour()});
-  bindStep('[data-tour-account]',()=>{dialog.close();themedAccountAction(MomentoAuth.signupEnabled?.()===true?'signup':'signin',theme)});
+  bindStep('[data-tour-account]',()=>joinTour(MomentoAuth.signupEnabled?.()===true?'signup':'signin'));
  }
  function showMatch(){
   body.innerHTML=title+face()+'<h2 id="publicTourTitle" tabindex="-1">Match avec '+guest.name+' !</h2><p>'+guest.name+' a aussi choisi « J’aime ».</p><div class="home-actions"><button class="primary" type="button" data-tour-meet>Se revoir</button><button class="secondary" type="button" data-tour-finish>Terminer le tour</button></div>';
+  if(!premium){
+   body.insertAdjacentHTML('beforeend','<button type="button" class="tour-extend" data-tour-extend>Prolonger · +3 min <span>✧ Premium</span></button>');
+   const extend=body.querySelector('[data-tour-extend]');
+   bindStep('[data-tour-extend]',()=>showBenefit('extend',extend));
+  }
   body.querySelector('h2').focus();bindStep('[data-tour-meet]',()=>showResult(true));bindStep('[data-tour-finish]',()=>showResult(false));
  }
  function showChoice(at){
@@ -258,7 +306,7 @@ function openPublicTour(button,pilot){
   if(!pilot){
    toggle=document.createElement('button');
    toggle.type='button';toggle.className='tour-map-toggle';
-   toggle.innerHTML=tourGuests.map(p=>'<img alt="" src="'+p.portrait+'">').join('')+'<span>Voir la table · '+(met.size+1)+'/3</span>';
+   toggle.innerHTML=tourGuests.map((p,i)=>'<img alt="" src="'+(premium||met.has(i)||current===i?p.portrait:'/profile-locked.svg')+'">').join('')+'<span>Voir la table · '+(met.size+1)+'/3</span>';
    bar.querySelector('span').hidden=true;bar.prepend(toggle);
    const label=toggle.querySelector('span'),initial=label.textContent;
    toggle.setAttribute('aria-expanded','false');
@@ -273,8 +321,9 @@ function openPublicTour(button,pilot){
     label.textContent='Retour au duo';
     pausedAt=Date.now();clearInterval(interval);release.pause();
     call.hidden=true;toggle.setAttribute('aria-expanded','true');
-    body.insertAdjacentHTML('beforeend','<div class="tour-map"><h2 tabindex="-1">Table ronde</h2><small>Profils fictifs · Chrono en pause</small>'+tourTable(met,current)+'<button class="primary" type="button" data-tour-resume>Retrouver '+guest.name+'</button></div>');
+    body.insertAdjacentHTML('beforeend','<div class="tour-map"><h2 tabindex="-1">Table ronde</h2><small>Profils fictifs · Chrono en pause</small>'+tourTable(met,current,premium)+'<button class="primary" type="button" data-tour-resume>Retrouver '+guest.name+'</button></div>');
     body.querySelector('.tour-map h2').focus();
+    bindPhotos();
     bindStep('[data-tour-resume]',()=>toggle.click());
    });
   }

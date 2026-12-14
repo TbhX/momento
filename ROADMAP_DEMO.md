@@ -5,3 +5,9 @@
 Camille accueille le visiteur. « Voir la table » montre les trois profils fictifs et la place du visiteur, avec pause du chrono de démonstration. Après chaque échange, les places restantes permettent de choisir Noé ou Inès sans répétition. Salut vidéo de Camille et portraits illustratifs de Noé et Inès, répliques et choix par personne, fin après trois duos ou reprise explicite depuis le début. Le pilote Musique conserve son horloge et son profil unique.
 
 Preuves : 631 tests locaux réussis et build Pages réussi. Chromium local avec API simulée : table, reprise, passage, match, choix du dernier profil et fin à 320, 390 et 1280 px de large, sans débordement après transition. Aucun compte, appareil de capture, vote distant ou changement de schéma. Les vrais appels et la validation à deux sur téléphones restent à faire en préproduction.
+
+## 14 décembre 2026 — Inscription et découverte de Premium
+
+Le premier duo reste libre. Les places à venir gardent leur prénom et une silhouette neutre. « Voir les photos » explique la découverte anticipée avec Premium ; chaque rencontre dévoile gratuitement son portrait fictif. Après un match simulé, « Prolonger » présente les trois minutes à deux, avec accord mutuel, incluses dans Premium ou proposées à l’unité. L’inscription gratuite conserve le thème ; si elle est fermée, seule la connexion est proposée. Retour possible à la démo sans perdre sa place.
+
+Preuves : 633 tests locaux réussis et build Pages réussi. Chromium local sur ce build, API simulée : table, photos, reprise, match, prolongation et fin de duo sans débordement à 320, 390 et 1280 px ; formulaire d’inscription ouvert sans envoi. Aucun achat ni droit réel accordé. À valider : reprise du salon après authentification réelle et consentement à deux sur appareils en préproduction.

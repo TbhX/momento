@@ -301,3 +301,17 @@
 .tour-self{bottom:0;left:50%;transform:translateX(-50%)}
 .tour-self span{display:grid;place-items:center;background:linear-gradient(140deg,#ffd4e4,#cddeff);font-size:28px}
 @media(max-height:650px){.public-tour-body:has(.tour-table){padding:8px}.tour-table{margin:8px auto}.public-tour-body:has(.tour-table) .home-actions{flex-direction:row}}
+
+.public-tour-dialog [hidden]{display:none!important}
+.tour-table button.tour-coaster{border:0;cursor:pointer;font:700 13px/1.15 Manrope,sans-serif;padding:0 20%;text-wrap:balance}
+.tour-table button.tour-coaster small{font-weight:600;margin-top:3px}
+.tour-table button.tour-coaster:focus-visible{outline:3px solid #964b73;outline-offset:3px}
+.tour-benefit{margin-block:auto;text-align:center;padding:clamp(14px,4vw,30px);overflow:auto;color:#39273e}
+.tour-benefit h2{margin:12px auto;font:600 1.65rem/1.12 Georgia,serif}
+.tour-benefit p{margin:8px auto;max-width:31ch;line-height:1.45}
+.tour-benefit small{display:block;color:#705b70;margin-bottom:16px}
+.tour-benefit button{display:block;margin:5px auto;min-height:44px;width:min(100%,290px)}
+.tour-benefit button.home-text-action{font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.tour-extend{margin:16px auto 0;display:block;padding:10px 16px;min-height:44px;border-radius:26px;background:#f7e7f2;border:1px solid #e8cce1;color:#503452;cursor:pointer;font:600 14px Manrope,sans-serif}
+.tour-extend span{color:#883263;margin-left:6px}
+@media(max-height:650px){.tour-benefit .tour-face{width:64px;margin:12px auto}.tour-benefit p{font-size:14px}.tour-table button.tour-coaster{font-size:12px}}

@@ -11,3 +11,9 @@ Preuves : 631 tests locaux réussis et build Pages réussi. Chromium local avec 
 Le premier duo reste libre. Les places à venir gardent leur prénom et une silhouette neutre. « Voir les photos » explique la découverte anticipée avec Premium ; chaque rencontre dévoile gratuitement son portrait fictif. Après un match simulé, « Prolonger » présente les trois minutes à deux, avec accord mutuel, incluses dans Premium ou proposées à l’unité. L’inscription gratuite conserve le thème ; si elle est fermée, seule la connexion est proposée. Retour possible à la démo sans perdre sa place.
 
 Preuves : 633 tests locaux réussis et build Pages réussi. Chromium local sur ce build, API simulée : table, photos, reprise, match, prolongation et fin de duo sans débordement à 320, 390 et 1280 px ; formulaire d’inscription ouvert sans envoi. Aucun achat ni droit réel accordé. À valider : reprise du salon après authentification réelle et consentement à deux sur appareils en préproduction.
+
+## 14 décembre 2026 — Passage direct au profil suivant
+
+« Passer » enchaîne Camille, Noé puis Inès sans retour imposé à la table. La table permet aussi de quitter le duo pour une autre place libre. Chaque profil a son propre chrono de 20 secondes et ses réponses. Noé et Inès indiquent « Portrait » ; aucune autre vidéo n’est lancée. Après les trois profils, inscription ou reprise explicite. Le pilote reste distinct.
+
+634 tests et build Pages réussis. Chromium local sur le build à 320, 390 et 1280 px : passage direct, ordre personnalisé, fin, reprise et bouton « Découvrir le format en ligne » en blanc sur prune contrôlés. Aucun essai physique, appel distant ou changement de données.

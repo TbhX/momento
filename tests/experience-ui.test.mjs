@@ -940,6 +940,7 @@ test('a public theme survives the password return through the normal account and
   await w.homeThemeOpen('travel');assert.equal(d.querySelector('[data-lounge-join]'),null);
   d.querySelector('.lounge-window [data-public-tour]').click();d.querySelector('[data-tour-end]').click();
   d.querySelector('[data-tour-pass]').click();assert.equal(d.querySelector('[data-tour-meet]'),null);
+  d.querySelector('[data-tour-pass]').click();d.querySelector('[data-tour-pass]').click();
   d.querySelector('[data-tour-account]').click();assert.equal(w.accountSignInDestination(),'/?salon=travel#table-ronde');
   assert.ok(d.querySelector('#authEmailForm'));
  }finally{v.dom.window.close()}
@@ -1036,7 +1037,8 @@ test('guest call stays playable without motion or a French voice',async()=>{
   d.querySelector('[data-tour-video]').click();
   assert.equal(d.querySelector('[data-tour-video]').getAttribute('aria-pressed'),'true');
   d.querySelector('[data-tour-pass]').click();assert.equal(d.querySelector('[data-tour-like]'),null);
-  d.querySelector('[data-tour-replay]').click();assert.equal(d.querySelectorAll('.tour-replies button').length,2);
+  assert.equal(d.querySelector('#publicTourTitle').textContent,'Noé');
+  assert.equal(d.querySelectorAll('.tour-replies button').length,2);
  }finally{v.dom.window.close()}
 });
 
@@ -1048,10 +1050,10 @@ test('guest table pauses the clock, rotates three distinct peers and resets on r
   const click=s=>d.querySelector(s).click(),before=calls.length;
   click('[data-public-tour]');now+=4000;tick();
   click('.tour-map-toggle');assert.equal(tick,null);
-  assert.equal(d.querySelectorAll('.tour-table button:disabled').length,3);
+  assert.equal(d.querySelectorAll('.tour-table button:disabled').length,1);
   now+=31000;click('[data-tour-resume]');
   assert.equal(d.querySelector('.tour-top [role=timer]').textContent,'0:16');
-  click('[data-tour-pass]');
+  click('.tour-map-toggle');
   assert.equal(d.querySelector('[data-seat="0"]').disabled,true);
   click('[data-seat="2"]');assert.equal(d.querySelector('#publicTourTitle').textContent,'Inès');
   assert.match(d.querySelector('.tour-call video').poster,/home-portrait-1/);
@@ -1079,7 +1081,7 @@ test('guest photos invite signup without revealing future faces or losing the pa
   const old=d.querySelector('[data-benefit-account]');
   click('[data-benefit-back]');old.click();click('[data-tour-resume]');
   assert.equal(timer,d.querySelector('.tour-top [role=timer]'));
-  click('[data-tour-pass]');click('[data-tour-photos]');click('[data-benefit-account]');
+  click('[data-tour-pass]');click('.tour-map-toggle');click('[data-tour-photos]');click('[data-benefit-account]');
   assert.ok(d.querySelector('#authEmailForm'));assert.equal(w.accountSignInDestination(),'/?salon=travel#table-ronde');
   assert.equal(w.location.hash,'#inscription');
  }finally{w.close()}
@@ -1095,5 +1097,29 @@ test('extension discovery follows a match, respects closed signup and returns wi
   d.querySelector('.public-tour-dialog').dispatchEvent(new w.Event('cancel',{cancelable:true}));
   assert.equal(d.activeElement,d.querySelector('[data-tour-extend]'));
   click('[data-tour-meet]');assert.equal(calls.length,before);
+ }finally{w.close()}
+});
+
+test('Passer moves straight through three unique duos with fresh clocks and no automatic replay',async()=>{
+ const v=await experience(false),{window:w,document:d,calls}=v;
+ try{
+  const click=s=>d.querySelector(s).click(),before=calls.length;
+  click('[data-public-tour]');
+  const stale=d.querySelector('[data-tour-pass]');
+  const portraits=new Set();
+  for(const name of ['Camille','Noé','Inès']){
+   assert.equal(d.querySelector('#publicTourTitle').textContent,name);
+   assert.equal(d.querySelector('.tour-top [role=timer]').textContent,'0:20');
+   const video=d.querySelector('.tour-call video');
+   portraits.add(video.poster);
+   if(name!=='Camille')assert.equal(video.hasAttribute('src'),false);
+   if(name==='Noé'){stale.click();click('[data-tour-end]')}
+   click('[data-tour-pass]');
+  }
+  assert.equal(portraits.size,3);
+  assert.equal(d.querySelector('#publicTourTitle').textContent,'Fin de la soirée');
+  assert.ok(d.querySelector('[data-tour-account]'));
+  assert.equal(d.querySelector('.tour-call'),null);
+  assert.equal(calls.length,before);
  }finally{w.close()}
 });

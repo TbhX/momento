@@ -315,3 +315,6 @@
 .tour-extend{margin:16px auto 0;display:block;padding:10px 16px;min-height:44px;border-radius:26px;background:#f7e7f2;border:1px solid #e8cce1;color:#503452;cursor:pointer;font:600 14px Manrope,sans-serif}
 .tour-extend span{color:#883263;margin-left:6px}
 @media(max-height:650px){.tour-benefit .tour-face{width:64px;margin:12px auto}.tour-benefit p{font-size:14px}.tour-table button.tour-coaster{font-size:12px}}
+
+.momento-shell .home-physical.physical-full button.secondary{background:#53304d;color:#fff;border:1px solid #ffdaed;font-size:15px;font-weight:700;min-height:46px;white-space:normal}
+.momento-shell .home-physical.physical-full button.secondary:is(:hover,:focus-visible){background:#713760;color:#fff;outline:2px solid #fff;outline-offset:3px}

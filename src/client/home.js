@@ -93,8 +93,8 @@ function tourTable(met,current,premium){
  const locked=tourGuests.some((_,i)=>!premium&&!met.has(i)&&i!==current);
  const seats=tourGuests.map((guest,i)=>{
   const done=met.has(i),active=i===current;
-  const label=active?'En duo':done?'Déjà vu':current===null?'Rencontrer':'À venir';
-  return `<button type="button" class="tour-seat" data-seat="${i}" ${done||current!==null?'disabled':''} ${active?'aria-current="true"':''}><img src="${done||active||premium?guest.portrait:'/profile-locked.svg'}" alt=""><b>${guest.name}</b><small>${label}</small></button>`;
+  const label=active?'En duo':done?'Déjà vu':current===null?'Rencontrer':'Passer ici';
+  return `<button type="button" class="tour-seat" data-seat="${i}" ${done||active?'disabled':''} ${active?'aria-current="true"':''}><img src="${done||active||premium?guest.portrait:'/profile-locked.svg'}" alt=""><b>${guest.name}</b><small>${label}</small></button>`;
  });
  return `<div class="tour-table" role="group" aria-label="Table ronde · profils fictifs">
   ${locked?'<button type="button" class="tour-coaster" data-tour-photos>Voir les photos<small>✧ Premium</small></button>':'<div class="tour-coaster">Momento<small>Table ronde</small></div>'}
@@ -117,7 +117,7 @@ function renderTourCall(body,theme,bindStep,guest){
   <div class="tour-dock">
    <div class="tour-replies"><button type="button">${escapeHTML(a)}</button><button type="button">${escapeHTML(b)}</button></div>
    <div class="tour-modes" role="group" aria-label="Mode de démonstration">
-    <button type="button" aria-pressed="true" data-tour-video>${icon('M3 6h12v12H3z M15 10l6-4v12l-6-4')}Vidéo</button>
+    <button type="button" aria-pressed="true" data-tour-video>${icon('M3 6h12v12H3z M15 10l6-4v12l-6-4')}${guest.clip?'Vidéo':'Portrait'}</button>
     <button type="button" aria-pressed="false" data-tour-audio>${icon('M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4')}Audio</button>
    </div>
    <small role="status">Micro et caméra éteints.</small>
@@ -279,6 +279,14 @@ function openPublicTour(button,pilot){
   }
   body.querySelector('h2').focus();bindStep('[data-tour-meet]',()=>showResult(true));bindStep('[data-tour-finish]',()=>showResult(false));
  }
+ function passTour(index){
+  if(pilot)return showResult(false);
+  met.add(current);
+  const next=index??tourGuests.findIndex((_,i)=>!met.has(i));
+  if(next<0)return showResult(false);
+  stopTour();
+  startTour(next);
+ }
  function showChoice(at){
   stopTour();
   const deadline=at+15000;
@@ -292,7 +300,7 @@ function openPublicTour(button,pilot){
    if(pilot&&Date.now()>=deadline)return expire();
    stopTour();showMatch();
   });
-  bindStep('[data-tour-pass]',()=>showResult(false));
+  bindStep('[data-tour-pass]',()=>passTour());
   if(pilot)countdown(deadline,expire);
  }
  function startTour(index=0){
@@ -304,6 +312,7 @@ function openPublicTour(button,pilot){
   const bar=dialog.querySelector('.lounge-window-bar');
   let toggle,pausedAt;
   if(!pilot){
+   if(met.size<tourGuests.length-1)call.querySelector('[data-tour-pass]').textContent='Passer →';
    toggle=document.createElement('button');
    toggle.type='button';toggle.className='tour-map-toggle';
    toggle.innerHTML=tourGuests.map((p,i)=>'<img alt="" src="'+(premium||met.has(i)||current===i?p.portrait:'/profile-locked.svg')+'">').join('')+'<span>Voir la table · '+(met.size+1)+'/3</span>';
@@ -324,13 +333,16 @@ function openPublicTour(button,pilot){
     body.insertAdjacentHTML('beforeend','<div class="tour-map"><h2 tabindex="-1">Table ronde</h2><small>Profils fictifs · Chrono en pause</small>'+tourTable(met,current,premium)+'<button class="primary" type="button" data-tour-resume>Retrouver '+guest.name+'</button></div>');
     body.querySelector('.tour-map h2').focus();
     bindPhotos();
+    tourGuests.forEach((_,i)=>{
+     if(i!==current&&!met.has(i))bindStep('[data-seat="'+i+'"]',()=>passTour(i));
+    });
     bindStep('[data-tour-resume]',()=>toggle.click());
    });
   }
   releaseCall=()=>{release.dispose();toggle?.remove();bar.querySelector('span').hidden=false};
   body.querySelector('h2').focus();
   bindStep('[data-tour-end]',()=>showChoice(Math.min(end,Date.now())));
-  bindStep('[data-tour-pass]',()=>showResult(false));
+  bindStep('[data-tour-pass]',()=>passTour());
   countdown(end,()=>showChoice(end));
  }
  app.append(dialog);

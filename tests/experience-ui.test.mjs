@@ -1039,3 +1039,29 @@ test('guest call stays playable without motion or a French voice',async()=>{
   d.querySelector('[data-tour-replay]').click();assert.equal(d.querySelectorAll('.tour-replies button').length,2);
  }finally{v.dom.window.close()}
 });
+
+test('guest table pauses the clock, rotates three distinct peers and resets on replay',async()=>{
+ const v=await experience(false),{window:w,document:d,calls}=v;
+ try{
+  let now=1000,tick;
+  w.Date.now=()=>now;w.setInterval=fn=>{tick=fn;return 1};w.clearInterval=()=>{tick=null};
+  const click=s=>d.querySelector(s).click(),before=calls.length;
+  click('[data-public-tour]');now+=4000;tick();
+  click('.tour-map-toggle');assert.equal(tick,null);
+  assert.equal(d.querySelectorAll('.tour-table button:disabled').length,3);
+  now+=31000;click('[data-tour-resume]');
+  assert.equal(d.querySelector('.tour-top [role=timer]').textContent,'0:16');
+  click('[data-tour-pass]');
+  assert.equal(d.querySelector('[data-seat="0"]').disabled,true);
+  click('[data-seat="2"]');assert.equal(d.querySelector('#publicTourTitle').textContent,'Inès');
+  assert.match(d.querySelector('.tour-call video').poster,/home-portrait-1/);
+  click('[data-tour-end]');click('[data-tour-like]');
+  assert.match(d.querySelector('#publicTourTitle').textContent,/Inès/);
+  assert.match(d.querySelector('.tour-face').src,/home-portrait-1/);
+  click('[data-tour-meet]');assert.equal(d.querySelectorAll('.tour-table button:enabled').length,1);
+  click('[data-seat="1"]');assert.equal(d.querySelector('#publicTourTitle').textContent,'Noé');
+  click('[data-tour-pass]');assert.equal(d.querySelector('.tour-table'),null);
+  click('[data-tour-replay]');assert.equal(d.querySelector('#publicTourTitle').textContent,'Camille');
+  assert.equal(calls.length,before);
+ }finally{w.close()}
+});

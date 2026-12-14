@@ -1004,3 +1004,38 @@ test('Music pilot uses fixed deadlines and ignores a late like or a missed choic
   assert.equal(tick,null);assert.equal(calls.length,count);
  }finally{w.close()}
 });
+
+test('guest call reacts to a reply, uses only local speech on demand and stops before private choice',async()=>{
+ const v=await experience(false),{window:w,document:d,calls}=v;
+ try{
+  const spoken=[];let stops=0,devices=0;
+  Object.defineProperty(w.navigator,'mediaDevices',{value:{getUserMedia(){devices++}}});
+  w.SpeechSynthesisUtterance=class{constructor(text){this.text=text}};
+  w.speechSynthesis={getVoices:()=>[{lang:'fr-FR',localService:false},{lang:'fr-FR',localService:true}],speak:line=>spoken.push(line),cancel:()=>stops++};
+  const before=calls.length;
+  d.querySelector('[data-public-tour]').click();
+  const audio=d.querySelector('[data-tour-audio]'),video=d.querySelector('.tour-call video');
+  assert.equal(video.muted,true);assert.equal(spoken.length,0);
+  audio.click();assert.equal(video.hidden,true);assert.equal(spoken[0].voice.localService,true);
+  d.querySelector('.tour-replies button').click();
+  assert.notEqual(spoken[0].text,spoken[1].text);assert.equal(stops,1);
+  assert.equal(d.querySelector('[data-tour-like]'),null);
+  d.querySelector('[data-tour-end]').click();audio.click();
+  assert.equal(stops,2);assert.equal(spoken.length,2);
+  assert.ok(d.querySelector('[data-tour-like]'));assert.equal(devices,0);assert.equal(calls.length,before);
+ }finally{v.dom.window.close()}
+});
+test('guest call stays playable without motion or a French voice',async()=>{
+ const v=await experience(false),{window:w,document:d}=v;
+ try{
+  w.matchMedia=()=>({matches:true});
+  d.querySelector('[data-public-tour]').click();
+  assert.equal(d.querySelector('.tour-call video').hasAttribute('src'),false);
+  d.querySelector('[data-tour-audio]').click();
+  assert.match(d.querySelector('.tour-call [role=status]').textContent,/sous-titres/);
+  d.querySelector('[data-tour-video]').click();
+  assert.equal(d.querySelector('[data-tour-video]').getAttribute('aria-pressed'),'true');
+  d.querySelector('[data-tour-pass]').click();assert.equal(d.querySelector('[data-tour-like]'),null);
+  d.querySelector('[data-tour-replay]').click();assert.equal(d.querySelectorAll('.tour-replies button').length,2);
+ }finally{v.dom.window.close()}
+});

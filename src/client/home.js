@@ -71,14 +71,101 @@ function publicTourActions(){
 function bindPublicTour(){
  app.querySelectorAll('[data-public-tour],[data-public-pilot]').forEach(button=>button.addEventListener('click',()=>openPublicTour(button,button.hasAttribute('data-public-pilot'))));
 }
+function tourConversation(theme){
+ const scenes={
+  music:['On danse sur quoi ?','Plutôt soul','Plutôt électro','Un slow sous les étoiles ?','Tu me fais ta playlist pour la route ?'],
+  travel:['On s’échappe où ce week-end ?','À la mer','À la montagne','On part assez tôt pour voir le soleil se lever ?','On tente la rando de nuit ?'],
+  nearby:['Dimanche, on fait quoi ?','Café en terrasse','Balade','Je connais une terrasse au soleil. Tu prends quoi ?','Je prends les croissants. Tu choisis le chemin ?'],
+  culture:['Tu m’emmènes où ce soir ?','Au ciné','Au musée','Tu choisis le film, je prends le pop-corn ?','On invente la vie des gens sur les tableaux ?'],
+  astrology:['Tu te fies à quoi en amour ?','Mon intuition','Les petits signes','Et là, elle te dit quoi ?','Un sourire, ça compte ?'],
+  sport:['Pour bouger à deux ?','Une danse','Une course','Tu m’apprends ton premier pas ?','Le dernier offre le petit déj ?'],
+  profession:['Après le boulot, tu décompresses comment ?','Je cuisine','Je sors','Ton plat signature, c’est quoi ?','Une adresse que tu gardes secrète ?'],
+  random:['Tu choisis quoi pour un premier rendez-vous ?','Une surprise','Un classique','Un pique-nique de nuit, ça te tente ?','Un verre à deux, en terrasse ?']
+ };
+ return Object.hasOwn(scenes,theme)?scenes[theme]:scenes.random;
+}
+function renderTourCall(body,theme,bindStep){
+ const [question,a,b,replyA,replyB]=tourConversation(theme);
+ const icon=path=>'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
+ body.innerHTML=`<div class="tour-call">
+  <div class="tour-scene">
+   <video muted playsinline poster="/tour-hello.jpg" aria-hidden="true"></video>
+   <div class="tour-top"><div><small>Démo · ${escapeHTML(MomentoThemes.get(theme).label)}</small><h2 id="publicTourTitle" tabindex="-1">Camille</h2></div>
+   <span role="timer" aria-label="Temps d’échange restant"></span></div>
+   <div class="tour-speech"><small>Profil fictif</small><strong aria-live="polite">${escapeHTML(question)}</strong></div>
+  </div>
+  <div class="tour-dock">
+   <div class="tour-replies"><button type="button">${escapeHTML(a)}</button><button type="button">${escapeHTML(b)}</button></div>
+   <div class="tour-modes" role="group" aria-label="Mode de démonstration">
+    <button type="button" aria-pressed="true" data-tour-video>${icon('M3 6h12v12H3z M15 10l6-4v12l-6-4')}Vidéo</button>
+    <button type="button" aria-pressed="false" data-tour-audio>${icon('M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4')}Audio</button>
+   </div>
+   <small role="status">Micro et caméra éteints.</small>
+   <div class="tour-decide"><button type="button" data-tour-pass>Passer</button><button type="button" data-tour-end>Faire mon choix →</button></div>
+  </div></div>`;
+ const call=body.querySelector('.tour-call'),video=call.querySelector('video'),caption=call.querySelector('strong');
+ const audioButton=call.querySelector('[data-tour-audio]'),videoButton=call.querySelector('[data-tour-video]');
+ const status=call.querySelector('[role=status]'),idle=status.textContent;
+ let speech=null;
+ function silence(){
+  if(!speech)return;
+  speech=null;
+  window.speechSynthesis.cancel();
+ }
+ function speak(){
+  silence();
+  const synth=window.speechSynthesis;
+  const voice=synth?.getVoices().find(v=>v.localService&&/^fr(-|_|$)/i.test(v.lang));
+  if(!voice||!window.SpeechSynthesisUtterance){status.textContent='Voix indisponible · sous-titres actifs';return}
+  const line=new SpeechSynthesisUtterance(caption.textContent);
+  line.voice=voice;line.lang=voice.lang;
+  line.onerror=()=>{if(speech===line){speech=null;status.textContent='Voix indisponible · sous-titres actifs'}};
+  line.onend=()=>{if(speech===line)speech=null};
+  status.textContent='Voix de synthèse · micro éteint';
+  speech=line;synth.speak(line);
+ }
+ function mode(audio){
+  call.classList.toggle('is-audio',audio);
+  audioButton.setAttribute('aria-pressed',String(audio));
+  videoButton.setAttribute('aria-pressed',String(!audio));
+  video.pause();video.hidden=true;
+  if(audio)speak();
+  else{
+   silence();status.textContent=idle;
+   if(video.hasAttribute('src')&&!document.hidden){
+    video.currentTime=0;video.hidden=false;video.play()?.catch(hideClip);
+   }
+  }
+ }
+ bindStep('[data-tour-audio]',()=>mode(true));
+ bindStep('[data-tour-video]',()=>mode(false));
+ const replies=call.querySelector('.tour-replies');
+ [replyA,replyB].forEach((line,i)=>bindStep('.tour-replies button:nth-child('+(i+1)+')',()=>{
+  if(replies.dataset.answered)return;
+  replies.dataset.answered='yes';
+  caption.textContent=line;
+  replies.textContent='Vous · '+(i?b:a);
+  call.querySelector('[data-tour-end]').focus({preventScroll:true});
+  if(call.classList.contains('is-audio'))speak();
+ }));
+ const hideClip=()=>{video.hidden=true};
+ video.onended=video.onerror=hideClip;video.muted=true;
+ window.speechSynthesis?.getVoices(); // Prime the device voice list before the first audio tap.
+ if(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+  video.src='/tour-hello.mp4';video.play()?.catch(hideClip);
+ }
+ const suspend=()=>{if(document.hidden){silence();video.pause();hideClip()}};
+ document.addEventListener('visibilitychange',suspend);
+ return ()=>{document.removeEventListener('visibilitychange',suspend);silence();video.pause()};
+}
 function openPublicTour(button,pilot){
  if(!button.isConnected||!app.contains(button)||button.closest('[hidden],[inert]')||app.querySelector('.public-tour-dialog'))return;
  button.closest('dialog[open]')?.close();
  const dialog=document.createElement('dialog');dialog.className='lounge-window public-tour-dialog';dialog.setAttribute('aria-labelledby','publicTourTitle');
  dialog.innerHTML='<form method="dialog" class="lounge-window-bar"><span>Bar Momento</span><button aria-label="Fermer">Fermer ×</button></form><section class="public-tour-body"></section>';
  const body=dialog.querySelector('section');
- let interval;
- const stopTour=()=>{clearInterval(interval);interval=null};
+ let interval,releaseCall;
+ const stopTour=()=>{clearInterval(interval);interval=null;releaseCall?.();releaseCall=null};
  dialog.onclose=()=>{stopTour();dialog.remove();if(button.isConnected&&!button.closest('dialog:not([open])'))button.focus({preventScroll:true});else app.querySelector('.lounge-board [aria-pressed="true"]')?.focus({preventScroll:true})};
  const theme=pilot?'music':page==='tablePreview'?MomentoThemes.selected():'music';
  const title='<span class="home-eyebrow">DÉMO · PROFIL FICTIF · '+escapeHTML(MomentoThemes.get(theme).label)+'</span>';
@@ -87,14 +174,17 @@ function openPublicTour(button,pilot){
   control?.addEventListener('click',()=>{if(control.isConnected&&dialog.open)callback()});
  }
  function countdown(end,done){
-  stopTour();
+  const duration=end-Date.now();
   const timer=body.querySelector('[role="timer"]');
   function tick(){
    if(!dialog.isConnected||!dialog.open){stopTour();return}
    const left=Math.ceil((end-Date.now())/1000);
    if(left<=0){stopTour();done();return}
    const label=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
-   if(timer.textContent!==label)timer.textContent=label;
+   if(timer.textContent!==label){
+    timer.textContent=label;
+    timer.style.setProperty('--remaining',Math.min(100,left*100000/duration)+'%');
+   }
   }
   interval=setInterval(tick,250);
   tick();
@@ -102,11 +192,11 @@ function openPublicTour(button,pilot){
  function showResult(continued,expired=false){
   stopTour();
   const accountLabel=accountReady?'Préparer mes envies':MomentoAuth.signupEnabled?.()===true?'Créer mon compte':'Se connecter';
-  body.innerHTML=title+'<h2 id="publicTourTitle" tabindex="-1">'+(continued?'Vous aimeriez vous revoir.':'Tour terminé.')+'</h2><p>'+(continued?'Dans cet exemple, Camille accepte aussi. Vous pourriez vous retrouver à deux, en dehors de la rotation.':expired?'Temps écoulé. Sans réponse, vous passez sans envoyer de « J’aime ».':'Vous passez à la suite.')+'</p><p>Aucun choix n’a été envoyé ni enregistré.</p><div class="home-actions"><button class="primary" type="button" data-tour-account>'+accountLabel+'</button><button class="secondary" type="button" data-tour-replay>Rejouer le tour</button></div><p>Le compte permet d’explorer les salons. Les rencontres réelles ne sont pas encore ouvertes.</p>';
+  body.innerHTML=title+'<img class="tour-face" alt="" src="/tour-hello.jpg"><h2 id="publicTourTitle" tabindex="-1">'+(continued?'Envie partagée !':'Tour terminé.')+'</h2><p>'+(continued?'Camille aussi veut continuer à deux.':expired?'Temps écoulé. Sans réponse, vous passez sans envoyer de « J’aime ».':'Vous avez passé ce tour.')+'</p><p>Aucun choix n’a été envoyé ni enregistré.</p><div class="home-actions"><button class="primary" type="button" data-tour-account>'+accountLabel+'</button><button class="secondary" type="button" data-tour-replay>Rejouer le tour</button></div><p>Rencontres réelles à venir.</p>';
   body.querySelector('h2').focus();bindStep('[data-tour-replay]',startTour);bindStep('[data-tour-account]',()=>{dialog.close();themedAccountAction(MomentoAuth.signupEnabled?.()===true?'signup':'signin',theme)});
  }
  function showMatch(){
-  body.innerHTML=title+'<h2 id="publicTourTitle" tabindex="-1">Match avec Camille !</h2><p>Dans cet exemple, Camille a aussi choisi « J’aime ». C’est seulement après deux « J’aime » que le match apparaît.</p><div class="home-actions"><button class="primary" type="button" data-tour-meet>Se revoir</button><button class="secondary" type="button" data-tour-finish>Terminer le tour</button></div>';
+  body.innerHTML=title+'<img class="tour-face" alt="" src="/tour-hello.jpg"><h2 id="publicTourTitle" tabindex="-1">Match avec Camille !</h2><p>Camille a aussi choisi « J’aime ».</p><div class="home-actions"><button class="primary" type="button" data-tour-meet>Se revoir</button><button class="secondary" type="button" data-tour-finish>Terminer le tour</button></div>';
   body.querySelector('h2').focus();bindStep('[data-tour-meet]',()=>showResult(true));bindStep('[data-tour-finish]',()=>showResult(false));
  }
  function showChoice(at){
@@ -114,8 +204,8 @@ function openPublicTour(button,pilot){
   const deadline=at+15000;
   const expire=()=>showResult(false,true);
   if(pilot&&Date.now()>=deadline)return expire();
-  body.innerHTML=title+'<h2 id="publicTourTitle" tabindex="-1">Envie de revoir Camille ?</h2><p>Chacun choisit en privé. Il faut deux « J’aime » pour créer un match.</p>'+
-   (pilot?'<p>15 secondes pour choisir. Sans réponse, vous passez.</p><p class="public-tour-clock" role="timer" aria-label="Temps de choix restant"></p>':'<p>Pour cet essai rapide, prenez votre temps.</p>')+
+  body.innerHTML=title+'<img class="tour-face" alt="" src="/tour-hello.jpg"><h2 id="publicTourTitle" tabindex="-1">Envie de revoir Camille ?</h2><p>Choix privé · Deux « J’aime » pour un match.</p>'+
+   (pilot?'<p>15 secondes pour choisir. Sans réponse, vous passez.</p><p class="public-tour-clock" role="timer" aria-label="Temps de choix restant"></p>':'<p>Prenez votre temps.</p>')+
    '<div class="home-actions"><button type="button" class="primary" data-tour-like>J’aime</button><button type="button" class="secondary" data-tour-pass>Passer</button></div>';
   body.querySelector('h2').focus();
   bindStep('[data-tour-like]',()=>{
@@ -128,7 +218,7 @@ function openPublicTour(button,pilot){
  function startTour(){
   dialog.dataset.tourActive='';
   const end=Date.now()+(pilot?180000:20000);
-  body.innerHTML=title+'<h2 id="publicTourTitle" tabindex="-1">Un bonjour avec Camille</h2><p>« '+escapeHTML(MomentoThemes.ambiance(theme).questions[0])+' »</p><p>Imaginez votre réponse : cette démo n’active ni le micro ni la caméra.</p><p class="public-tour-clock" role="timer" aria-label="Temps d’échange restant"></p><div class="home-actions"><button class="secondary" type="button" data-tour-end>Faire mon choix</button><button class="home-text-action" type="button" data-tour-pass>Passer</button></div>';
+  releaseCall=renderTourCall(body,theme,bindStep);
   body.querySelector('h2').focus();
   bindStep('[data-tour-end]',()=>showChoice(Math.min(end,Date.now())));
   bindStep('[data-tour-pass]',()=>showResult(false));
@@ -145,7 +235,7 @@ function openPublicTour(button,pilot){
 function renderHome(connectionError=''){return MomentoNavigation.run('home',()=>{
  prepareDiscovery('home');const signupReady=MomentoAuth.signupEnabled?.()===true,authKnown=MomentoAuth.initialized?.()!==false;
  app.innerHTML=`<div class="discover-page">${discoveryTabs('home')}
- <section class="home-hero home-entry home-cinema" aria-labelledby="homeTitle"><div class="home-hero-copy"><span class="home-eyebrow">LE SPEED DATING, À VOTRE FAÇON</span><h1 id="homeTitle">Des rencontres.<br>De vraies <em>conversations.</em></h1><p class="home-entry-availability">Démo disponible · rencontres réelles à venir</p><p>Découvrez le speed dating à deux en 20 secondes, avec un profil fictif.</p>${publicTourActions()}<ol class="home-entry-steps" aria-label="Comment se passe une rencontre"><li><b>01</b><span>Choisissez<br><strong>un salon</strong></span></li><li><b>02</b><span>Rencontrez<br><strong>une personne à la fois</strong></span></li><li><b>03</b><span>Un intérêt partagé ?<br><strong>Gardez le lien</strong></span></li></ol><button class="home-text-action" data-discovery-page="concept">Comment ça marche ? <span aria-hidden="true">→</span></button><div class="home-entry-reassurance theme-facts">${MomentoThemes.hint('audio','Votre micro et votre caméra restent éteints jusqu’à votre accord.','Appareils au choix')}<span>Vous pouvez passer ou quitter</span></div></div>
+ <section class="home-hero home-entry home-cinema" aria-labelledby="homeTitle"><div class="home-hero-copy"><span class="home-eyebrow">LE SPEED DATING, À VOTRE FAÇON</span><h1 id="homeTitle">Des rencontres.<br>De vraies <em>conversations.</em></h1><p class="home-entry-availability">Démo disponible · rencontres réelles à venir</p><p>20 secondes en tête-à-tête audio ou vidéo avec un profil fictif.</p>${publicTourActions()}<ol class="home-entry-steps" aria-label="Comment se passe une rencontre"><li><b>01</b><span>Choisissez<br><strong>un salon</strong></span></li><li><b>02</b><span>Rencontrez<br><strong>une personne à la fois</strong></span></li><li><b>03</b><span>Un intérêt partagé ?<br><strong>Gardez le lien</strong></span></li></ol><button class="home-text-action" data-discovery-page="concept">Comment ça marche ? <span aria-hidden="true">→</span></button><div class="home-entry-reassurance theme-facts">${MomentoThemes.hint('audio','Votre micro et votre caméra restent éteints jusqu’à votre accord.','Appareils au choix')}<span>Vous pouvez passer ou quitter</span></div></div>
  <div class="home-film"><img src="/home-lounge.jpg" width="1280" height="720" alt="" decoding="async"><video hidden muted loop playsinline preload="none" poster="/home-lounge.jpg" data-src="/home-lounge.mp4" width="1280" height="720" aria-hidden="true" tabindex="-1"></video><small class="home-entry-illustration">Illustration · aucun appel en cours</small><button hidden type="button" class="home-brand-toggle" aria-label="Mettre en pause la vidéo">Pause</button></div></section>
  ${connectionError?'<p class="home-connection-note" role="status">Votre connexion au compte est momentanément indisponible.</p>':''}
  <section class="home-envies" aria-labelledby="homeEnvies"><div class="home-envies-heading"><h2 id="homeEnvies">Ambiances du Bar Momento</h2><span>CHOISISSEZ VOTRE THÈME</span></div>${MomentoThemes.tiles('homeThemeOpen')}</section><p class="home-account-note">${accountReady?'Bonjour '+escapeHTML(accountProfile?.name||'vous'):!authKnown?'Le compte est facultatif pour la démo.':signupReady?'Un compte gratuit pour retrouver votre espace.':'Connexion disponible · inscriptions momentanément fermées'}</p><button class="home-text-action" data-discovery-action="account">${accountReady?'Mes salons':signupReady?'Créer mon compte':'Se connecter'}</button></div>`;

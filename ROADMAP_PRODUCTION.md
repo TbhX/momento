@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 14 décembre 2026 — Un premier tête-à-tête sans compte
+
+Le tour rapide présente Camille en plein écran sur mobile : bref salut vidéo extrait du film Momento, portrait fixe, chrono circulaire et deux réponses par thème. Une relance précède le choix privé. Le mode audio lit les répliques fictives sur demande avec une voix française locale si disponible, sinon les sous-titres restent affichés. Aucun accès micro ou caméra. Le pilote partage la présentation mais conserve ses propres délais.
+
+Preuves : 630 tests locaux, build Pages réussi, Chromium sur le build avec API simulée à 320 × 568, 375 × 812, 667 × 375 et 1280 × 800, sans débordement de la scène. Voix simulée en test, repli sous-titré observé dans Chromium. Reste à écouter la synthèse sur téléphone, valider la récupération par e-mail et tester les appels à deux en préproduction. Aucun changement de droits ou de données distantes.
+
 ## 14 décembre 2026 — Tuiles de salons sans gestionnaire HTML
 
 Les huit tuiles thématiques de l’accueil, du Bar Momento et du catalogue membre n’embarquent plus de code d’événement dans le HTML. Un seul binder JavaScript relie chaque tuile à une fonction déjà sélectionnée par la vue ; une tuile détachée, masquée, inerte ou désactivée est ignorée. Les clics accueil → invitation, catalogue → filtre serveur et Bar → fiche thématique restent couverts.

@@ -41,12 +41,77 @@ function tableSeatingPlan(capacity=20,blocked=[]){
  const roster=MomentoSalon.people.slice(0,capacity-1).filter(p=>!blocked.includes(p.id));let next=0;
  return Array.from({length:capacity},(_,index)=>({index,table:Math.floor(index/2)+1,side:index%2?'B':'A',person:index%5<3?roster[next++]||null:null}));
 }
+function memberTableMarkup(){
+ return `<section class="member-table" aria-label="Table ronde">
+  <h2 tabindex="-1">Table ronde</h2>
+  <p class="micro" id="memberCount"></p>
+  <div class="tour-table" id="memberCircle">
+   <button type="button" class="tour-coaster" data-member-gallery aria-controls="tablePhotos">Voir les photos<small>✧ Premium</small></button>
+   <div id="memberSeats"></div>
+   <div class="tour-seat tour-self"><span aria-hidden="true">♡</span>Vous</div>
+  </div>
+  <div id="tablePhotos" class="salon-photo-grid" hidden></div>
+  <button type="button" class="secondary" data-member-back hidden>Revenir à la table</button>
+  <div class="member-pages">
+   <button type="button" class="secondary" data-member-step="-1" aria-label="Participants précédents">←</button>
+   <span role="status" id="memberPage"></span>
+   <button type="button" class="secondary" data-member-step="1" aria-label="Participants suivants">→</button>
+  </div>
+ </section>`;
+}
+function memberTableRender(t,plan){
+ const people=plan.filter(s=>s.person).map(s=>s.person);
+ const pages=Math.ceil(people.length/3),premium=MomentoSalon.isPremium(salonState);
+ t.memberPage=Math.max(0,Math.min(t.memberPage||0,pages-1));
+ const start=t.memberPage*3,group=people.slice(start,start+3);
+ const seats=$('#memberSeats'),signature=JSON.stringify([premium,people.length,group.map(p=>p.id)]);
+ if(seats.dataset.signature===signature)return;
+ seats.dataset.signature=signature;
+ $('#memberCount').textContent=people.length+' participant'+(people.length===1?'':'s')+' · Démonstration';
+ const gallery=$('#tablePhotos');
+ gallery.innerHTML=group.map(p=>salonPhotoMarkup(p.name,'/home-portrait-'+(Number(p.id.slice(5))%2+1)+'.jpg',premium,true,p.id)).join('');
+ seats.replaceChildren();
+ group.forEach((p,i)=>{
+  const photo=gallery.querySelectorAll('.salon-photo-button')[i];
+  const seat=document.createElement('button');
+  seat.type='button';seat.className='tour-seat';seat.dataset.seat=i;
+  seat.setAttribute('aria-label',p.name+' · '+photo.getAttribute('aria-label'));
+  const name=document.createElement('b');name.textContent=p.name;
+  const portrait=document.createElement('img');portrait.alt='';portrait.src=photo.querySelector('img').getAttribute('src');
+  portrait.onerror=()=>{portrait.onerror=null;portrait.src='/profile-locked.svg'};
+  seat.append(portrait,name);
+  seat.addEventListener('click',()=>{if(photo.isConnected)photo.click()});
+  seats.append(seat);
+ });
+ $('#memberPage').textContent=pages? (start+1)+'–'+(start+group.length)+' sur '+people.length:'Aucun participant';
+ $('.member-pages').querySelectorAll('button').forEach(button=>button.disabled=pages<2);
+ $('[data-member-gallery]').disabled=!pages;
+}
+function memberTableBind(root){
+ const circle=root.querySelector('#memberCircle'),gallery=root.querySelector('#tablePhotos');
+ const back=root.querySelector('[data-member-back]'),show=root.querySelector('[data-member-gallery]');
+ function toggle(open){
+  circle.hidden=open;gallery.hidden=!open;back.hidden=!open;
+  (open?back:show).focus({preventScroll:true});
+ }
+ show.addEventListener('click',()=>MomentoSalon.isPremium(salonState)?toggle(true):salonPhotoUpsell());
+ back.addEventListener('click',()=>toggle(false));
+ for(const button of root.querySelectorAll('[data-member-step]'))button.addEventListener('click',()=>{
+  const f=callDemoFlow;if(!f?.table||!root.isConnected)return;
+  const plan=tableSeatingPlan(f.table.format?.capacity||20,f.state.blocked);
+  const pages=Math.ceil(plan.filter(s=>s.person).length/3);
+  if(pages<2)return;
+  f.table.memberPage=(f.table.memberPage+Number(button.dataset.memberStep)+pages)%pages;
+  memberTableRender(f.table,plan);
+ });
+}
 function tableRoomMarkup(capacity){
  return `<section class="table-room-overview" aria-labelledby="tableRoomTitle"><header class="table-room-heading"><div><span class="home-eyebrow">LE BAR MOMENTO</span><h2 id="tableRoomTitle">Une place pour votre prochain bonjour.</h2></div><span class="badge">ESSAI LOCAL</span></header><div id="tableRoomCounts" class="table-room-counts"></div><div class="table-room-canvas"><div id="tableSeats" class="table-room-map" data-capacity="${capacity}"></div></div><div class="table-room-legend"><span><i class="is-free"></i>Libre</span><span><i class="is-occupied"></i>Profil fictif</span><span><i class="is-mine"></i>Votre choix</span><span>Chaque table accueille 2 personnes</span></div><p class="table-room-disclaimer">Placement d’essai · aucune réservation réelle. Présences réelles indisponibles.</p><section class="table-seat-inspector" aria-label="Choisir une table et une chaise"><div class="table-inspector-heading"><label for="tableInspectNumber">Explorer une table<select id="tableInspectNumber">${Array.from({length:capacity/2},(_,i)=>`<option value="${i+1}">Table ${String(i+1).padStart(2,'0')}</option>`).join('')}</select></label><p id="tableInspectSummary"></p></div><div id="tableInspectedSeats"></div><p id="tableSeatStatus" role="status" aria-live="polite"></p></section></section>`;
 }
 function tableRoomRender(f){
  const t=f.table,capacity=t.format?.capacity||20,plan=tableSeatingPlan(capacity,f.state.blocked);t.seatTable=Math.max(1,Math.min(capacity/2,t.seatTable||1));
  if(!plan.some(s=>s.index===t.waitSeat&&!s.person))t.waitSeat=null;
+ memberTableRender(t,plan);
  const occupied=plan.filter(s=>s.person).length,mine=Number.isInteger(t.waitSeat),free=capacity-occupied-(mine?1:0),map=$('#tableSeats');
  $('#tableRoomCounts').innerHTML=`<span><b>${capacity}</b> places · ${capacity/2} tables</span><span><b>${occupied}</b> profils d’essai installés</span><span><b>${free}</b> chaises libres${mine?' · 1 choix local':''}</span>`;
  const signature=JSON.stringify([capacity,plan.map(s=>s.person?.id),t.waitSeat,t.seatTable]);
@@ -99,9 +164,13 @@ function roundtableMount(f){
  document.body.classList.add('roundtable-mode');page='table';setExperiencePage('table');
  const root=app.querySelector('.conversation-demo');root.classList.add('roundtable-demo');root.dataset.roomCapacity=String(f.table.format?.capacity||20);root.dataset.roomTheme=MomentoThemes.get(f.table.theme).slug;root.querySelector('h1').textContent=f.table.title;root.querySelector('.home-eyebrow').textContent='LE SALON · UNE TABLE, DES POSSIBILITÉS';root.querySelector('.conversation-intro').textContent='Préparez vos envies avant le premier tête-à-tête. Essai local avec des profils fictifs, sans appel distant.';
  const toolbar=document.createElement('div');toolbar.className='table-toolbar';toolbar.innerHTML='<span><i></i> Table de démonstration</span><span id="tableRound"></span><span id="tableCredit"></span><span id="tableClock">05:00</span>';root.querySelector('.conversation-intro').after(toolbar);const mobileNav=document.createElement('nav');mobileNav.className='room-mobile-nav';mobileNav.setAttribute('aria-label','Navigation du salon');const title=document.createElement('strong');title.textContent=f.table.title;const leave=document.createElement('button');leave.type='button';leave.textContent='Quitter le salon';leave.addEventListener('click',callDemoExit);mobileNav.append(title,leave);root.prepend(mobileNav);if(liveStatus?.admin){const reset=document.createElement('button');reset.type='button';reset.className='theme-icon-action';reset.textContent='↻';reset.title='Réinitialiser cette table d’essai';reset.setAttribute('aria-label',reset.title);reset.addEventListener('click',()=>adminResetRehearsal('table'));toolbar.append(reset)}
- const layout=document.createElement('div');layout.className='table-layout';root.append(layout);const room=document.createElement('div');room.className='table-room-column';room.innerHTML='<details class="table-optional-room"><summary>Explorer le Bar Momento · tables pour deux</summary>'+tableRoomMarkup(f.table.format?.capacity||20)+'</details>';layout.append(room);tableRoomBind(root);
+ const layout=document.createElement('div');layout.className='table-layout';root.append(layout);const room=document.createElement('div');room.className='table-room-column';room.innerHTML=memberTableMarkup()+'<details class="table-optional-room"><summary>Choisir une chaise</summary>'+tableRoomMarkup(f.table.format?.capacity||20)+'</details>';layout.append(room);tableRoomBind(root);memberTableBind(root);
+ MomentoThemes.mount(room,root.dataset.roomTheme);
+ const browse=document.createElement('button');browse.type='button';browse.className='secondary member-browse';browse.textContent='Voir la table ronde';
+ browse.addEventListener('click',()=>{const title=room.querySelector('.member-table h2');title.focus({preventScroll:true});title.scrollIntoView?.({block:'start'})});
+ layout.before(browse);
  const column=document.createElement('div');column.className='table-call-column';const view=root.querySelector('.conversation-view'),preflight=$('#callDemoPreflight'),interaction=$('#callDemoInteraction');column.append(preflight,view,interaction);
- const aside=document.createElement('aside');aside.className='table-participants';aside.innerHTML=`<div class="table-participants-heading"><div><span class="home-eyebrow">AUTOUR DE VOUS</span><h2>Le bar Momento.</h2></div><span id="tableCompatibleCount" class="badge"></span></div><p class="table-filter-note">Les prénoms ouvrent la conversation. Les photos sont une option Premium.</p><details class="salon-photo-details"><summary>Photos des participants · Premium</summary><div class="salon-photo-grid" id="tablePhotos"></div><p class="salon-photo-caption">Prénoms pour tous. Photos accessibles avec Premium.</p></details><div id="tableProgress" role="status"></div><p class="table-privacy">Chaque tête-à-tête reste privé. Les autres places ne reçoivent ni votre son ni votre image.</p>`;
+ const aside=document.createElement('aside');aside.className='table-participants';aside.innerHTML=`<div class="table-participants-heading"><div><span class="home-eyebrow">AUTOUR DE VOUS</span><h2>Le bar Momento.</h2></div><span id="tableCompatibleCount" class="badge"></span></div><div id="tableProgress" role="status"></div><p class="table-privacy">Chaque tête-à-tête reste privé. Les autres places ne reçoivent ni votre son ni votre image.</p>`;
  room.append(aside);const preparation=document.createElement('details');preparation.className='table-preparation-panel';preparation.open=true;preparation.innerHTML='<summary><span>Préparer mon entrée</span><small>Envies, horaire & audio/vidéo</small></summary>';preparation.append(preflight);column.prepend(preparation);layout.prepend(column);tableCallWindowBind(root,column);tableRecapBind(f,column);
  const swipe=interaction.querySelector('.conversation-swipe-bar');swipe.classList.add('table-quick-actions');swipe.hidden=true;view.querySelector('.call-controls').after(swipe);const extend=document.createElement('button');extend.id='tableExtend';extend.className='primary';extend.onclick=()=>callDemoRequest('continue');swipe.insertBefore(extend,swipe.querySelector('.text-button'));
  preflight.querySelector(':scope > div').classList.add('table-device-preparation');preflight.insertAdjacentHTML('afterbegin',`<div class="table-event-info"><h2>${txt(when(f.table.event.opensAt))}</h2><p>${f.table.roomId?'':'Afterwork · '}Fin à ${txt(new Date(f.table.event.closesAt).toLocaleTimeString('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit'}))} · Paris.</p><b id="tableEventCountdown"></b>${liveStatus?.admin?'<button class="text-button" onclick="tableAdvanceStart()">Admin · avancer au départ dans cet essai</button>':''}</div><div class="table-preferences">${tablePreferenceFields()}<p id="tablePreferenceError" role="status"></p></div>`);preflight.querySelector('.table-device-preparation h2').textContent='Audio ou vidéo ?';preflight.querySelector('.table-device-preparation p').textContent='Vos appareils restent éteints jusqu’à votre accord.';preflight.querySelector('.secondary').hidden=true;
@@ -147,7 +216,7 @@ function roundtableRefresh(f){
  if(!f.table||!$('#tableSeats'))return;const table=f.table;for(const id of f.state.seen||[])table.seen.add(id);
  const people=tableCompatible(table.gender,f.state.blocked,table);table.participants=people.map(p=>p.id);if(table.lastPerson!==f.state.personId){table.lastPerson=f.state.personId;table.page=Math.max(0,Math.floor(people.findIndex(p=>p.id===f.state.personId)/8))}
  const premium=MomentoSalon.isPremium(salonState),unlimited=MomentoShop.isRehearsalUnlimited(salonState.shop),record=MomentoConversation.record(f.state);
- table.event=salonState.tableEvents[table.eventKey];for(const id of table.event.met)table.seen.add(id);tableRoomRender(f);$('#tablePhotos').innerHTML=people.slice(table.page*8,table.page*8+8).map(p=>salonPhotoMarkup(p.name,'/home-portrait-'+(Number(p.id.slice(5))%2+1)+'.jpg',MomentoSalon.isPremium(salonState),true,p.id)).join('');$('#tableCompatibleCount').textContent=(Object.hasOwn(tableGenderLabels,table.gender)?people.length+' compatibles':'Envies à choisir');$('#tableCompatibleCount').title='Profils compatibles disponibles pour l’essai, pas des présences. Parmi '+Math.min((table.format?.capacity||20)-1,MomentoSalon.people.length)+' profils fictifs de cette table. Capacité totale : '+(table.format?.capacity||20)+' personnes, vous compris.';$('#tableGender').value=table.gender;for(const selector of ['#tableGender','#tableMinAge','#tableMaxAge','#tableInterest','#tableIntent'])$(selector).disabled=f.state.phase!=='preview'||table.waiting===true;
+ table.event=salonState.tableEvents[table.eventKey];for(const id of table.event.met)table.seen.add(id);tableRoomRender(f);$('#tableCompatibleCount').textContent=(Object.hasOwn(tableGenderLabels,table.gender)?people.length+' compatibles':'Envies à choisir');$('#tableCompatibleCount').title='Profils compatibles disponibles pour l’essai, pas des présences. Parmi '+Math.min((table.format?.capacity||20)-1,MomentoSalon.people.length)+' profils fictifs de cette table. Capacité totale : '+(table.format?.capacity||20)+' personnes, vous compris.';$('#tableGender').value=table.gender;for(const selector of ['#tableGender','#tableMinAge','#tableMaxAge','#tableInterest','#tableIntent'])$(selector).disabled=f.state.phase!=='preview'||table.waiting===true;
  $('#tableRound').textContent=['private','continued'].includes(f.state.phase)?'En aparté':f.state.phase==='preview'?f.waitingPeer?'En attente à deux':table.waiting?'En attente du départ':'Mes envies · sans chrono':f.state.phase==='vote'?'Choix privé':'Rencontre '+f.state.round+'/'+f.state.roundLimit;
  $('#tableCredit').textContent=unlimited?'∞ Crédits admin':premium?'✧ Options Premium':MomentoShop.balance(salonState.shop,'videoCredits')+' crédit(s) privé(s)';
  const left=people.filter(p=>!table.seen.has(p.id)).length;$('#tableProgress').innerHTML=`${left===0&&table.hasStarted?'<section class="table-complete"><span aria-hidden="true">✧</span><h3>Vous avez vu tous les participants</h3><p>Vous avez découvert les personnes correspondant à vos envies dans ce salon. Un autre salon vous réserve de nouveaux bonjours.</p><button class="primary wide" onclick="go(\'salon\')">Découvrir un autre salon ↗</button><small>Regarder les salons ne consomme aucune entrée.</small></section>':''}<b>${table.seen.size} rencontre(s) commencée(s)</b><p>${left} profil(s) compatible(s) restant(s). Les changements de place sont gratuits.</p>${f.state.phase==='ended'?`<button class="primary wide" ${!left||callDemoNow(f)>=table.event.closesAt?'disabled':''} onclick="tableRestart()">${left?'Continuer avec les prénoms restants':'Tous les prénoms ont été rencontrés'} ↗</button>`:''}`;

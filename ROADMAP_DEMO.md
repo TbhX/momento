@@ -41,3 +41,9 @@ Les huit cartes proposent un choix de conversation. Chaque fiche présente l’a
 Camille et Noé ont chacun un clip fourni de 10 secondes, en boucle pendant leur duo de 20 secondes, et un portrait tiré du même clip. Inès conserve son portrait. Pause pendant la consultation de la table, reprise sans rembobiner, arrêt au passage et au masquage de l’onglet. La réduction des animations conserve les portraits sans charger la vidéo.
 
 636 tests locaux et build Pages réussis. Vérification des deux fichiers H.264 sans piste audio et des deux portraits : identiques entre sources, build et objets Git. Lecteur simulé dans les tests, lecture sur téléphone physique à valider. Aucun accès aux appareils, aux comptes ou aux médias privés.
+
+## 15 décembre 2026 — Table ronde dans la salle membre
+
+La salle de répétition reprend la table du tour sans compte à la place de la scène 3D. Trois prénoms par vue, votre place, navigation parmi les places occupées et galerie centrale. Chaque portrait ouvre la fiche illustrative avec Premium ou présente l’option en accès gratuit. Le placement au clavier reste dans « Choisir une chaise ». Consulter la table ne choisit pas de partenaire.
+
+Preuves : 637 tests locaux réussis et build Pages réussi. Chromium local, compte et API simulés : navigation et accès gratuit à 320, 390 et 1 280 px sans débordement horizontal, galerie Premium et fiche depuis la fenêtre réduite à 320 et 1 280 px. Aucune opération SQL distante. Reste à valider avec deux comptes en préproduction sur téléphones : présence et blocage, accès aux photos autorisées et retour au duo.

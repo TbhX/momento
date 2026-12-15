@@ -1177,3 +1177,32 @@ test('tour shop links show public plans before the member shop gate',async()=>{
   }finally{w.close()}
  }
 });
+
+test('member circle pages through occupied seats without switching partners, spending or exposing locked portraits',async()=>{
+ const v=await experience(true),{window:w,document:d,calls}=v;
+ try{
+  await openAfterwork(w);w.pauseCallClock();
+  const circle=d.querySelector('#memberCircle'),gallery=d.querySelector('#tablePhotos');
+  const before=JSON.stringify(w.callRehearsal()),requests=calls.length;
+  assert.equal(circle.closest('details'),null);
+  assert.equal(circle.querySelectorAll('.tour-self').length,1);
+  assert.equal(circle.querySelectorAll('img[src="/profile-locked.svg"]').length,3);
+  assert.equal(gallery.querySelector('[data-photo-src]'),null);
+  const names=[],next=d.querySelector('[data-member-step="1"]');
+  for(let page=0;page<4;page++){
+   names.push(...Array.from(circle.querySelectorAll('b'),n=>n.textContent));
+   next.click();
+  }
+  assert.deepEqual(names,Array.from(w.tableSeatingPlan().filter(s=>s.person),s=>s.person.name));
+  assert.equal(circle.querySelector('b').textContent,names[0]);
+  circle.querySelector('.tour-coaster').click();assert.match(d.querySelector('#modal').textContent,/Premium/);d.querySelector('#modal').close();
+  w.setCallPremium(true);w.callDemoRefresh();
+  const first=circle.querySelector('[data-seat]');
+  first.focus();w.callDemoRefresh();assert.equal(d.activeElement,first);
+  circle.querySelector('.tour-coaster').click();assert.ok(circle.hidden&&!gallery.hidden);
+  next.click();assert.equal(gallery.querySelector('b').textContent,names[3]);
+  d.querySelector('[data-member-back]').click();assert.ok(!circle.hidden&&gallery.hidden);
+  w.setCallPremium(false);w.callDemoRefresh();assert.equal(gallery.querySelector('[data-photo-src]'),null);
+  assert.equal(JSON.stringify(w.callRehearsal()),before);assert.equal(w.callVisits(),0);assert.equal(calls.length,requests);
+ }finally{w.close()}
+});

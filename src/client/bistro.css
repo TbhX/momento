@@ -330,3 +330,22 @@
 @media(max-height:650px){.tour-gallery{margin:6px auto}.tour-gallery img{height:85px}.tour-benefit:has(.tour-gallery){padding:10px}}
 .public-tour-dialog button.tour-shop{display:inline-block;width:auto;margin:0;padding:8px 4px;min-height:44px;background:transparent;border:0;color:#713760;font:700 14px Manrope,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .tour-benefit small:has(.tour-shop){margin-bottom:2px}
+
+/* The member room uses the same table and seats as the public tour. */
+.member-table{margin:0 auto 14px;padding:16px 8px;border:1px solid #e6d5e0;border-radius:24px;text-align:center;background:radial-gradient(ellipse at 30% 20%,#fff7ef,#fae5ed 54%,#e0e7fb);color:#39273e}
+.member-table h2{margin:0;font:600 26px/1.2 Georgia,serif;scroll-margin-top:80px}
+.member-table #memberCount{margin:4px 0;color:#694665}
+.member-table [hidden],.roundtable-demo:is([data-call-floating=true],[data-wish-expired=true]) .member-browse{display:none!important}
+.member-table .tour-table{min-width:0;width:min(100%,max(260px,45dvh),340px)}
+.member-table .tour-seat{max-width:31%;padding:5px 3px}
+.member-table .tour-seat b{max-width:100%;overflow-wrap:anywhere}
+.member-table #tablePhotos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-width:360px;margin:24px auto}
+.member-table .salon-photo-card{min-width:0}
+.member-pages{display:flex;align-items:center;justify-content:center;gap:12px;font:600 14px Manrope,sans-serif}
+.member-pages button{min-width:44px;min-height:44px;font-size:19px;padding:6px}
+.member-browse{display:block;margin:10px auto;min-height:44px}
+.roundtable-demo .table-room-column{width:100%;max-width:48rem;margin-inline:auto}
+@media(min-width:1280px){
+ .roundtable-demo[data-wish-preview=true]:not([data-call-floating=true]) .table-layout:has(.member-table){display:grid;grid-template-columns:minmax(0,38rem) minmax(340px,390px);justify-content:center;align-items:start}
+ .roundtable-demo[data-wish-preview=true] .member-browse{display:none}
+}

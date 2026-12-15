@@ -29,3 +29,9 @@ Glisser le portrait à gauche ou à droite fait passer au profil suivant sans vo
 La simulation audio garde les réponses à l’écran sans synthèse vocale. « Voir la boutique » depuis les aperçus Premium et la fin du tour ouvre les formules publiques sans compte, la boutique de démonstration pour un membre. « Bientôt en vrai » évoque un dîner, un café ou un concert après un match et des rencontres entre les plats. Aucune date annoncée ni réservation ouverte.
 
 636 tests locaux et build Pages réussis. Vérifications locales : réponse sans voix ni capture, accès public aux formules, accès membre requis pour la boutique et réservations fermées. Reste à valider sur téléphone et avec session membre. Aucune opération SQL distante ni vente.
+
+## 15 décembre 2026 — Cartes du Bar Momento
+
+Les huit cartes proposent un choix de conversation. Chaque fiche présente l’ambiance et la question du premier duo à la place des quatre consignes. L’accueil privilégie la rencontre ; la démo reste identifiée et la proximité simulée. La soirée pilote reste accessible depuis la page des salons.
+
+636 tests locaux et build Pages réussis. Aucune synthèse vocale dans les scripts du build. Les prochains clips des duos restent à produire. Aucun changement de disponibilité des rencontres réelles.

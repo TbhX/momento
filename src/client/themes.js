@@ -1,14 +1,14 @@
 /* One vocabulary for the public discovery, room directory and local round tables. */
 (function(root){
  const catalog=[
-  ['music','Musique','Sur la même fréquence','Une playlist, un concert, un premier point commun.','music','Musique'],
-  ['nearby','À proximité','Un bonjour à deux pas','Les petits bonheurs près de chez vous.','pin','Tous'],
-  ['culture','Culture','Des histoires à partager','Cinéma, livres, cuisine et sorties.','culture','Tous'],
-  ['travel','Voyages','La prochaine escale','Vos prochaines découvertes commencent ici.','travel','Voyages'],
-  ['astrology','Astro','Sous une bonne étoile','Un brise-glace pour les curieux des signes.','star','Tous'],
-  ['sport','Sport','La bonne énergie','Du mouvement et des passions à partager.','sport','Sport'],
-  ['profession','Univers pro','Au-delà des projets','Des parcours différents, des idées à échanger.','work','Tous'],
-  ['random','Au hasard','La belle surprise','Laissez une place à l’inattendu, dans le respect de vos envies.','refresh','Tous']
+  ['music','Musique','Sur la même fréquence','Imaginez votre première danse à deux. Qui choisit le morceau ?','music','Musique'],
+  ['nearby','À proximité','Un bonjour à deux pas','Imaginez un dimanche à deux dans votre quartier. Radar simulé, sans géolocalisation.','pin','Tous'],
+  ['culture','Culture','Des histoires à partager','Partagez le film que vous aimeriez revoir pour la première fois.','culture','Tous'],
+  ['travel','Voyages','La prochaine escale','Vous avez deux jours et un sac à dos. Choisissez votre escapade à deux.','travel','Voyages'],
+  ['astrology','Astro','Sous une bonne étoile','Défendez votre signe ou amusez-vous à déjouer les clichés.','star','Tous'],
+  ['sport','Sport','La bonne énergie','Proposez une activité à deux. Le défi : vous mettre d’accord sur le rythme.','sport','Sport'],
+  ['profession','Univers pro','Au-delà des projets','Oubliez les intitulés de poste. Racontez ce qui vous anime après le travail.','work','Tous'],
+  ['random','Au hasard','La belle surprise','Pas de thème imposé. Lancez une idée de premier rendez-vous et voyez où elle vous mène.','refresh','Tous']
  ].map(([slug,label,title,description,icon,interest])=>Object.freeze({slug,label,title,description,icon,interest}));
  const paths={music:'M9 18V5l11-2v13M9 8l11-2M9 18c0 2-6 3-6 0s6-3 6 0m11-2c0 2-6 3-6 0s6-3 6 0',pin:'M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0',culture:'M3 4h6l3 2 3-2h6v15h-6l-3 2-3-2H3ZM12 6v15',travel:'m3 10 7 1 6-8 3 1-4 8 5 3-1 2-6-2-4 6-2-1 2-7-6-1Z',star:'m12 3 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z',sport:'M6 3v18M3 7h6M3 17h6M18 3v18M15 7h6M15 17h6M9 12h6',work:'M8 7V3h8v4M3 7h18v14H3ZM3 12l9 4 9-4M12 13v5',clock:'M12 7v5l3 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',people:'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21v-2a8 8 0 0 1 16 0v2',audio:'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0ZM5 10v1a7 7 0 0 0 14 0v-1M12 18v4M8 22h8',video:'M3 5h12v14H3ZM15 10l7-4v12l-7-4',heart:'M12 21S2 15 2 8a5 5 0 0 1 10-1A5 5 0 0 1 22 8c0 7-10 13-10 13',plus:'M12 4v16M4 12h16',refresh:'M20 7V2l-3 3a9 9 0 1 0 3 12M20 7h-5',info:'M12 11v7M12 7v1M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',arrow:'M5 12h14m-6-6 6 6-6 6',filter:'M4 6h16M7 12h10M10 18h4',credit:'M3 5h18v14H3ZM16 12h5M7 9h3'};
  const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -17,14 +17,14 @@
  function hint(name,label,value=''){return `<button type="button" class="ui-hint" data-tip="${escape(label)}" aria-label="${escape(label)}">${icon(name)}${value!==''?'<span aria-hidden="true">'+escape(value)+'</span>':''}</button>`}
  // A single visual signature follows each room from discovery to the conversation.
  const signatures={
- music:['Échanger un morceau','M9 18V6l10-2v12M9 9l10-2M9 17c0 4-6 5-6 2s6-5 6-2Zm10-2c0 4-6 5-6 2s6-5 6-2Z'],
- nearby:['Radar simulé · 20 km max.','M20 12a8 8 0 1 1-8-8M16 12a4 4 0 1 1-4-4m0 4 8-8m-2 3h.1'],
- culture:['Partager un coup de cœur','M3 6q5-2 9 1 4-3 9-1v13q-5-2-9 1-4-3-9-1Zm9 1v13M6 10l3 1m6 0 3-1'],
- travel:['Rêver d’une escale','M4 7l5-2 6 2 5-2v13l-5 2-6-2-5 2Zm5-2v13m6-11v13'],
- astrology:['Explorer les signes','m3 16 5-8 7 4 5-8M5 16a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm5-8a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm7 4a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm5-8a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z'],
- sport:['Bouger à deux','m3 14 4-8 4 4-1 2 4 3 5 1 2 2v2H3Zm7-2 2-2m0 4 2-2M3 17l6 1'],
- profession:['Croiser les parcours',paths.work],
- random:['Se laisser surprendre','M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c2 0 4-3 5-5m2-4c2-3 3-3 5-3h3m-3-3 3 3-3 3']
+ music:['Soul ou électro ?','M9 18V6l10-2v12M9 9l10-2M9 17c0 4-6 5-6 2s6-5 6-2Zm10-2c0 4-6 5-6 2s6-5 6-2Z'],
+ nearby:['Terrasse ou balade ?','M20 12a8 8 0 1 1-8-8M16 12a4 4 0 1 1-4-4m0 4 8-8m-2 3h.1'],
+ culture:['Ciné ou musée ?','M3 6q5-2 9 1 4-3 9-1v13q-5-2-9 1-4-3-9-1Zm9 1v13M6 10l3 1m6 0 3-1'],
+ travel:['Mer ou montagne ?','M4 7l5-2 6 2 5-2v13l-5 2-6-2-5 2Zm5-2v13m6-11v13'],
+ astrology:['Hasard ou destin ?','m3 16 5-8 7 4 5-8M5 16a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm5-8a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm7 4a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm5-8a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z'],
+ sport:['Danse ou course ?','m3 14 4-8 4 4-1 2 4 3 5 1 2 2v2H3Zm7-2 2-2m0 4 2-2M3 17l6 1'],
+ profession:['Après le boulot ?',paths.work],
+ random:['On improvise ?','M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c2 0 4-3 5-5m2-4c2-3 3-3 5-3h3m-3-3 3 3-3 3']
  };
  function badge(slug){const key=get(slug).slug;return '<span class="vibe-badge theme-'+key+'" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="'+signatures[key][1]+'"/></svg></span>'}
  function signatureHeading(slug,title,subtitle){return badge(slug)+'<span class="vibe-heading"><strong>'+escape(title)+'</strong><small>'+escape(subtitle)+'</small></span><span class="vibe-chevron" aria-hidden="true"></span>'}

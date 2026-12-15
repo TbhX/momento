@@ -1100,7 +1100,7 @@ test('extension discovery follows a match, respects closed signup and returns wi
 });
 
 test('Passer moves straight through three unique duos with fresh clocks and no automatic replay',async()=>{
- const v=await experience(false),{window:w,document:d,calls}=v;
+ const v=await experience(false,{},false,"",{reduced:false}),{window:w,document:d,calls}=v;
  try{
   const click=s=>d.querySelector(s).click(),before=calls.length;
   click('[data-public-tour]');
@@ -1111,7 +1111,16 @@ test('Passer moves straight through three unique duos with fresh clocks and no a
    assert.equal(d.querySelector('.tour-top [role=timer]').textContent,'0:20');
    const video=d.querySelector('.tour-call video');
    portraits.add(video.poster);
-   if(name!=='Camille')assert.equal(video.hasAttribute('src'),false);
+   const clip={Camille:'/tour-hello.mp4','Noé':'/tour-noe.mp4'}[name];
+   assert.equal(video.getAttribute('src'),clip??null);
+   if(clip){
+    assert.ok(video.poster.endsWith(clip.replace('.mp4','.jpg')));
+    assert.ok(video.muted&&video.loop);
+    video.currentTime=3;
+    click('.tour-map-toggle');assert.ok(video.hidden);
+    click('[data-tour-resume]');assert.equal(video.hidden,false);
+    assert.equal(video.currentTime,3);
+   }
    if(name==='Noé'){stale.click();click('[data-tour-end]')}
    click('[data-tour-pass]');
   }

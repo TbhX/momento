@@ -35,3 +35,9 @@ La simulation audio garde les réponses à l’écran sans synthèse vocale. « 
 Les huit cartes proposent un choix de conversation. Chaque fiche présente l’ambiance et la question du premier duo à la place des quatre consignes. L’accueil privilégie la rencontre ; la démo reste identifiée et la proximité simulée. La soirée pilote reste accessible depuis la page des salons.
 
 636 tests locaux et build Pages réussis. Aucune synthèse vocale dans les scripts du build. Les prochains clips des duos restent à produire. Aucun changement de disponibilité des rencontres réelles.
+
+## 15 décembre 2026 — Deux vidéos dans le tour sans compte
+
+Camille et Noé ont chacun un clip fourni de 10 secondes, en boucle pendant leur duo de 20 secondes, et un portrait tiré du même clip. Inès conserve son portrait. Pause pendant la consultation de la table, reprise sans rembobiner, arrêt au passage et au masquage de l’onglet. La réduction des animations conserve les portraits sans charger la vidéo.
+
+636 tests locaux et build Pages réussis. Vérification des deux fichiers H.264 sans piste audio et des deux portraits : identiques entre sources, build et objets Git. Lecteur simulé dans les tests, lecture sur téléphone physique à valider. Aucun accès aux appareils, aux comptes ou aux médias privés.

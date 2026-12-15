@@ -86,7 +86,7 @@ function tourConversation(theme){
 }
 const tourGuests=[
  {name:'Camille',portrait:'/tour-hello.jpg',clip:'/tour-hello.mp4'},
- {name:'Noé',portrait:'/home-portrait-2.jpg'},
+ {name:'Noé',portrait:'/tour-noe.jpg',clip:'/tour-noe.mp4'},
  {name:'Inès',portrait:'/home-portrait-1.jpg'}
 ];
 function tourTable(met,current,premium){
@@ -99,7 +99,7 @@ function tourTable(met,current,premium){
   ${!premium?'<button type="button" class="tour-coaster" data-tour-photos>Voir les photos<small>✧ Premium</small></button>':'<div class="tour-coaster">Premium<small>3 profils fictifs</small></div>'}
   ${seats.join('')}<div class="tour-seat tour-self"><span aria-hidden="true">♡</span>Vous</div></div>`;
 }
-function renderTourCall(body,theme,bindStep,guest){
+function renderTourCall(body,theme,bindStep,guest,loop){
  const scene=tourConversation(theme);
  const [question,a,b,replyA,replyB]=guest===tourGuests[0]?scene:guest===tourGuests[1]?
   (theme==='music'?['Ton concert idéal ?','Festival','Petit club','Au premier rang ou dans la foule ?','Jazz à minuit, ça te tente ?']:['On improvise la suite ?','Surprends-moi','Je choisis','Et si on partait sans carte ?','Je te suis. On va où ?']):
@@ -126,18 +126,22 @@ function renderTourCall(body,theme,bindStep,guest){
  const audioButton=call.querySelector('[data-tour-audio]'),videoButton=call.querySelector('[data-tour-video]');
  const status=call.querySelector('[role=status]'),idle=status.textContent;
  call.style.setProperty('--tour-face','url("'+portrait+'")');
+ let generation=0,disposed=false;
+ function pause(){
+  generation++;video.pause();video.hidden=true;
+ }
+ function resume(){
+  if(disposed||call.hidden||document.hidden||call.classList.contains('is-audio')||!video.hasAttribute('src')||video.error)return;
+  const ticket=++generation;
+  video.hidden=false;
+  video.play()?.catch(()=>{if(ticket===generation)video.hidden=true});
+ }
  function mode(audio){
   call.classList.toggle('is-audio',audio);
   audioButton.setAttribute('aria-pressed',String(audio));
   videoButton.setAttribute('aria-pressed',String(!audio));
-  video.pause();video.hidden=true;
-  if(audio)status.textContent='Audio simulé · micro éteint';
-  else{
-   status.textContent=idle;
-   if(video.hasAttribute('src')&&!document.hidden){
-    video.currentTime=0;video.hidden=false;video.play()?.catch(hideClip);
-   }
-  }
+  status.textContent=audio?'Audio simulé · micro éteint':idle;
+  if(audio)pause();else resume();
  }
  bindStep('[data-tour-audio]',()=>mode(true));
  bindStep('[data-tour-video]',()=>mode(false));
@@ -149,15 +153,16 @@ function renderTourCall(body,theme,bindStep,guest){
   replies.textContent='Vous · '+(i?b:a);
   call.querySelector('[data-tour-end]').focus({preventScroll:true});
  }));
- const hideClip=()=>{video.hidden=true};
- video.onended=video.onerror=hideClip;video.muted=true;
+ video.onended=video.onerror=()=>{video.hidden=true};
+ video.muted=true;video.loop=loop;
  if(guest.clip&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
-  video.src=guest.clip;video.play()?.catch(hideClip);
+  video.src=guest.clip;resume();
  }
- const suspend=()=>{if(document.hidden){video.pause();hideClip()}};
- document.addEventListener('visibilitychange',suspend);
- return {pause(){video.pause();hideClip()},dispose(){document.removeEventListener('visibilitychange',suspend);video.pause()}};
-
+ const visibility=()=>{if(document.hidden)pause();else if(!video.ended)resume()};
+ document.addEventListener('visibilitychange',visibility);
+ return {pause,resume,dispose(){
+  disposed=true;document.removeEventListener('visibilitychange',visibility);pause();
+ }};
 }
 function openPublicTour(button,pilot){
  if(!button.isConnected||!app.contains(button)||button.closest('[hidden],[inert]')||app.querySelector('.public-tour-dialog'))return;
@@ -308,7 +313,7 @@ function openPublicTour(button,pilot){
   current=index;guest=tourGuests[index];
   dialog.dataset.tourActive='';
   let end=Date.now()+(pilot?180000:20000);
-  const release=renderTourCall(body,theme,bindStep,guest);
+  const release=renderTourCall(body,theme,bindStep,guest,!pilot);
   const call=body.querySelector('.tour-call');
   const bar=dialog.querySelector('.lounge-window-bar');
   let toggle,pausedAt;
@@ -353,7 +358,7 @@ function openPublicTour(button,pilot){
     if(!toggle.isConnected||!dialog.open||(!call.hidden&&Date.now()>=end))return;
     const map=body.querySelector('.tour-map');
     if(map){
-     end+=Date.now()-pausedAt;map.remove();call.hidden=false;
+     end+=Date.now()-pausedAt;map.remove();call.hidden=false;release.resume();
      label.textContent=initial;toggle.setAttribute('aria-expanded','false');toggle.focus();
      countdown(end,()=>showChoice(end),20000);return;
     }

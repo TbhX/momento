@@ -96,14 +96,37 @@ function memberTableBind(root){
  }
  show.addEventListener('click',()=>MomentoSalon.isPremium(salonState)?toggle(true):salonPhotoUpsell());
  back.addEventListener('click',()=>toggle(false));
- for(const button of root.querySelectorAll('[data-member-step]'))button.addEventListener('click',()=>{
+ function step(delta){
   const f=callDemoFlow;if(!f?.table||!root.isConnected)return;
   const plan=tableSeatingPlan(f.table.format?.capacity||20,f.state.blocked);
   const pages=Math.ceil(plan.filter(s=>s.person).length/3);
   if(pages<2)return;
-  f.table.memberPage=(f.table.memberPage+Number(button.dataset.memberStep)+pages)%pages;
+  f.table.memberPage=(f.table.memberPage+delta+pages)%pages;
   memberTableRender(f.table,plan);
- });
+ }
+ for(const button of root.querySelectorAll('[data-member-step]'))button.addEventListener('click',()=>step(Number(button.dataset.memberStep)));
+ for(const surface of [circle,gallery]){
+  let start=null,dragged=false;
+  surface.addEventListener('pointerdown',e=>{
+   if(e.isPrimary===false||e.button>0)return;
+   dragged=false;
+   start={id:e.pointerId,x:e.clientX,y:e.clientY};
+   if(e.isTrusted)(e.target.closest('button')||surface).setPointerCapture?.(e.pointerId);
+  });
+  const cancel=e=>{if(start?.id===e.pointerId)start=null};
+  surface.addEventListener('pointercancel',cancel);
+  surface.addEventListener('lostpointercapture',cancel);
+  surface.addEventListener('pointerup',e=>{
+   if(!start||start.id!==e.pointerId)return;
+   const dx=e.clientX-start.x,dy=e.clientY-start.y;start=null;
+   dragged=Math.hypot(dx,dy)>12;
+   if(!surface.hidden&&Math.abs(dx)>44&&Math.abs(dx)>Math.abs(dy)*1.4)step(dx<0?1:-1);
+  });
+  surface.addEventListener('click',e=>{
+   if(dragged&&e.detail){e.preventDefault();e.stopPropagation();dragged=false}
+  },true);
+  surface.addEventListener('dragstart',e=>e.preventDefault());
+ }
 }
 function tableRoomMarkup(capacity){
  return `<section class="table-room-overview" aria-labelledby="tableRoomTitle"><header class="table-room-heading"><div><span class="home-eyebrow">LE BAR MOMENTO</span><h2 id="tableRoomTitle">Une place pour votre prochain bonjour.</h2></div><span class="badge">ESSAI LOCAL</span></header><div id="tableRoomCounts" class="table-room-counts"></div><div class="table-room-canvas"><div id="tableSeats" class="table-room-map" data-capacity="${capacity}"></div></div><div class="table-room-legend"><span><i class="is-free"></i>Libre</span><span><i class="is-occupied"></i>Profil fictif</span><span><i class="is-mine"></i>Votre choix</span><span>Chaque table accueille 2 personnes</span></div><p class="table-room-disclaimer">Placement d’essai · aucune réservation réelle. Présences réelles indisponibles.</p><section class="table-seat-inspector" aria-label="Choisir une table et une chaise"><div class="table-inspector-heading"><label for="tableInspectNumber">Explorer une table<select id="tableInspectNumber">${Array.from({length:capacity/2},(_,i)=>`<option value="${i+1}">Table ${String(i+1).padStart(2,'0')}</option>`).join('')}</select></label><p id="tableInspectSummary"></p></div><div id="tableInspectedSeats"></div><p id="tableSeatStatus" role="status" aria-live="polite"></p></section></section>`;

@@ -892,11 +892,14 @@ test('in-call deck reveals fictional photos on demand and relocks when Premium e
  const v=await experience(true),{window:w,document:d}=v;try{
   await openAfterwork(w);w.pauseCallClock();w.tableFilter('all');w.callDemoStart();w.callSessionPeerArrived();
   const deck=d.querySelector('#encounterDeck'),peer=w.callRehearsal().personId;
-  assert.equal(deck.hidden,false);assert.ok(deck.querySelector('.left'));assert.equal(deck.querySelector('button'),null);
+  assert.equal(deck.hidden,false);assert.ok(deck.querySelector('.left'));assert.ok(deck.querySelector('button.left'));
   assert.ok([...deck.querySelectorAll('img')].every(i=>i.getAttribute('src')==='/profile-locked.svg'));
+  deck.querySelector('button.left').click();
+  assert.match(d.querySelector('#modal').textContent,/Découvrir Premium/);
+  assert.equal(w.callRehearsal().personId,peer);d.querySelector('#modal').close();
   w.setCallPremium(true);w.callDemoRefresh();deck.querySelector('button.center').click();
   assert.match(deck.querySelector('.center img').src,/home-portrait-/);assert.equal(w.callRehearsal().personId,peer);
-  w.setCallPremium(false);w.callDemoRefresh();assert.equal(deck.querySelector('.revealed'),null);assert.equal(deck.querySelector('button'),null);
+  w.setCallPremium(false);w.callDemoRefresh();assert.equal(deck.querySelector('.revealed'),null);assert.ok(deck.querySelector('button.left'));
   w.setCallPremium(true);w.callDemoRefresh();const card=deck.querySelector('.center');
   card.dispatchEvent(new w.MouseEvent('pointerdown',{bubbles:true,clientX:160,clientY:100}));
   card.dispatchEvent(new w.MouseEvent('pointerup',{bubbles:true,clientX:60,clientY:102}));
@@ -1204,5 +1207,39 @@ test('member circle pages through occupied seats without switching partners, spe
   d.querySelector('[data-member-back]').click();assert.ok(!circle.hidden&&gallery.hidden);
   w.setCallPremium(false);w.callDemoRefresh();assert.equal(gallery.querySelector('[data-photo-src]'),null);
   assert.equal(JSON.stringify(w.callRehearsal()),before);assert.equal(w.callVisits(),0);assert.equal(calls.length,requests);
+ }finally{w.close()}
+});
+
+test('pulling a side card inward selects that neighbour only, without liking the current partner',async()=>{
+ const v=await experience(true),{window:w,document:d}=v;
+ try{
+  await openAfterwork(w);w.pauseCallClock();w.tableFilter('all');w.callDemoStart();w.callSessionPeerArrived();
+  for(const [side,dx,index] of [['right',-50,1],['left',50,0]]){
+   const state=w.callRehearsal(),previous=state.personId,expected=state.participants.filter(id=>!state.seen.includes(id)&&id!==previous)[index];
+   const card=d.querySelector('#encounterDeck .'+side);
+   card.dispatchEvent(new w.MouseEvent('pointerdown',{bubbles:true,clientX:100,clientY:100}));
+   card.dispatchEvent(new w.MouseEvent('pointerup',{bubbles:true,clientX:100+dx,clientY:101}));
+   assert.equal(w.callRehearsal().personId,expected);
+   assert.notEqual(w.callRehearsal().records[previous].mine,true);
+   assert.equal(d.querySelector('#modal').open,false);
+   w.setCallPremium(true);w.callDemoRefresh();
+  }
+ }finally{w.close()}
+});
+
+test('swiping around the table browses without opening Premium or changing partners',async()=>{
+ const v=await experience(true),{window:w,document:d}=v;
+ try{
+  await openAfterwork(w);w.pauseCallClock();
+  const surface=d.querySelector('#memberCircle'),peer=w.callRehearsal().personId;
+  const drag=(x,y)=>{
+   surface.dispatchEvent(new w.MouseEvent('pointerdown',{clientX:100,clientY:100}));
+   surface.dispatchEvent(new w.MouseEvent('pointerup',{clientX:x,clientY:y}));
+   surface.querySelector('button').dispatchEvent(new w.MouseEvent('click',{bubbles:true,detail:1}));
+  };
+  drag(20,105);assert.match(d.querySelector('#memberPage').textContent,/4–6/);
+  drag(160,205);assert.match(d.querySelector('#memberPage').textContent,/4–6/);
+  drag(180,100);assert.match(d.querySelector('#memberPage').textContent,/1–3/);
+  assert.equal(d.querySelector('#modal').open,false);assert.equal(w.callRehearsal().personId,peer);
  }finally{w.close()}
 });

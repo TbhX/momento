@@ -349,3 +349,9 @@
  .roundtable-demo[data-wish-preview=true]:not([data-call-floating=true]) .table-layout:has(.member-table){display:grid;grid-template-columns:minmax(0,38rem) minmax(340px,390px);justify-content:center;align-items:start}
  .roundtable-demo[data-wish-preview=true] .member-browse{display:none}
 }
+
+.member-table :is(#memberCircle,#tablePhotos){touch-action:pan-y pinch-zoom;user-select:none}
+@media(prefers-reduced-motion:no-preference){
+ .member-table #memberSeats img,.member-table #tablePhotos img{animation:member-arrival .18s ease-out}
+ @keyframes member-arrival{from{opacity:.55;scale:.94}}
+}

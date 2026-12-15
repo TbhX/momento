@@ -18,3 +18,17 @@ button.encounter-card{cursor:pointer}.encounter-card.left{transform:translateX(-
 .encounter-card{touch-action:pan-y}.encounter-card.center::before,.encounter-card.center::after{position:absolute;z-index:1;top:3px;padding:2px 3px;border-radius:5px;color:white;background:#44283dde;font:600 10px/1 system-ui;pointer-events:none}.encounter-card.center::before{content:'←';left:3px}.encounter-card.center::after{content:'♥ →';right:3px}
 .call-peer .call-empty:has(.encounter-deck:not([hidden])){width:100%;gap:4px;padding:5px 8px;box-sizing:border-box}.call-peer:has(.encounter-deck:not([hidden])){container-type:size}
 @container(max-height:215px){.encounter-deck:not([hidden]){height:80px}.call-empty:has(.encounter-deck:not([hidden])) :is(#callDemoPersonCopy,.call-audio-pill){display:none}}
+
+.encounter-card{user-select:none;-webkit-user-select:none}
+.encounter-card img{-webkit-user-drag:none}
+.encounter-card:not(.center) span{font-size:clamp(8px,2.4cqw,10px)}
+.call-peer:has(.encounter-deck:not([hidden])) .encounter-deck:not([hidden]){height:min(152px,43cqh,60cqw)}
+@media(max-width:700px){
+ .conversation-view[data-layout=auto] .call-stage:has(.encounter-deck:not([hidden])) .call-self{width:54px;height:60px;top:6px;right:6px}
+ .conversation-view[data-layout=auto] .call-stage:has(.encounter-deck:not([hidden])) .call-self :is(.call-demo-avatar,.call-name){display:none}
+ .conversation-view[data-layout=auto] .call-stage:has(.encounter-deck:not([hidden])) .call-self .call-empty{padding:3px}
+ .conversation-view[data-layout=auto] .call-peer:has(.encounter-deck:not([hidden])) .call-empty{padding-top:48px}
+}
+@container(max-height:300px){
+ .call-empty:has(.encounter-deck:not([hidden])) :is(#callDemoPersonCopy,.call-audio-pill){display:none}
+}

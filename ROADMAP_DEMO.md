@@ -47,3 +47,9 @@ Camille et Noé ont chacun un clip fourni de 10 secondes, en boucle pendant leur
 La salle de répétition reprend la table du tour sans compte à la place de la scène 3D. Trois prénoms par vue, votre place, navigation parmi les places occupées et galerie centrale. Chaque portrait ouvre la fiche illustrative avec Premium ou présente l’option en accès gratuit. Le placement au clavier reste dans « Choisir une chaise ». Consulter la table ne choisit pas de partenaire.
 
 Preuves : 637 tests locaux réussis et build Pages réussi. Chromium local, compte et API simulés : navigation et accès gratuit à 320, 390 et 1 280 px sans débordement horizontal, galerie Premium et fiche depuis la fenêtre réduite à 320 et 1 280 px. Aucune opération SQL distante. Reste à valider avec deux comptes en préproduction sur téléphones : présence et blocage, accès aux photos autorisées et retour au duo.
+
+## 15 décembre 2026 — Changer de voisin et découvrir les photos
+
+Pendant le tête-à-tête de démonstration, glisser une carte latérale vers le centre passe à cette personne sans vote automatique. Un appui propose Premium ou révèle la photo illustrative si le droit est actif. Le délai de passage reste applicable. Sur la table et dans sa galerie, le geste horizontal parcourt les groupes sans modifier le duo.
+
+Chromium local avec API simulée : à 320, 390 et 1 280 px, passage au voisin de droite puis à celui de gauche, invitation Premium et révélation sur appui. 639 tests locaux et build Pages. Pas de contact réel, de vente ni de modification SQL. À valider sur écran tactile physique avec deux comptes en préproduction.

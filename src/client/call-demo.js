@@ -53,28 +53,38 @@ function syncEncounterDeck(f){
  if(key===f.deckKey)return;f.deckKey=key;deck.replaceChildren();deck.hidden=!person;if(!person)return;
  const card=(id,center,side)=>{
   const p=MomentoSalon.people.find(item=>item.id===id);if(!p)return;
-  const el=document.createElement(premium?'button':'div');if(premium)el.type='button';
+  const el=document.createElement('button');el.type='button';
   el.className='encounter-card '+side;
   const img=document.createElement('img');img.alt='';img.src='/profile-locked.svg';
-  const label=document.createElement('span');label.textContent=center?'En tête-à-tête':'Possible';
-  el.setAttribute('aria-label',(center?'Rencontre en cours':'Rencontre possible')+(premium?' · révéler la photo illustrative':' · photo réservée au Premium'));
+  const label=document.createElement('span'),caption=center?'En tête-à-tête':premium?'Voir':'✧ Premium';label.textContent=caption;
+  el.setAttribute('aria-label',(center?'Rencontre en cours':side==='left'?'Participant à gauche':'Participant à droite')+(premium?' · révéler la photo illustrative':' · photo réservée au Premium'));
   el.append(img,label);deck.append(el);
   let dragged=false;
-  if(center||premium)bindEncounterGesture(el,f,()=>true,direction=>{
-   dragged=true;if(center&&el.isConnected)callDemoSwipe(direction);
-  },()=>{dragged=false},true);
-  if(premium){
-   el.addEventListener('click',e=>{
+  bindEncounterGesture(el,f,()=>true,direction=>{
+   dragged=true;
+   if(center){callDemoSwipe(direction);return}
+   // Pull a neighbour into the middle. Changing partners never sends a like.
+   if((side==='left')!==(direction==='like')||!callDemoCheck(f)||callSwipeWait(f)>0)return;
+   syncEncounterDeck(f);
+   if(!el.isConnected||!['date','vote'].includes(f.state.phase))return;
+   const changed=MomentoConversation.next(f.state,callDemoNow(f),id);
+   if(!changed&&f.state.phase!=='ended')return;
+   callDemoSave(f);callDemoRefresh(f);
+   if(changed){callSessionTransition(f);$('#callDemoStage').focus({preventScroll:true})}
+  },value=>{dragged=!!value},true,center?70:36);
+  el.addEventListener('click',e=>{
    if(dragged&&e.detail){dragged=false;return}
-   syncEncounterDeck(f);if(!el.isConnected||!MomentoSalon.isPremium(salonState))return;
+   if(!callDemoAlive(f)||$('#modal').open)return;
+   syncEncounterDeck(f);if(!el.isConnected)return;
+   if(!MomentoSalon.isPremium(salonState)){salonPhotoUpsell();return}
    const show=!el.classList.contains('revealed');el.classList.toggle('revealed',show);
    img.src=show?'/home-portrait-'+(Number(p.id.slice(5))%2+1)+'.jpg':'/profile-locked.svg';
-   label.textContent=show?p.name:center?'En tête-à-tête':'Possible';
+   label.textContent=show?p.name:caption;
    el.setAttribute('aria-pressed',String(show));el.setAttribute('aria-label',show?'Masquer la photo de '+p.name:'Révéler la photo illustrative');
-  });}
+  });
  };
  if(others[0])card(others[0],false,'left');if(others[1])card(others[1],false,'right');card(person.id,true,'center');
- const hint=document.createElement('small');hint.textContent=premium?'Touchez une carte pour voir la photo':'Photos floutées · Premium';deck.append(hint);deck.title='Glissez la carte centrale : à gauche pour passer, à droite pour aimer et passer.';
+ const hint=document.createElement('small');hint.textContent=others.length?'Glissez un voisin au centre':premium?'Touchez pour voir la photo':'Photos · Premium';deck.append(hint);deck.title='Glissez la carte centrale : à gauche pour passer, à droite pour aimer et passer.';
 }
 function callDemoClock(f){syncEncounterDeck(f);const clock=$('#callDemoClock');if(!clock)return;callAccessControls(f);const remaining=f.state.phase==='preview'?MomentoConversation.roundDuration(f.state)/1000:f.state.phase==='ended'?0:Math.max(0,Math.ceil(((f.state.phase==='vote'?f.state.decideUntil:f.state.endsAt)-callDemoNow(f))/1000));clock.setAttribute('aria-label',f.state.phase==='vote'?'Temps restant pour choisir':'Temps restant');clock.textContent=f.waitingPeer?'En attente':f.table&&f.state.phase==='preview'?'À votre signal':Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0');if(f.table&&$('#tableClock'))$('#tableClock').textContent=clock.textContent}
 function callDemoStart(){const f=callDemoFlow;if(f&&!f.table&&f.audience==='members')return callMemberSearch(f);if(!callDemoAlive(f)||f.table?.empty)return;if(!f.table&&!callSetupConfirm(f))return;if(f.table&&!tableConfirmPreferences(f))return;if(f.table&&callDemoNow(f)>=f.table.event.closesAt){$('#tablePreferenceError').textContent='Cet événement est terminé.';return}if(f.table&&callDemoNow(f)<f.table.event.opensAt){f.table.waiting=true;callDemoRefresh(f);return}if(!f.peerReady){callSessionWait(f);return}if(f.table&&!salonState.started&&!MomentoSalon.enter(salonState)){toast('Votre entrée gratuite est déjà utilisée. Choisissez un accès supplémentaire ou le mode admin de test.');callDemoRefresh(f);return}MomentoConversation.start(f.state,callDemoNow(f));if(f.table)f.table.hasStarted=true;callDemoSave(f);callDemoRefresh(f)}
@@ -101,14 +111,14 @@ function callDemoLike(){callDemoVote(false)}
 function callDemoPeerLike(yes){callDemoVote(true,yes)}
 function callDemoSwipe(direction){const f=callDemoFlow;if(!['like','pass'].includes(direction)||!callDemoCheck(f)||callSwipeWait(f)>0)return;if(['private','continued'].includes(f.state.phase)){modal(`<div data-call-dialog><h2>Passer à la rencontre suivante ?</h2><p>Cet échange privé s’arrête. Son accès reste utilisé.</p><button class="primary wide" onclick="callDemoConfirmSwipe('${direction}')">Passer et terminer cet échange</button><button class="secondary wide" onclick="document.querySelector('#modal').close()">Rester</button></div>`);return}callDemoConfirmSwipe(direction)}
 function callDemoConfirmSwipe(direction){const f=callDemoFlow;if(!['like','pass'].includes(direction)||!callDemoCheck(f)||callSwipeWait(f)>0)return;const priorPhase=f.state.phase,resume=priorPhase==='ended'&&!f.table&&f.state.round<f.state.roundLimit&&f.state.participants?.some(id=>!f.state.seen.includes(id)&&!f.state.blocked.includes(id));if(resume)f.state.phase='preview';if(priorPhase==='ended'?MomentoConversation.next(f.state,callDemoNow(f)):MomentoConversation.swipe(f.state,direction,callDemoNow(f))){$('#modal').close();callDemoSave(f);callDemoRefresh(f);callSessionTransition(f);$('#callDemoStage').focus({preventScroll:true})}else{if(resume)f.state.phase='ended';if(priorPhase!==f.state.phase)callDemoRefresh(f)}}
-function bindEncounterGesture(surface,f,accept,swipe,reset=()=>{},capture=false){
+function bindEncounterGesture(surface,f,accept,swipe,reset=()=>{},capture=false,threshold=70){
  let point=null;
  surface.addEventListener('pointerdown',e=>{
   if(e.isPrimary===false||e.button>0)return;
   point=null;reset();
   if(!callDemoAlive(f)||$('#modal')?.open||!accept(e)||['preview','ended'].includes(f.state.phase))return;
   point={id:e.pointerId,x:e.clientX,y:e.clientY,person:f.state.personId,round:f.state.round,phase:f.state.phase};
-  if(capture&&e.pointerId!=null)surface.setPointerCapture?.(e.pointerId);
+  if(capture&&e.pointerId!=null&&e.isTrusted)surface.setPointerCapture?.(e.pointerId);
  });
  const cancel=e=>{if(point?.id===e.pointerId)point=null};
  surface.addEventListener('pointercancel',cancel);surface.addEventListener('lostpointercapture',cancel);
@@ -117,7 +127,8 @@ function bindEncounterGesture(surface,f,accept,swipe,reset=()=>{},capture=false)
   const start=point;point=null;
   if(!callDemoAlive(f)||!surface.isConnected||$('#modal')?.open||start.person!==f.state.personId||start.round!==f.state.round||start.phase!==f.state.phase)return;
   const x=e.clientX-start.x,y=e.clientY-start.y;
-  if(Math.abs(x)>70&&Math.abs(x)>Math.abs(y)*1.4)swipe(x>0?'like':'pass');
+  if(Math.hypot(x,y)>12)reset(true);
+  if(Math.abs(x)>threshold&&Math.abs(x)>Math.abs(y)*1.4)swipe(x>0?'like':'pass');
  });
 }
 function callDemoBindSwipe(f){const stage=$('#callDemoStage');if(!stage)return;

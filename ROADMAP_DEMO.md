@@ -23,3 +23,9 @@ Preuves : 633 tests locaux réussis et build Pages réussi. Chromium local sur c
 Glisser le portrait à gauche ou à droite fait passer au profil suivant sans vote. Le bouton « Passer » déclenche la même transition. Les mouvements courts, verticaux ou annulés ne valident rien. « Voir les photos » montre le nombre et les portraits des trois participants fictifs dans un aperçu Premium sans compte. Aucune photo de membre ni capacité Premium réelle.
 
 635 tests et build Pages réussis. Chromium local sur les sources à 320, 390 et 1280 px : glissements à la souris dans les deux sens, galerie chargée sans débordement, reprise et bouton. À contrôler sur téléphone tactile et avec des comptes autorisés en préproduction pour les photos réelles.
+
+## 15 décembre 2026 — Tour silencieux, boutique et rendez-vous en vrai
+
+La simulation audio garde les réponses à l’écran sans synthèse vocale. « Voir la boutique » depuis les aperçus Premium et la fin du tour ouvre les formules publiques sans compte, la boutique de démonstration pour un membre. « Bientôt en vrai » évoque un dîner, un café ou un concert après un match et des rencontres entre les plats. Aucune date annoncée ni réservation ouverte.
+
+636 tests locaux et build Pages réussis. Vérifications locales : réponse sans voix ni capture, accès public aux formules, accès membre requis pour la boutique et réservations fermées. Reste à valider sur téléphone et avec session membre. Aucune opération SQL distante ni vente.

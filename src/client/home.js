@@ -126,32 +126,14 @@ function renderTourCall(body,theme,bindStep,guest){
  const audioButton=call.querySelector('[data-tour-audio]'),videoButton=call.querySelector('[data-tour-video]');
  const status=call.querySelector('[role=status]'),idle=status.textContent;
  call.style.setProperty('--tour-face','url("'+portrait+'")');
- let speech=null;
- function silence(){
-  if(!speech)return;
-  speech=null;
-  window.speechSynthesis.cancel();
- }
- function speak(){
-  silence();
-  const synth=window.speechSynthesis;
-  const voice=synth?.getVoices().find(v=>v.localService&&/^fr(-|_|$)/i.test(v.lang));
-  if(!voice||!window.SpeechSynthesisUtterance){status.textContent='Voix indisponible · sous-titres actifs';return}
-  const line=new SpeechSynthesisUtterance(caption.textContent);
-  line.voice=voice;line.lang=voice.lang;
-  line.onerror=()=>{if(speech===line){speech=null;status.textContent='Voix indisponible · sous-titres actifs'}};
-  line.onend=()=>{if(speech===line)speech=null};
-  status.textContent='Voix de synthèse · micro éteint';
-  speech=line;synth.speak(line);
- }
  function mode(audio){
   call.classList.toggle('is-audio',audio);
   audioButton.setAttribute('aria-pressed',String(audio));
   videoButton.setAttribute('aria-pressed',String(!audio));
   video.pause();video.hidden=true;
-  if(audio)speak();
+  if(audio)status.textContent='Audio simulé · micro éteint';
   else{
-   silence();status.textContent=idle;
+   status.textContent=idle;
    if(video.hasAttribute('src')&&!document.hidden){
     video.currentTime=0;video.hidden=false;video.play()?.catch(hideClip);
    }
@@ -166,17 +148,15 @@ function renderTourCall(body,theme,bindStep,guest){
   caption.textContent=line;
   replies.textContent='Vous · '+(i?b:a);
   call.querySelector('[data-tour-end]').focus({preventScroll:true});
-  if(call.classList.contains('is-audio'))speak();
  }));
  const hideClip=()=>{video.hidden=true};
  video.onended=video.onerror=hideClip;video.muted=true;
- window.speechSynthesis?.getVoices(); // Prime the device voice list before the first audio tap.
  if(guest.clip&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
   video.src=guest.clip;video.play()?.catch(hideClip);
  }
- const suspend=()=>{if(document.hidden){silence();video.pause();hideClip()}};
+ const suspend=()=>{if(document.hidden){video.pause();hideClip()}};
  document.addEventListener('visibilitychange',suspend);
- return {pause(){silence();video.pause();hideClip()},dispose(){document.removeEventListener('visibilitychange',suspend);silence();video.pause()}};
+ return {pause(){video.pause();hideClip()},dispose(){document.removeEventListener('visibilitychange',suspend);video.pause()}};
 
 }
 function openPublicTour(button,pilot){
@@ -198,6 +178,12 @@ function openPublicTour(button,pilot){
   const control=body.querySelector(selector);
   control?.addEventListener('click',()=>{if(control.isConnected&&dialog.open)callback()});
  }
+ const shopLink='<button type="button" class="tour-shop" data-tour-shop>Voir la boutique ↗</button>';
+ dialog.addEventListener('click',event=>{
+  if(!dialog.open||!event.target.closest('[data-tour-shop]'))return;
+  dialog.close();
+  go(accountReady?'shop':'plans');
+ });
  function joinTour(mode){
   dialog.close();
   themedAccountAction(mode,theme);
@@ -214,7 +200,7 @@ function openPublicTour(button,pilot){
    `<img class="tour-face" src="${guest.portrait}" alt="">
    <h2 tabindex="-1" id="tourBenefitTitle">Encore 3 minutes à deux ?</h2>
    <p>Après un match, proposez un aparté. Il faut deux accords. Inclus avec Premium ou accessible à l’unité.</p>`}
-   <small>Formules à venir · Aucun achat dans la démo.</small>
+   <small>Aucun achat réel · ${shopLink}</small>
    <button type="button" class="primary" data-benefit-account>${accountReady?'Préparer mes envies':signup?'Créer mon compte gratuit':'Se connecter'}</button>
    ${signup?'<button type="button" class="home-text-action" data-benefit-login>J’ai déjà un compte</button>':''}
    <button type="button" class="secondary" data-benefit-back>Continuer la démo</button>`;
@@ -265,7 +251,7 @@ function openPublicTour(button,pilot){
   const note=continued?guest.name+' aussi veut continuer à deux.':expired?'Temps écoulé. Sans réponse, vous passez sans envoyer de « J’aime ».':next?'Choisissez une place à la table.':pilot?'Vous avez passé ce tour.':'Vous avez rencontré les trois profils fictifs.';
   body.innerHTML=(next?title.replace('PROFIL FICTIF','PROFILS FICTIFS'):title)+(next?'':face())+'<h2 id="publicTourTitle" tabindex="-1">'+heading+'</h2><p>'+note+'</p>'+
    (next?tourTable(met,null,premium):'')+
-   '<div class="home-actions"><button class="primary" type="button" data-tour-account>'+accountLabel+'</button><button class="home-text-action" type="button" data-tour-replay>Rejouer depuis le début</button></div><small>Aucun choix n’a été envoyé ni enregistré.</small>';
+   '<div class="home-actions"><button class="primary" type="button" data-tour-account>'+accountLabel+'</button><button class="home-text-action" type="button" data-tour-replay>Rejouer depuis le début</button></div><small>Aucun choix n’a été envoyé ni enregistré.</small>'+(next?'':shopLink);
   body.querySelector('h2').focus();
   bindPhotos();
   if(next)tourGuests.forEach((_,i)=>bindStep('[data-seat="'+i+'"]',()=>{if(!met.has(i))startTour(i)}));
@@ -443,7 +429,7 @@ function renderPreparedPage(p){
  app.innerHTML=`<section class="prepared-page"><span class="home-eyebrow">VOTRE ESPACE MOMENTO</span><div class="prepared-icon" aria-hidden="true">${icon}</div><h1>${title}</h1><p>${copy}</p><div class="home-actions"><button class="primary" data-discovery-page="${target}">${label} ↗</button><button class="secondary" data-discovery-page="home">Retour à l’accueil</button></div><aside>En préparation · aucune session réelle ni vente activée</aside></section>`;bindDiscoveryActions();return true;
 }
 window.addEventListener('popstate',()=>{if(location.hash&&!Object.values(experienceRoutes).includes(location.hash.slice(1)))return;experienceHistory=true;try{go(experiencePageFromURL())}finally{experienceHistory=false}});
-function renderPhysicalPreview(){app.innerHTML=`<section class="home-physical physical-full"><div><span class="home-eyebrow">BIENTÔT, À LA MÊME TABLE</span><h1>Un premier bonjour.<br><em>Puis un premier verre.</em></h1><p>Momento imagine aussi des rencontres dans des bars, cafés et salons partenaires. Des lieux choisis pour faire connaissance, tout simplement.</p><span class="home-soon">Partenariats en préparation · aucun lieu, date ou billet disponible</span><button class="secondary" data-discovery-page="home">Découvrir le format en ligne ↗</button></div><div class="home-coffee" aria-hidden="true"><span>♡</span><i></i><b>À suivre…</b></div></section><section class="release-card"><h2>Le feeling, un jour en vrai.</h2><p>Cette partie est un aperçu de la suite du projet. Aucune réservation, invitation dans un établissement ou offre payante partenaire n’est proposée aujourd’hui.</p><button class="text-button" data-discovery-page="audit">Voir les prochaines étapes →</button></section>`;bindDiscoveryActions()}
+function renderPhysicalPreview(){app.innerHTML=`<section class="home-physical physical-full"><div><span class="home-eyebrow">BIENTÔT, À LA MÊME TABLE</span><h1>Un match en ligne.<br><em>Un dîner à deux ?</em></h1><p>Vous avez envie de vous revoir ? Imaginez la suite autour d’un dîner, d’un café en terrasse ou d’un concert de votre groupe préféré.</p><span class="home-soon">Dates et lieux à confirmer · Réservations fermées</span><button class="secondary" data-discovery-page="home">Découvrir le format en ligne ↗</button></div><div class="home-coffee" aria-hidden="true"><span>♡</span><i></i><b>À suivre…</b></div></section><section class="release-card"><h2>Et si on se rencontrait directement à table ?</h2><p>Momento imagine aussi des soirées de speed dating dans des cafés et restaurants. Quelques minutes à deux entre les plats, puis chacun choisit en privé qui il aimerait revoir.</p><button class="text-button" data-discovery-page="audit">Voir les prochaines étapes →</button></section>`;bindDiscoveryActions()}
 function renderProjectStatus(){const signupReady=MomentoAuth.signupEnabled?.()===true;app.innerHTML=`<section class="profile-page-heading"><span class="home-eyebrow">MOMENTO PREND FORME</span><h1>Des étapes claires.<br><em>De futurs vrais bonjours.</em></h1><p>Voici ce que vous pouvez utiliser aujourd’hui et ce qui se prépare encore.</p></section><div class="home-release"><span class="home-release-icon" aria-hidden="true">✦</span><div><b>${signupReady?'Les comptes sont ouverts.':'Les nouvelles inscriptions sont momentanément fermées.'}</b><p>L’inscription par e-mail et mot de passe ${signupReady?'est disponible':'est momentanément fermée sur ce site'}. Les rencontres réelles et les achats restent fermés.</p></div></div><section class="release-grid"><article class="release-card"><span class="badge">Compte et profil · ${signupReady?'disponibles':'préparés'}</span><h2>Votre espace personnel.</h2><p>Inscription simple par e-mail et mot de passe, profil, photo, décor vidéo, export et suppression sont reliés à votre compte. Aucun compte ChatGPT n’est nécessaire.</p><p>Votre adresse n’est pas vérifiée. La récupération par e-mail n’est pas disponible pour le moment.</p></article><article class="release-card"><span class="badge">Salons et liens · enregistrés</span><h2>Des liens qui vous suivent.</h2><p>Le catalogue affiche les vrais salons publiés, avec filtres et aperçu gratuit. Amis, demandes et invitations sont enregistrés dans la base et accessibles depuis votre compte.</p><p>Chaque ajout exige un accord réciproque. Blocages et signalements sont conservés. Les appels et entrées restent fermés ; la démonstration est un parcours séparé avec profils fictifs.</p></article><article class="release-card"><span class="badge">Audio et vidéo · prochaine étape</span><h2>Choisir votre façon d’échanger.</h2><p>Les invitations audio ou vidéo entre amis expirent après 24 heures. Accepter ne lance aucun appel et ne consomme aucun crédit.</p><p>Les appels réels, la qualité sur téléphone et les rotations entre participants restent à valider.</p></article><article class="release-card"><span class="badge">Boutique · aucun débit réel</span><h2>Une offre à découvrir.</h2><p>Une entrée gratuite par jour, des extras et Premium sans plafond quotidien d’entrées pendant la période active. Les tarifs prévus sont les mêmes pour tous les genres.</p><p>Les formules peuvent être explorées en démonstration. Les paiements, droits et remboursements réels doivent encore être validés.</p></article></section><section class="release-card"><span class="home-eyebrow">LA SUITE</span><h2>Du premier compte à l’ouverture.</h2><ol class="release-steps"><li><b>Valider les échanges.</b> Appels audio/vidéo, consentement et rotations chronométrées.</li><li><b>Préparer la modération.</b> Gestion des salons, signalements, suspensions et support.</li><li><b>Tester l’expérience.</b> Parcours sur téléphone et ordinateur, conditions, sauvegardes et exploitation avant ouverture.</li></ol><div class="home-actions"><button class="primary" data-discovery-page="home">Revenir à l’accueil ↗</button><button class="secondary" data-discovery-action="install">La version mobile</button><a class="home-text-action" href="/confidentialite.html">Confidentialité et règles →</a></div></section>`;bindDiscoveryActions()}
 
 function homeThemeOpen(slug){MomentoThemes.select(slug);return Promise.resolve(go('tablePreview')).then(()=>{if(page==='tablePreview'&&MomentoThemes.selected()===slug)tablePreviewTheme(slug)})}

@@ -328,3 +328,5 @@
 .tour-gallery figure{margin:0;min-width:0}
 .tour-gallery img{display:block;width:100%;height:clamp(85px,20dvh,155px);object-fit:cover;object-position:center 38%;border-radius:16px;margin-bottom:6px;box-shadow:0 4px 12px #41183720}
 @media(max-height:650px){.tour-gallery{margin:6px auto}.tour-gallery img{height:85px}.tour-benefit:has(.tour-gallery){padding:10px}}
+.public-tour-dialog button.tour-shop{display:inline-block;width:auto;margin:0;padding:8px 4px;min-height:44px;background:transparent;border:0;color:#713760;font:700 14px Manrope,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.tour-benefit small:has(.tour-shop){margin-bottom:2px}

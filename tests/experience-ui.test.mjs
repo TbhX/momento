@@ -129,7 +129,7 @@ test('the home signup action follows native signup availability independently of
  }
 });
 test('public information pages remain accessible and changing to home never exposes stored profile markup',async()=>{
- const v=await experience(),{window,document}=v;window.go('audit');assert.match(document.querySelector('h1').textContent,/Des étapes claires/);assert.match(document.body.textContent,/inscription.*e-mail/);window.go('dates');assert.match(document.querySelector('h1').textContent,/Un premier bonjour/);window.go('home');assert.equal(window.ready(),false);assert.equal(document.querySelector('[data-member-action]').hidden,true);v.dom.window.close();
+ const v=await experience(),{window,document}=v;window.go('audit');assert.match(document.querySelector('h1').textContent,/Des étapes claires/);assert.match(document.body.textContent,/inscription.*e-mail/);window.go('dates');assert.match(document.querySelector('h1').textContent,/Un dîner à deux/);assert.match(document.querySelector('.home-soon').textContent,/Réservations fermées/);window.go('home');assert.equal(window.ready(),false);assert.equal(document.querySelector('[data-member-action]').hidden,true);v.dom.window.close();
 });
 test('signed-in navigation preserves the profile gate, escapes names and replaces closed service routes with honest preparation pages',async()=>{
  const v=await experience(true),{window,document,calls}=v;assert.equal(window.ready(),true);assert.match(document.querySelector('.home-account-note').textContent,/<img src=x/);assert.equal(document.querySelector('img[onerror]'),null);
@@ -1006,34 +1006,33 @@ test('Music pilot uses fixed deadlines and ignores a late like or a missed choic
  }finally{w.close()}
 });
 
-test('guest call reacts to a reply, uses only local speech on demand and stops before private choice',async()=>{
+test('guest audio preview responds on screen without accessing speech or devices',async()=>{
  const v=await experience(false),{window:w,document:d,calls}=v;
  try{
-  const spoken=[];let stops=0,devices=0;
+  let speechAccess=0,devices=0;
   Object.defineProperty(w.navigator,'mediaDevices',{value:{getUserMedia(){devices++}}});
-  w.SpeechSynthesisUtterance=class{constructor(text){this.text=text}};
-  w.speechSynthesis={getVoices:()=>[{lang:'fr-FR',localService:false},{lang:'fr-FR',localService:true}],speak:line=>spoken.push(line),cancel:()=>stops++};
+  Object.defineProperty(w,'speechSynthesis',{get(){speechAccess++}});
   const before=calls.length;
   d.querySelector('[data-public-tour]').click();
   const audio=d.querySelector('[data-tour-audio]'),video=d.querySelector('.tour-call video');
-  assert.equal(video.muted,true);assert.equal(spoken.length,0);
-  audio.click();assert.equal(video.hidden,true);assert.equal(spoken[0].voice.localService,true);
+  assert.equal(video.muted,true);const caption=d.querySelector('.tour-speech strong'),initial=caption.textContent;
+  audio.click();assert.equal(video.hidden,true);
   d.querySelector('.tour-replies button').click();
-  assert.notEqual(spoken[0].text,spoken[1].text);assert.equal(stops,1);
+  assert.notEqual(caption.textContent,initial);
   assert.equal(d.querySelector('[data-tour-like]'),null);
   d.querySelector('[data-tour-end]').click();audio.click();
-  assert.equal(stops,2);assert.equal(spoken.length,2);
+  assert.equal(speechAccess,0);
   assert.ok(d.querySelector('[data-tour-like]'));assert.equal(devices,0);assert.equal(calls.length,before);
  }finally{v.dom.window.close()}
 });
-test('guest call stays playable without motion or a French voice',async()=>{
+test('guest call stays playable without motion',async()=>{
  const v=await experience(false),{window:w,document:d}=v;
  try{
   w.matchMedia=()=>({matches:true});
   d.querySelector('[data-public-tour]').click();
   assert.equal(d.querySelector('.tour-call video').hasAttribute('src'),false);
   d.querySelector('[data-tour-audio]').click();
-  assert.match(d.querySelector('.tour-call [role=status]').textContent,/sous-titres/);
+  assert.match(d.querySelector('.tour-call [role=status]').textContent,/Audio simulé/);
   d.querySelector('[data-tour-video]').click();
   assert.equal(d.querySelector('[data-tour-video]').getAttribute('aria-pressed'),'true');
   d.querySelector('[data-tour-pass]').click();assert.equal(d.querySelector('[data-tour-like]'),null);
@@ -1150,4 +1149,22 @@ test('guest portrait swipes ignore short, vertical and cancelled drags; either d
   assert.equal(new Set([...d.querySelectorAll('.tour-gallery img')].map(img=>img.src)).size,3);
   assert.equal(calls.length,before);
  }finally{w.close()}
+});
+
+test('tour shop links show public plans before the member shop gate',async()=>{
+ for(const photos of [true,false]){
+  const v=await experience(false,{email:true,emailSignup:true}),{window:w,document:d}=v;
+  try{
+   const click=s=>d.querySelector(s).click();
+   click('[data-public-tour]');
+   if(photos){click('.tour-map-toggle');click('[data-tour-photos]')}
+   else for(let i=0;i<3;i++)click('[data-tour-pass]');
+   click('[data-tour-shop]');
+   assert.equal(w.route(),'plans');
+   assert.ok(d.querySelector('.plans-page'));
+   assert.equal(d.querySelector('.public-tour-dialog'),null);
+   click('[data-discovery-page="shop"]');
+   assert.ok(d.querySelector('#authEmailForm'));
+  }finally{w.close()}
+ }
 });

@@ -41,11 +41,27 @@ function callDemoSyncDevices(f){
  const rotated=previous&&previous.phase!=='preview'&&
   (previous.personId!==personId||previous.round!==round||phase==='preview');
  if(!rotated&&!['vote','ended'].includes(phase))return;
- if(!['audio','video'].some(kind=>f.devices[kind]||f.pending[kind]))return;
+ callDemoStopPreview(f);
+}
+function callDemoStopPreview(f){
+ if(!['audio','video'].some(kind=>f.devices[kind]||f.pending[kind]))return false;
  for(const kind of ['audio','video'])callDemoReleaseDevice(f,kind);
  const status=$('#callDemoDeviceStatus');
  if(status)status.textContent='Micro et caméra coupés. Réactivez-les si vous le souhaitez.';
+ return true;
 }
+function callDemoHidden(){return document.hidden||document.visibilityState==='hidden'}
+document.addEventListener('visibilitychange',()=>{
+ const f=callDemoFlow;
+ if(!f||!callDemoHidden())return;
+ // A pointer released on return must not vote or switch to another duo.
+ f.gestureEpoch=(f.gestureEpoch||0)+1;
+ const stopped=callDemoStopPreview(f);
+ if(!callDemoAlive(f))return;
+ f.deckKey=null;
+ if(stopped)callDemoRefresh(f,false);
+ else syncEncounterDeck(f);
+});
 function callDemoRefresh(f=callDemoFlow,prompts=true){if(!callDemoAlive(f))return;
  callDemoSyncDevices(f);
  if(!MomentoSalon.people.some(person=>!f.state.blocked.includes(person.id))){f.state.phase='ended';for(const kind of ['audio','video'])callDemoReleaseDevice(f,kind);callCleanupLayout();callMomentDetach(true);callDemoSave(f);app.innerHTML='<section class="conversation-demo"><span class="home-eyebrow">DÉMONSTRATION · PROFILS FICTIFS</span><h1>Vous avez fait le tour.</h1><p>Tous les profils de cet essai sont bloqués. Vos choix sont conservés et aucun appel ne peut démarrer.</p><button class="secondary" onclick="go(\'salon\')">Revenir aux salons</button></section>';return}const person=callDemoPerson(f),r=MomentoConversation.record(f.state),match=MomentoConversation.matched(f.state),preview=f.state.phase==='preview',premium=MomentoSalon.isPremium(salonState);
@@ -106,7 +122,7 @@ function syncEncounterDeck(f){
   },value=>{dragged=!!value},true,center?70:36,preview);
   el.addEventListener('click',e=>{
    if(dragged&&e.detail){dragged=false;return}
-   if(!callDemoAlive(f)||$('#modal').open)return;
+   if(callDemoHidden()||!callDemoAlive(f)||$('#modal').open)return;
    syncEncounterDeck(f);if(!el.isConnected)return;
    if(!MomentoSalon.isPremium(salonState)){salonPhotoUpsell();return}
    const show=!el.classList.contains('revealed');el.classList.toggle('revealed',show);
@@ -121,12 +137,13 @@ function syncEncounterDeck(f){
 function callDemoClock(f){syncEncounterDeck(f);const clock=$('#callDemoClock');if(!clock)return;callAccessControls(f);const remaining=f.state.phase==='preview'?MomentoConversation.roundDuration(f.state)/1000:f.state.phase==='ended'?0:Math.max(0,Math.ceil(((f.state.phase==='vote'?f.state.decideUntil:f.state.endsAt)-callDemoNow(f))/1000));clock.setAttribute('aria-label',f.state.phase==='vote'?'Temps restant pour choisir':'Temps restant');clock.textContent=f.waitingPeer?'En attente':f.table&&f.state.phase==='preview'?'À votre signal':Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0');if(f.table&&$('#tableClock'))$('#tableClock').textContent=clock.textContent}
 function callDemoStart(){const f=callDemoFlow;if(f&&!f.table&&f.audience==='members')return callMemberSearch(f);if(!callDemoAlive(f)||f.table?.empty)return;if(!f.table&&!callSetupConfirm(f))return;if(f.table&&!tableConfirmPreferences(f))return;if(f.table&&callDemoNow(f)>=f.table.event.closesAt){$('#tablePreferenceError').textContent='Cet événement est terminé.';return}if(f.table&&callDemoNow(f)<f.table.event.opensAt){f.table.waiting=true;callDemoRefresh(f);return}if(!f.peerReady){callSessionWait(f);return}if(f.table&&!salonState.started&&!MomentoSalon.enter(salonState)){toast('Votre entrée gratuite est déjà utilisée. Choisissez un accès supplémentaire ou le mode admin de test.');callDemoRefresh(f);return}MomentoConversation.start(f.state,callDemoNow(f));if(f.table)f.table.hasStarted=true;callDemoSave(f);callDemoRefresh(f)}
 async function callDemoEnableSelected(){
+ if(callDemoHidden())return;
  const f=callDemoFlow;if(!callDemoAlive(f)||!f.table&&!callSetupConfirm(f))return;
  const mode=MomentoMedia.normalize($('#callDemoMode').value);
  const initial={...f.deviceGeneration};
  for(const kind of ['audio','video']){
   // A previous permission prompt may have outlived the duo or the chosen mode.
-  if(!callDemoAlive(f)||!callDemoCheck(f)||initial[kind]!==f.deviceGeneration[kind]||
+  if(callDemoHidden()||!callDemoAlive(f)||!callDemoCheck(f)||initial[kind]!==f.deviceGeneration[kind]||
      mode!==MomentoMedia.normalize($('#callDemoMode').value))return;
   if(MomentoMedia.modes[mode][kind]&&!f.devices[kind])await callDemoToggleDevice(kind);
   else if(!MomentoMedia.modes[mode][kind]&&(f.devices[kind]||f.pending[kind])){
@@ -134,10 +151,10 @@ async function callDemoEnableSelected(){
   }
  }
 }
-async function callDemoToggleDevice(kind){const f=callDemoFlow;if(!callDemoCheck(f)||!f.table&&!f.choicesConfirmed||!['audio','video'].includes(kind)||kind==='video'&&callAudioOnly()||f.pending[kind]||['vote','ended'].includes(f.state.phase))return;if(f.devices[kind]){callDemoReleaseDevice(f,kind);callDemoRefresh(f);$('#callDemoDeviceStatus').textContent=kind==='video'?'Caméra arrêtée. Vous pouvez la réactiver.':'Micro arrêté. Vous pouvez le réactiver.';return}
+async function callDemoToggleDevice(kind){const f=callDemoFlow;if(callDemoHidden()||!callDemoCheck(f)||!f.table&&!f.choicesConfirmed||!['audio','video'].includes(kind)||kind==='video'&&callAudioOnly()||f.pending[kind]||['vote','ended'].includes(f.state.phase))return;if(f.devices[kind]){callDemoReleaseDevice(f,kind);callDemoRefresh(f);$('#callDemoDeviceStatus').textContent=kind==='video'?'Caméra arrêtée. Vous pouvez la réactiver.':'Micro arrêté. Vous pouvez le réactiver.';return}
  const generation=++f.deviceGeneration[kind];f.pending[kind]=true;callDemoRefresh(f);$('#callDemoDeviceStatus').textContent='Autorisez '+(kind==='video'?'la caméra':'le micro')+' dans votre navigateur.';
  const current=()=>callDemoAlive(f)&&generation===f.deviceGeneration[kind];
- const allowed=()=>current()&&(kind!=='video'||!callAudioOnly());
+ const allowed=()=>current()&&!callDemoHidden()&&(kind!=='video'||!callAudioOnly());
  let prepared;
  try{
   prepared=await MomentoMedia.prepare(kind,kind==='video'?accountProfile?.videoBackground||'none':'none',allowed);
@@ -173,8 +190,8 @@ function bindEncounterGesture(surface,f,accept,swipe,reset=()=>{},capture=false,
  surface.addEventListener('pointerdown',e=>{
   if(e.isPrimary===false||e.button>0)return;
   point=null;reset();
-  if(!callDemoAlive(f)||$('#modal')?.open||!accept(e)||['preview','ended'].includes(f.state.phase))return;
-  point={id:e.pointerId,x:e.clientX,y:e.clientY,person:f.state.personId,round:f.state.round,phase:f.state.phase};
+  if(callDemoHidden()||!callDemoAlive(f)||$('#modal')?.open||!accept(e)||['preview','ended'].includes(f.state.phase))return;
+  point={epoch:f.gestureEpoch,id:e.pointerId,x:e.clientX,y:e.clientY,person:f.state.personId,round:f.state.round,phase:f.state.phase};
   if(capture&&e.pointerId!=null&&e.isTrusted)surface.setPointerCapture?.(e.pointerId);
  });
  const cancel=e=>{
@@ -193,7 +210,7 @@ function bindEncounterGesture(surface,f,accept,swipe,reset=()=>{},capture=false,
  surface.addEventListener('pointerup',e=>{
   if(!point||point.id!==e.pointerId)return;
   const start=point;point=null;preview?.(0);
-  if(!callDemoAlive(f)||!surface.isConnected||$('#modal')?.open||start.person!==f.state.personId||start.round!==f.state.round||start.phase!==f.state.phase)return;
+  if(callDemoHidden()||start.epoch!==f.gestureEpoch||!callDemoAlive(f)||!surface.isConnected||$('#modal')?.open||start.person!==f.state.personId||start.round!==f.state.round||start.phase!==f.state.phase)return;
   const x=e.clientX-start.x,y=e.clientY-start.y;
   if(Math.hypot(x,y)>12)reset(true);
   if(Math.abs(x)>threshold&&Math.abs(x)>Math.abs(y)*1.4)swipe(x>0?'like':'pass');

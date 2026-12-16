@@ -1324,3 +1324,49 @@ test('permission after the whole round elapsed is discarded even before the next
   assert.equal(d.querySelector('#callDemoCam').disabled,false);
  }finally{w.close()}
 });
+
+function changeCallVisibility(w,hidden){
+ const d=w.document;
+ Object.defineProperty(d,'hidden',{configurable:true,value:hidden});
+ Object.defineProperty(d,'visibilityState',{configurable:true,value:hidden?'hidden':'visible'});
+ d.dispatchEvent(new w.Event('visibilitychange'));
+}
+test('backgrounding stops previews, conceals revealed cards and cancels an unfinished swipe',async()=>{
+ const v=await experience(true),{window:w,document:d}=v;
+ try{
+  const prompts=localDevicePrompts(w);
+  await openAfterwork(w);w.pauseCallClock();w.setCallPremium(true);w.tableFilter('all');w.callDemoStart();w.callSessionPeerArrived();
+  for(const kind of ['audio','video']){
+   const request=w.callDemoToggleDevice(kind);prompts.at(-1).grant();await request;
+  }
+  const stage=d.querySelector('#callDemoStage'),before=w.callRehearsal().personId;
+  d.querySelector('#encounterDeck .left').click();assert.ok(d.querySelector('.encounter-card.revealed'));
+  stage.dispatchEvent(new w.MouseEvent('pointerdown',{clientX:20}));
+  changeCallVisibility(w,true);
+  assert.ok(prompts.every(p=>p.track.readyState==='ended'));
+  assert.equal(d.querySelector('#callDemoLocalVideo').srcObject,null);
+  assert.equal(d.querySelector('.encounter-card.revealed'),null);
+  await w.callDemoToggleDevice('audio');await w.callDemoEnableSelected();
+  changeCallVisibility(w,false);
+  stage.dispatchEvent(new w.MouseEvent('pointerup',{clientX:200}));
+  assert.equal(w.callRehearsal().personId,before);
+  assert.equal(prompts.length,2);
+  assert.equal(d.querySelector('#callDemoMic').getAttribute('aria-pressed'),'false');
+  const restart=w.callDemoToggleDevice('audio');prompts[2].grant();await restart;
+  assert.equal(d.querySelector('#callDemoMic').getAttribute('aria-pressed'),'true');
+  await w.callDemoToggleDevice('audio');
+ }finally{w.close()}
+});
+test('a permission requested before hiding cannot start the camera after returning',async()=>{
+ const v=await experience(true),{window:w,document:d}=v;
+ try{
+  const prompts=localDevicePrompts(w);
+  openCallWithChoices(w);w.pauseCallClock();
+  const old=w.callDemoEnableSelected();assert.equal(prompts[0].track.kind,'audio');
+  changeCallVisibility(w,true);changeCallVisibility(w,false);
+  prompts[0].grant();await old;
+  assert.equal(prompts.length,1);assert.equal(prompts[0].track.readyState,'ended');
+  assert.equal(d.querySelector('#callDemoMic').disabled,false);
+  assert.match(d.querySelector('#callDemoDeviceStatus').textContent,/coupés/);
+ }finally{w.close()}
+});

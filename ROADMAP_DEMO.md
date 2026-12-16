@@ -65,3 +65,9 @@ Dans le jeu de cartes du tête-à-tête, le portrait suit le déplacement horizo
 Dans la répétition locale, le changement de partenaire coupe les pistes du micro et de la caméra et détache l’aperçu. Une autorisation tardive ne peut ni activer l’appareil sur le duo suivant, ni déverrouiller une nouvelle demande, ni déclencher la deuxième permission d’un ancien essai audio et vidéo. L’horloge est relue avant d’accepter un flux. Un rafraîchissement du même duo conserve les pistes actives.
 
 Preuves : 643 tests locaux et build Pages réussis. Chromium sur le build à 390 × 844, API simulée et appareils virtuels : deux pistes actives puis arrêtées et aperçu détaché après passage et après blocage. Aucun changement SQL distant. Tester ensuite sur deux téléphones en préproduction : permissions différées, coupure locale et retrait du flux chez le partenaire, y compris après reconnexion. La démonstration ne transmet aucun flux.
+
+## 16 décembre 2026 — Interruption de la démonstration en arrière-plan
+
+Quand le navigateur signale que la page est masquée, la répétition arrête le micro et la caméra, invalide les autorisations en attente, remasque les cartes révélées du duo et annule les gestes d’appel en cours. Au retour, le chrono est resynchronisé et l’utilisateur doit réactiver les appareils lui-même.
+
+645 tests locaux et build Pages réussis. Chromium local sur le build avec API simulée : deux pistes virtuelles actives puis arrêtées, aperçu détaché et aucun redémarrage après événements de visibilité simulés. Le gel automatisé seul n’a pas produit ces événements. Vérifier sur téléphones physiques le changement d’application et le verrouillage de l’écran, puis le retrait du flux chez le pair en préproduction. Aucun changement SQL distant.

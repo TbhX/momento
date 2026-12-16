@@ -1243,3 +1243,24 @@ test('swiping around the table browses without opening Premium or changing partn
   assert.equal(d.querySelector('#modal').open,false);assert.equal(w.callRehearsal().personId,peer);
  }finally{w.close()}
 });
+
+test('drag feedback distinguishes a neighbour from a like and cancels without a photo click',async()=>{
+ const v=await experience(true),{window:w,document:d}=v;
+ try{
+  await openAfterwork(w);w.pauseCallClock();w.tableFilter('all');w.callDemoStart();w.callSessionPeerArrived();
+  const deck=d.querySelector('#encounterDeck'),hint=deck.querySelector('small'),idle=hint.textContent;
+  const before=JSON.stringify(w.callRehearsal());
+  for(const [side,x,message] of [['left',150,'Changer de duo'],['right',150,'Vers le centre'],['center',180,'Aimer et passer'],['center',20,'Passer']]){
+   const card=deck.querySelector('.'+side);
+   const send=(type,clientX)=>card.dispatchEvent(new w.MouseEvent(type,{bubbles:true,clientX,clientY:100,detail:1}));
+   send('pointerdown',100);send('pointermove',x);
+   assert.ok(hint.textContent.includes(message));
+   assert.equal(card.classList.contains('pull-ready'),side!=='right');
+   send('pointermove',102);send('pointerup',102);send('click',102);
+   assert.equal(hint.textContent,idle);assert.equal(d.querySelector('#modal').open,false);
+   send('pointerdown',100);send('pointermove',x);send('pointercancel',x);send('pointerup',x);
+   assert.equal(deck.querySelector('.pulling'),null);assert.equal(hint.textContent,idle);
+  }
+  assert.equal(JSON.stringify(w.callRehearsal()),before);
+ }finally{w.close()}
+});

@@ -32,3 +32,11 @@ button.encounter-card{cursor:pointer}.encounter-card.left{transform:translateX(-
 @container(max-height:300px){
  .call-empty:has(.encounter-deck:not([hidden])) :is(#callDemoPersonCopy,.call-audio-pill){display:none}
 }
+
+.encounter-card.pulling{z-index:3;cursor:grabbing;box-shadow:0 10px 24px #170e2a70}
+.encounter-card.pull-ready{border:2px solid #fff3cb;box-shadow:0 0 0 3px #efaaba88,0 8px 22px #170e2a60}
+.encounter-deck:has(.pull-ready) small{color:#ffe2ae;font-weight:700}
+@media(prefers-reduced-motion:no-preference){
+ .encounter-card{translate:var(--pull,0px) 0;transition:translate .18s ease-out}
+ .encounter-card.pulling{transition:none}
+}

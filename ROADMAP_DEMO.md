@@ -53,3 +53,9 @@ Preuves : 637 tests locaux réussis et build Pages réussi. Chromium local, comp
 Pendant le tête-à-tête de démonstration, glisser une carte latérale vers le centre passe à cette personne sans vote automatique. Un appui propose Premium ou révèle la photo illustrative si le droit est actif. Le délai de passage reste applicable. Sur la table et dans sa galerie, le geste horizontal parcourt les groupes sans modifier le duo.
 
 Chromium local avec API simulée : à 320, 390 et 1 280 px, passage au voisin de droite puis à celui de gauche, invitation Premium et révélation sur appui. 639 tests locaux et build Pages. Pas de contact réel, de vente ni de modification SQL. À valider sur écran tactile physique avec deux comptes en préproduction.
+
+## 16 décembre 2026 — Prévisualiser le geste avant de changer de duo
+
+Dans le jeu de cartes du tête-à-tête, le portrait suit le déplacement horizontal sauf en mouvement réduit. Le texte précise l’action au relâchement, le sens attendu ou le délai restant. Ramener la carte à son point de départ après un glissement annule le geste sans ouvrir la photo.
+
+640 tests locaux et build Pages réussis. Chromium, données simulées, 320, 390 et 1 280 px : retour au point de départ puis passage aux deux voisins. À vérifier sur écrans tactiles physiques en préproduction. Aucun changement de données ou de droits distants.

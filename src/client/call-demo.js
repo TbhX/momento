@@ -51,6 +51,8 @@ function syncEncounterDeck(f){
  const premium=active&&MomentoSalon.isPremium(salonState),person=active&&MomentoSalon.people.find(p=>p.id===f.state.personId);
  const key=JSON.stringify([active&&f.state.personId,premium,others]);
  if(key===f.deckKey)return;f.deckKey=key;deck.replaceChildren();deck.hidden=!person;if(!person)return;
+ const hint=document.createElement('small');
+ const idleHint=others.length?'Glissez un voisin au centre':premium?'Touchez pour voir la photo':'Photos · Premium';
  const card=(id,center,side)=>{
   const p=MomentoSalon.people.find(item=>item.id===id);if(!p)return;
   const el=document.createElement('button');el.type='button';
@@ -60,6 +62,21 @@ function syncEncounterDeck(f){
   el.setAttribute('aria-label',(center?'Rencontre en cours':side==='left'?'Participant à gauche':'Participant à droite')+(premium?' · révéler la photo illustrative':' · photo réservée au Premium'));
   el.append(img,label);deck.append(el);
   let dragged=false;
+  function preview(dx,ready){
+   if(!dx){
+    el.style.removeProperty('--pull');el.classList.remove('pulling','pull-ready');
+    hint.textContent=idleHint;return;
+   }
+   const wait=Math.ceil(callSwipeWait(f)/1000);
+   const inward=center||(side==='left')===(dx>0);
+   const allowed=inward&&!wait;
+   const limit=allowed?(center?70:el.offsetWidth*.84):6;
+   el.style.setProperty('--pull',Math.sign(dx)*Math.min(limit,Math.abs(dx))+'px');
+   el.classList.add('pulling');el.classList.toggle('pull-ready',allowed&&ready);
+   const action=center?(dx>0?'Aimer et passer':'Passer'):'Changer de duo';
+   const message=wait?'Encore '+wait+' s':!inward?'Vers le centre':ready?'Relâchez · '+action:'Continuez à glisser';
+   if(hint.textContent!==message)hint.textContent=message;
+  }
   bindEncounterGesture(el,f,()=>true,direction=>{
    dragged=true;
    if(center){callDemoSwipe(direction);return}
@@ -71,7 +88,7 @@ function syncEncounterDeck(f){
    if(!changed&&f.state.phase!=='ended')return;
    callDemoSave(f);callDemoRefresh(f);
    if(changed){callSessionTransition(f);$('#callDemoStage').focus({preventScroll:true})}
-  },value=>{dragged=!!value},true,center?70:36);
+  },value=>{dragged=!!value},true,center?70:36,preview);
   el.addEventListener('click',e=>{
    if(dragged&&e.detail){dragged=false;return}
    if(!callDemoAlive(f)||$('#modal').open)return;
@@ -84,7 +101,7 @@ function syncEncounterDeck(f){
   });
  };
  if(others[0])card(others[0],false,'left');if(others[1])card(others[1],false,'right');card(person.id,true,'center');
- const hint=document.createElement('small');hint.textContent=others.length?'Glissez un voisin au centre':premium?'Touchez pour voir la photo':'Photos · Premium';deck.append(hint);deck.title='Glissez la carte centrale : à gauche pour passer, à droite pour aimer et passer.';
+ hint.textContent=idleHint;deck.append(hint);deck.title='Glissez la carte centrale : à gauche pour passer, à droite pour aimer et passer.';
 }
 function callDemoClock(f){syncEncounterDeck(f);const clock=$('#callDemoClock');if(!clock)return;callAccessControls(f);const remaining=f.state.phase==='preview'?MomentoConversation.roundDuration(f.state)/1000:f.state.phase==='ended'?0:Math.max(0,Math.ceil(((f.state.phase==='vote'?f.state.decideUntil:f.state.endsAt)-callDemoNow(f))/1000));clock.setAttribute('aria-label',f.state.phase==='vote'?'Temps restant pour choisir':'Temps restant');clock.textContent=f.waitingPeer?'En attente':f.table&&f.state.phase==='preview'?'À votre signal':Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0');if(f.table&&$('#tableClock'))$('#tableClock').textContent=clock.textContent}
 function callDemoStart(){const f=callDemoFlow;if(f&&!f.table&&f.audience==='members')return callMemberSearch(f);if(!callDemoAlive(f)||f.table?.empty)return;if(!f.table&&!callSetupConfirm(f))return;if(f.table&&!tableConfirmPreferences(f))return;if(f.table&&callDemoNow(f)>=f.table.event.closesAt){$('#tablePreferenceError').textContent='Cet événement est terminé.';return}if(f.table&&callDemoNow(f)<f.table.event.opensAt){f.table.waiting=true;callDemoRefresh(f);return}if(!f.peerReady){callSessionWait(f);return}if(f.table&&!salonState.started&&!MomentoSalon.enter(salonState)){toast('Votre entrée gratuite est déjà utilisée. Choisissez un accès supplémentaire ou le mode admin de test.');callDemoRefresh(f);return}MomentoConversation.start(f.state,callDemoNow(f));if(f.table)f.table.hasStarted=true;callDemoSave(f);callDemoRefresh(f)}
@@ -111,7 +128,7 @@ function callDemoLike(){callDemoVote(false)}
 function callDemoPeerLike(yes){callDemoVote(true,yes)}
 function callDemoSwipe(direction){const f=callDemoFlow;if(!['like','pass'].includes(direction)||!callDemoCheck(f)||callSwipeWait(f)>0)return;if(['private','continued'].includes(f.state.phase)){modal(`<div data-call-dialog><h2>Passer à la rencontre suivante ?</h2><p>Cet échange privé s’arrête. Son accès reste utilisé.</p><button class="primary wide" onclick="callDemoConfirmSwipe('${direction}')">Passer et terminer cet échange</button><button class="secondary wide" onclick="document.querySelector('#modal').close()">Rester</button></div>`);return}callDemoConfirmSwipe(direction)}
 function callDemoConfirmSwipe(direction){const f=callDemoFlow;if(!['like','pass'].includes(direction)||!callDemoCheck(f)||callSwipeWait(f)>0)return;const priorPhase=f.state.phase,resume=priorPhase==='ended'&&!f.table&&f.state.round<f.state.roundLimit&&f.state.participants?.some(id=>!f.state.seen.includes(id)&&!f.state.blocked.includes(id));if(resume)f.state.phase='preview';if(priorPhase==='ended'?MomentoConversation.next(f.state,callDemoNow(f)):MomentoConversation.swipe(f.state,direction,callDemoNow(f))){$('#modal').close();callDemoSave(f);callDemoRefresh(f);callSessionTransition(f);$('#callDemoStage').focus({preventScroll:true})}else{if(resume)f.state.phase='ended';if(priorPhase!==f.state.phase)callDemoRefresh(f)}}
-function bindEncounterGesture(surface,f,accept,swipe,reset=()=>{},capture=false,threshold=70){
+function bindEncounterGesture(surface,f,accept,swipe,reset=()=>{},capture=false,threshold=70,preview=null){
  let point=null;
  surface.addEventListener('pointerdown',e=>{
   if(e.isPrimary===false||e.button>0)return;
@@ -120,11 +137,22 @@ function bindEncounterGesture(surface,f,accept,swipe,reset=()=>{},capture=false,
   point={id:e.pointerId,x:e.clientX,y:e.clientY,person:f.state.personId,round:f.state.round,phase:f.state.phase};
   if(capture&&e.pointerId!=null&&e.isTrusted)surface.setPointerCapture?.(e.pointerId);
  });
- const cancel=e=>{if(point?.id===e.pointerId)point=null};
+ const cancel=e=>{
+  if(!point||point.id!==e.pointerId)return;
+  point=null;reset(true);preview?.(0);
+ };
+ if(preview)surface.addEventListener('pointermove',e=>{
+  if(!point||point.id!==e.pointerId)return;
+  const dx=e.clientX-point.x,dy=e.clientY-point.y;
+  if(Math.hypot(dx,dy)>12)reset(true);
+  if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)*1.4){cancel(e);return}
+  if(Math.abs(dx)<6||Math.abs(dx)<=Math.abs(dy)*1.4){preview(0);return}
+  preview(dx,Math.abs(dx)>threshold);
+ });
  surface.addEventListener('pointercancel',cancel);surface.addEventListener('lostpointercapture',cancel);
  surface.addEventListener('pointerup',e=>{
   if(!point||point.id!==e.pointerId)return;
-  const start=point;point=null;
+  const start=point;point=null;preview?.(0);
   if(!callDemoAlive(f)||!surface.isConnected||$('#modal')?.open||start.person!==f.state.personId||start.round!==f.state.round||start.phase!==f.state.phase)return;
   const x=e.clientX-start.x,y=e.clientY-start.y;
   if(Math.hypot(x,y)>12)reset(true);

@@ -1264,3 +1264,63 @@ test('drag feedback distinguishes a neighbour from a like and cancels without a 
   assert.equal(JSON.stringify(w.callRehearsal()),before);
  }finally{w.close()}
 });
+
+function localDevicePrompts(w){
+ const prompts=[];
+ Object.defineProperty(w.navigator,'mediaDevices',{value:{getUserMedia:constraints=>new Promise(resolve=>{
+  const kind=constraints.video?'video':'audio';
+  const track={kind,readyState:'live',stop(){this.readyState='ended'}};
+  prompts.push({track,grant:()=>resolve({getTracks:()=>[track],getVideoTracks:()=>kind==='video'?[track]:[],getAudioTracks:()=>kind==='audio'?[track]:[]})});
+ })}});
+ return prompts;
+}
+test('local camera and microphone stop on a swipe and a block, not a refresh',async()=>{
+ const v=await experience(true),{window:w,document:d}=v;
+ try{
+  const prompts=localDevicePrompts(w);
+  await openAfterwork(w);w.pauseCallClock();w.tableFilter('all');w.callDemoStart();w.callSessionPeerArrived();
+  for(const change of [()=>w.callDemoSwipe('pass'),()=>w.callDemoBlock()]){
+   const peer=w.callRehearsal().personId;
+   for(const kind of ['audio','video']){
+    const grant=w.callDemoToggleDevice(kind);prompts.at(-1).grant();await grant;
+   }
+   w.callDemoRefresh();assert.ok(d.querySelector('#callDemoLocalVideo').srcObject);
+   assert.equal(d.querySelector('#callDemoMic').getAttribute('aria-pressed'),'true');
+   change();assert.notEqual(w.callRehearsal().personId,peer);
+   assert.ok(prompts.every(p=>p.track.readyState==='ended'));
+   assert.equal(d.querySelector('#callDemoLocalVideo').srcObject,null);
+   assert.equal(d.querySelector('#callDemoMic').getAttribute('aria-pressed'),'false');
+  }
+  assert.equal(prompts.length,4);
+ }finally{w.close()}
+});
+test('old permission cannot start the next device or unlock a newer pending request',async()=>{
+ const v=await experience(true),{window:w,document:d}=v;
+ try{
+  const prompts=localDevicePrompts(w);
+  openCallWithChoices(w);w.pauseCallClock();w.callDemoStart();w.callSessionPeerArrived();
+  const old=w.callDemoEnableSelected();assert.equal(prompts[0].track.kind,'audio');
+  w.callDemoSwipe('pass');
+  const fresh=w.callDemoToggleDevice('audio');assert.equal(prompts.length,2);
+  prompts[0].grant();await old;
+  assert.equal(prompts[0].track.readyState,'ended');assert.equal(prompts.length,2);
+  assert.equal(d.querySelector('#callDemoMic').disabled,true);
+  assert.match(d.querySelector('#callDemoDeviceStatus').textContent,/Autorisez/);
+  prompts[1].grant();await fresh;
+  assert.equal(d.querySelector('#callDemoMic').getAttribute('aria-pressed'),'true');
+  w.callDemoSwipe('pass');assert.equal(prompts[1].track.readyState,'ended');
+ }finally{w.close()}
+});
+test('permission after the whole round elapsed is discarded even before the next clock pulse',async()=>{
+ const v=await experience(true),{window:w,document:d}=v;
+ try{
+  const prompts=localDevicePrompts(w);
+  openCallWithChoices(w);w.pauseCallClock();w.callDemoStart();w.callSessionPeerArrived();
+  const peer=w.callRehearsal().personId,grant=w.callDemoToggleDevice('video');
+  w.elapseCall(400,false);prompts[0].grant();await grant;
+  assert.notEqual(w.callRehearsal().personId,peer);
+  assert.equal(prompts[0].track.readyState,'ended');
+  assert.ok(!d.querySelector('#callDemoLocalVideo').srcObject);
+  assert.equal(d.querySelector('#callDemoCam').disabled,false);
+ }finally{w.close()}
+});

@@ -59,3 +59,9 @@ Chromium local avec API simulée : à 320, 390 et 1 280 px, passage au voisin de
 Dans le jeu de cartes du tête-à-tête, le portrait suit le déplacement horizontal sauf en mouvement réduit. Le texte précise l’action au relâchement, le sens attendu ou le délai restant. Ramener la carte à son point de départ après un glissement annule le geste sans ouvrir la photo.
 
 640 tests locaux et build Pages réussis. Chromium, données simulées, 320, 390 et 1 280 px : retour au point de départ puis passage aux deux voisins. À vérifier sur écrans tactiles physiques en préproduction. Aucun changement de données ou de droits distants.
+
+## 16 décembre 2026 — Arrêt des appareils entre deux duos
+
+Dans la répétition locale, le changement de partenaire coupe les pistes du micro et de la caméra et détache l’aperçu. Une autorisation tardive ne peut ni activer l’appareil sur le duo suivant, ni déverrouiller une nouvelle demande, ni déclencher la deuxième permission d’un ancien essai audio et vidéo. L’horloge est relue avant d’accepter un flux. Un rafraîchissement du même duo conserve les pistes actives.
+
+Preuves : 643 tests locaux et build Pages réussis. Chromium sur le build à 390 × 844, API simulée et appareils virtuels : deux pistes actives puis arrêtées et aperçu détaché après passage et après blocage. Aucun changement SQL distant. Tester ensuite sur deux téléphones en préproduction : permissions différées, coupure locale et retrait du flux chez le partenaire, y compris après reconnexion. La démonstration ne transmet aucun flux.

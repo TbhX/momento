@@ -109,3 +109,9 @@ Test local des deux parcours : présence ou absence des invitations sur les troi
 Huit ambiances sur deux rangées en largeur mobile et une sur grand écran, recherche repliable avec compteur, sélection signalée par une coche. Changer de thème retire le titre du salon précédent. Sans résultat, « Voir tous les salons » retire les critères et conserve le contrôle d’âge par défaut. La pagination apparaît quand elle est utile.
 
 650 tests locaux et build Pages réussis. Chromium avec API simulée à 320, 390 et 1280 px : sélection Voyages, filtre ville, compteur, recherche vide et réinitialisation sans débordement horizontal. Reste à valider le confort tactile sur téléphone physique et le catalogue avec des données réelles.
+
+### 17 décembre 2026 — La table avant le formulaire
+
+Sur mobile, la table de répétition apparaît dès l’arrivée. « Préparer mon entrée » rejoint les envies ou reprend la seconde étape. Choisir une place reste facultatif et sans débit. Réduire la fenêtre rend le focus au bouton de préparation. Sur grand écran les deux panneaux restent côte à côte.
+
+650 tests et build Pages réussis. Chromium local, API simulée : installation, retour aux envies et libération à 320 et 390 px ; centres des sièges accessibles sur les plans 20/50/100 à 320, 390 et 1440 px. Le confort tactile sur téléphone physique reste à vérifier, surtout pour les grandes tables. Aucun appel réel.

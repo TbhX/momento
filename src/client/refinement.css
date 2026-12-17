@@ -425,3 +425,35 @@ body[data-palette] .app-sidebar .sidebar-nav .active {
  .momento-shell .room-heading h1 { font-size:25px; }
  #communityContent .theme-tiles .theme-tile { padding-inline:1px; min-height:82px; }
 }
+
+/* Sur petit écran, la table précède la préparation du duo. */
+.roundtable-demo[data-wish-preview=true] .table-call-restore { display:none!important; }
+.roundtable-demo .member-prepare,
+.roundtable-demo:not([data-wish-preview=true]) .member-browse { display:none; }
+.roundtable-demo[data-wish-preview=true][data-call-minimized=true][data-call-floating=true] .member-prepare {
+ display:inline-flex; margin-top:12px;
+}
+@media(max-width:1279px){
+ .roundtable-demo[data-wish-preview=true] .table-room-column { order:-1; }
+ .roundtable-demo[data-wish-preview=true]:not([data-call-floating=true]) .member-prepare { display:inline-flex; margin-top:12px; }
+ .roundtable-demo[data-wish-preview=true] .table-preparation-panel { scroll-margin-top:70px; }
+ .roundtable-demo[data-wish-preview=true] .member-browse { margin:0 auto 10px; }
+}
+@media(max-width:760px){
+ .roundtable-demo[data-wish-preview=true] .conversation-heading h1 {
+  position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
+ }
+ .roundtable-demo[data-wish-preview=true] .conversation-heading { margin:0; padding:0; }
+ .roundtable-demo[data-wish-preview=true] .member-table { padding:12px 8px; }
+ .roundtable-demo[data-wish-preview=true] #memberCircle { width:min(100%,52dvh); }
+ .roundtable-demo[data-wish-preview=true] .member-prepare { width:95%; justify-content:center; }
+}
+@media(prefers-reduced-motion:no-preference){
+ .member-table .tour-self { animation:seat-chosen .24s ease-out; }
+ @keyframes seat-chosen { from { opacity:.5; scale:.8 } to { opacity:1; scale:1 } }
+}
+
+@media(max-height:620px) and (max-width:760px){
+ .roundtable-demo[data-wish-preview=true] #memberCircle { width:min(100%,45dvh); }
+ .roundtable-demo[data-wish-preview=true] #circleStatus { margin-top:12px; }
+}

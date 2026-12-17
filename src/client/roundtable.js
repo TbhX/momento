@@ -52,6 +52,7 @@ function memberTableMarkup(){
   <button type="button" class="secondary" data-member-back hidden>Revenir à la table</button>
   <div id="tablePhotos" class="salon-photo-grid" hidden></div>
   <p id="circleStatus" role="status"></p>
+  <button type="button" class="primary member-prepare" aria-controls="tableCallWindow">Préparer mon entrée →</button>
  </section>`;
 }
 function memberTableRender(t,plan){
@@ -123,6 +124,20 @@ function memberTableBind(root){
  }
  show.addEventListener('click',()=>MomentoSalon.isPremium(salonState)?toggle(true):salonPhotoUpsell());
  back.addEventListener('click',()=>toggle(false));
+ root.querySelector('.member-prepare').addEventListener('click',()=>{
+  const f=callDemoFlow;
+  if(!root.isConnected||!f?.table||f.state.phase!=='preview'||f.table.waiting||f.waitingPeer)return;
+  const panel=root.querySelector('.table-preparation-panel');
+  if(panel.hidden)return;
+  if(!gallery.hidden)toggle(false);
+  f.table.callMinimized=false;
+  tableCallWindowSync(f);
+  panel.open=true;
+  const step=root.querySelector('#callDemoPreflight').dataset.wishStep;
+  panel.querySelector(step==='2'?'#callDemoMode':'#tableGender')?.focus({preventScroll:true});
+  if(root.dataset.callFloating==='true')root.querySelector('.table-call-column').scrollTop=0;
+  else panel.scrollIntoView?.({block:'start'});
+ });
  for(const surface of [circle,gallery]){
   let start=null,dragged=false;
   surface.addEventListener('pointerdown',e=>{
@@ -185,7 +200,7 @@ function tableCallWindowBind(root,column){
 
  const leave=document.createElement('button');leave.type='button';leave.className='room-mobile-leave';leave.textContent='Quitter';leave.setAttribute('aria-label','Quitter le salon');leave.addEventListener('click',callDemoExit);chrome.append(leave);column.prepend(chrome);
  const restore=document.createElement('button');restore.type='button';restore.hidden=true;restore.className='table-call-restore';restore.dataset.tableCallRestore='';restore.setAttribute('aria-controls','tableCallWindow');restore.innerHTML='<span aria-hidden="true">↗</span> Mon tête-à-tête';root.querySelector('.room-mobile-nav').after(restore);
- chrome.querySelector('button').addEventListener('click',()=>{const f=callDemoFlow;if(!f?.table)return;f.table.callMinimized=true;tableCallWindowSync(f);restore.focus({preventScroll:true})});
+ chrome.querySelector('button').addEventListener('click',()=>{const f=callDemoFlow;if(!f?.table)return;f.table.callMinimized=true;tableCallWindowSync(f);const target=root.dataset.wishPreview==='true'?root.querySelector('.member-prepare'):restore;target.focus({preventScroll:true});target.scrollIntoView?.({block:'nearest'})});
  restore.addEventListener('click',()=>{const f=callDemoFlow;if(!f?.table)return;f.table.callMinimized=false;tableCallWindowSync(f);chrome.querySelector('button').focus({preventScroll:true})});
 }
 function tableChooseSeat(index){
@@ -209,10 +224,10 @@ function roundtableMount(f){
  MomentoThemes.mount(room,root.dataset.roomTheme);
  const browse=document.createElement('button');browse.type='button';browse.className='secondary member-browse';browse.textContent='Voir la table ronde';
  browse.addEventListener('click',()=>{const title=room.querySelector('.member-table h2');title.focus({preventScroll:true});title.scrollIntoView?.({block:'start'})});
- layout.before(browse);
+
  const column=document.createElement('div');column.className='table-call-column';const view=root.querySelector('.conversation-view'),preflight=$('#callDemoPreflight'),interaction=$('#callDemoInteraction');column.append(preflight,view,interaction);
  const aside=document.createElement('aside');aside.className='table-participants';aside.innerHTML=`<div class="table-participants-heading"><div><span class="home-eyebrow">AUTOUR DE VOUS</span><h2>Le bar Momento.</h2></div><span id="tableCompatibleCount" class="badge"></span></div><div id="tableProgress" role="status"></div><p class="table-privacy">Chaque tête-à-tête reste privé. Les autres places ne reçoivent ni votre son ni votre image.</p>`;
- room.append(aside);const preparation=document.createElement('details');preparation.className='table-preparation-panel';preparation.open=true;preparation.innerHTML='<summary><span>Préparer mon entrée</span><small>Envies, horaire & audio/vidéo</small></summary>';preparation.append(preflight);column.prepend(preparation);layout.prepend(column);tableCallWindowBind(root,column);tableRecapBind(f,column);
+ room.append(aside);const preparation=document.createElement('details');preparation.className='table-preparation-panel';preparation.open=true;preparation.innerHTML='<summary><span>Préparer mon entrée</span><small>Envies, horaire & audio/vidéo</small></summary>';preparation.append(preflight);column.prepend(preparation,browse);layout.prepend(column);tableCallWindowBind(root,column);tableRecapBind(f,column);
  const swipe=interaction.querySelector('.conversation-swipe-bar');swipe.classList.add('table-quick-actions');swipe.hidden=true;view.querySelector('.call-controls').after(swipe);const extend=document.createElement('button');extend.id='tableExtend';extend.className='primary';extend.onclick=()=>callDemoRequest('continue');swipe.insertBefore(extend,swipe.querySelector('.text-button'));
  preflight.querySelector(':scope > div').classList.add('table-device-preparation');preflight.insertAdjacentHTML('afterbegin',`<div class="table-event-info"><h2>${txt(when(f.table.event.opensAt))}</h2><p>${f.table.roomId?'':'Afterwork · '}Fin à ${txt(new Date(f.table.event.closesAt).toLocaleTimeString('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit'}))} · Paris.</p><b id="tableEventCountdown"></b>${liveStatus?.admin?'<button class="text-button" onclick="tableAdvanceStart()">Admin · avancer au départ dans cet essai</button>':''}</div><div class="table-preferences">${tablePreferenceFields()}<p id="tablePreferenceError" role="status"></p></div>`);preflight.querySelector('.table-device-preparation h2').textContent='Audio ou vidéo ?';preflight.querySelector('.table-device-preparation p').textContent='Vos appareils restent éteints jusqu’à votre accord.';preflight.querySelector('.secondary').hidden=true;
  $('#callDemoPreflight .primary').textContent='Confirmer mon entrée →';

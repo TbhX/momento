@@ -510,8 +510,8 @@ test('seat opens a non-modal central conversation window that can minimize witho
  await openAfterwork(window);window.pauseCallClock();const state=JSON.stringify(window.callRehearsal()),wallet=JSON.stringify(window.callWallet()),requests=calls.length;
  const root=document.querySelector('.roundtable-demo'),panel=document.querySelector('#tableCallWindow');assert.equal(root.dataset.callFloating,'false');
  window.tableChooseSeat(3);assert.equal(root.dataset.callFloating,'true');assert.equal(panel.hidden,false);assert.equal(document.querySelector('.table-preparation-panel').open,true);assert.equal(panel.getAttribute('aria-modal'),null);
- document.querySelector('[data-table-call-minimize]').click();assert.equal(panel.hidden,true);assert.equal(document.activeElement,document.querySelector('[data-table-call-restore]'));window.callDemoRefresh();assert.equal(panel.hidden,true);
- document.querySelector('[data-table-call-restore]').click();assert.equal(panel.hidden,false);assert.equal(document.activeElement,document.querySelector('[data-table-call-minimize]'));
+ document.querySelector('[data-table-call-minimize]').click();assert.equal(panel.hidden,true);assert.equal(document.activeElement,document.querySelector('.member-prepare'));window.callDemoRefresh();assert.equal(panel.hidden,true);
+ document.querySelector('.member-prepare').click();assert.equal(panel.hidden,false);assert.equal(document.activeElement,document.querySelector('#tableGender'));
  assert.equal(JSON.stringify(window.callRehearsal()),state);assert.equal(JSON.stringify(window.callWallet()),wallet);assert.equal(calls.length,requests);assert.equal(window.callVisits(),0);assert.equal(document.querySelector('#callDemoCam').getAttribute('aria-pressed'),'false');
  window.elapseCall(900);window.tableFilter('all');window.callDemoStart();assert.equal(document.querySelector('.table-preparation-panel').hidden,true);assert.ok(document.querySelector('[data-call-wait]'));document.querySelector('[data-table-call-minimize]').click();window.callSessionPeerArrived();assert.equal(window.callRehearsal().phase,'date');assert.equal(panel.hidden,true);document.querySelector('[data-table-call-restore]').click();assert.equal(panel.hidden,false);assert.equal(window.callRehearsal().phase,'date');
  await window.go('home');assert.ok(document.querySelector('[data-call-review]'));document.querySelector('[data-review-leave]').click();assert.equal(document.querySelector('#tableCallWindow'),null);assert.equal(document.querySelector('[data-table-call-restore]'),null);
@@ -1234,7 +1234,15 @@ test('member circle shows every place at once without switching partners, spendi
   assert.doesNotMatch(circle.outerHTML+gallery.outerHTML,/Camille|home-portrait/);
   circle.querySelector('.occupied').click();assert.match(d.querySelector('#modal').textContent,/Place 1 · Profil privé/);d.querySelector('#modal').close();
   circle.querySelector('.vacant').click();assert.ok(circle.querySelector('.tour-self'));
+  const panel=d.querySelector('.table-call-column');
+  assert.equal(panel.hidden,true);
+  d.querySelector('.member-prepare').click();
+  assert.equal(panel.hidden,false);
+  assert.equal(d.activeElement,d.querySelector('#tableGender'));
+  d.querySelector('[data-table-call-minimize]').click();
   circle.querySelector('.tour-self').click();assert.equal(circle.querySelectorAll('.vacant').length,8);
+  d.querySelector('.member-prepare').click();
+  assert.equal(d.activeElement,d.querySelector('#tableGender'));
   circle.querySelector('.tour-coaster').click();assert.match(d.querySelector('#modal').textContent,/Premium/);d.querySelector('#modal').close();
   w.setCallPremium(true);w.callDemoRefresh();
   const first=circle.querySelector('[data-seat]');

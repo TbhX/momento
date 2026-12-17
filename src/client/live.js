@@ -35,7 +35,16 @@ async function liveNavigate(p){
   const routes={salon:()=>salonOpen('salon'),friends:()=>salonOpen('friends'),dates:()=>salonOpen('dates'),videos:()=>salonOpen('videos'),shop:()=>{salonOpen('shop');if(liveStatus.admin&&new URLSearchParams(location.search).has('shopOrder'))salonStripeSync(true)},events:liveCatalog,bookings:liveBookings,matches:liveMatches,offers:liveOffers,audit:liveAudit,admin:liveAdmin};
   if(p==='admin'&&new URLSearchParams(location.search).has('videoTest')){return await openVideoLab()}
   return await (routes[p]||liveCatalog)(gen);
- }catch(error){if(gen===liveGeneration&&accountReady)app.innerHTML=`<div class="empty"><h2>On revient dans un instant.</h2><p role="alert">${txt(error.message)}</p><button class="primary" onclick="go('${['salon','friends','dates','videos','shop','events','bookings','matches','offers','audit','admin'].includes(p)?p:'events'}')">Réessayer</button></div>`}
+ }catch(error){
+  if(gen!==liveGeneration||!accountReady)return;
+  const message=Object.hasOwn(errors,error?.code)?errors[error.code]:'Impossible de charger cette page. Vérifiez votre connexion et réessayez.';
+  app.innerHTML=`<div class="empty"><h2>Chargement interrompu</h2><p role="alert">${txt(message)}</p><button class="primary" type="button">Réessayer</button></div>`;
+  const retry=app.querySelector('button');
+  retry.addEventListener('click',()=>{
+   if(!retry.isConnected||gen!==liveGeneration||!accountReady||retry.disabled)return;
+   retry.disabled=true;go(p);
+  });
+ }
 }
 function liveQuota(){return `<aside class="quota-panel"><div><span class="date">${liveStatus.premium?'MOMENTO PREMIUM':'MOMENTO GRATUIT'}</span><h3>${liveStatus.unlimited?'Tous les salons pendant votre abonnement':Math.max(0,liveStatus.dailyLimit-liveStatus.used)+' entrée restante sur '+liveStatus.dailyLimit+' aujourd’hui'}</h3><p>${liveStatus.bookingLimit} réservation${liveStatus.bookingLimit>1?'s':''} en attente maximum · Jour civil, heure de Paris.</p></div>${liveStatus.admin?'<button class="secondary" onclick="go(\'admin\')">Espace organisateur ↗</button>':'<button class="secondary" onclick="go(\'offers\')">Découvrir Premium</button>'}</aside>`}
 const when=n=>new Date(n).toLocaleString('fr-FR',{timeZone:'Europe/Paris',weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+' · Paris';

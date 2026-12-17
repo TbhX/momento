@@ -8,7 +8,7 @@ export function hardenResponse(response,request,env={}){
  headers.set('Cross-Origin-Opener-Policy','same-origin');
  if(path.startsWith('/api/')||type.includes('text/html')){headers.set('Cache-Control','private, no-store');headers.set('Pragma','no-cache');headers.set('Cross-Origin-Resource-Policy','same-origin')}
  if(type.includes('text/html')){
-  let csp=headers.get('Content-Security-Policy')||"default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'";
+  let csp=headers.get('Content-Security-Policy')||"default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; form-action 'self'";
   // Native media is still closed: do not allow third-party signalling/frames
   // until the authenticated media integration defines exact reviewed origins.
   if(env.SUPABASE_DATA_ENABLED==='true')csp=csp.replace(/(?:^|;)\s*(?:connect-src|frame-src)\s+[^;]*/g,'')+"; connect-src 'self'; frame-src 'none'";

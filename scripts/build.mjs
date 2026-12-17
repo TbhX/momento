@@ -7,6 +7,17 @@ import {dirname,join} from 'node:path';
 const effects=await build({entryPoints:['src/vendor/background-entry.js'],bundle:true,write:false,format:'iife',platform:'browser',target:['es2020'],minify:true,legalComments:'eof',plugins:[{name:'livekit-global',setup(build){build.onResolve({filter:/^livekit-client$/},()=>({path:'livekit-client',namespace:'livekit-global'}));build.onLoad({filter:/.*/,namespace:'livekit-global'},()=>({contents:'module.exports=globalThis.LivekitClient;',loader:'js'}))}}]});
 const assets={};for(const name of await readdir('src/client'))assets['/'+name]=/\.(png|jpg|mp4|gif)$/.test(name)?{binary:(await readFile('src/client/'+name)).toString('base64')}:await readFile('src/client/'+name,'utf8');
 assets['/bistro-3d-engine.js']=(await build({entryPoints:['src/vendor/bistro-3d-entry.js'],bundle:true,write:false,format:'iife',platform:'browser',target:['es2020'],minify:true,legalComments:'eof'})).outputFiles[0].text;
+// Serve only the variable fonts used by the app, with their original licenses.
+assets['/fonts.css']='';
+for(const family of ['dm-sans','manrope']){
+ const root='node_modules/@fontsource-variable/'+family;
+ const css=await readFile(root+'/index.css','utf8');
+ assets['/fonts.css']+=css.replaceAll(" Variable'", "'").replaceAll('./files/', '/fonts/')+'\n';
+ assets['/fonts/'+family+'-LICENSE.txt']=await readFile(root+'/LICENSE','utf8');
+ for(const [,name] of css.matchAll(/url\(\.\/files\/([a-z0-9-]+\.woff2)\)/g)){
+  assets['/fonts/'+name]={binary:(await readFile(root+'/files/'+name)).toString('base64')};
+ }
+}
 const publicSEO=createRequire(import.meta.url)('../src/client/public-seo.js');
 const publicTemplate=assets['/index.html'];
 for(const [key,info] of Object.entries(publicSEO.pages))assets[info.path+'index.html']=publicSEO.renderDocument(publicTemplate,key);

@@ -39,7 +39,7 @@ test('modified, secondary, download, external-target and cancelled links retain 
 });
 test('new or altered data attributes cannot select arbitrary shell commands or destinations',()=>{
  const f=fixture();try{
-  const control=f.d.querySelector('.sidebar-nav [data-page=salon]');control.dataset.page='deleteAccount';control.click();
+  const control=f.d.querySelector('.sidebar-nav [data-page=salon]');control.hidden=false;control.dataset.page='deleteAccount';control.click();
   const injected=f.d.createElement('button');injected.dataset.page='admin';injected.setAttribute('data-shell-signin','');f.d.querySelector('.sidebar-nav').append(injected);injected.click();
   const hidden=f.d.querySelector('[data-page=profile]');hidden.click();
   assert.deepEqual(f.calls,[['go','salon']]);
@@ -69,5 +69,17 @@ test('expanded filters and room settings stay visible without stealing focus',()
 
 test('mobile focus loop excludes folded secondary links but includes their summary',()=>{
  const f=fixture(true);try{f.d.querySelector('#sidebarToggle').click();const last=f.d.querySelector('.sidebar-utility a');last.focus();f.d.dispatchEvent(new f.w.KeyboardEvent('keydown',{key:'Tab',bubbles:true,cancelable:true}));assert.equal(f.d.activeElement,f.d.querySelector('[data-shell-home]'));const summary=f.d.querySelector('.sidebar-more>summary');summary.focus();assert.equal(f.d.activeElement,summary);assert.equal(summary.parentElement.open,false);
+ }finally{f.dom.window.close()}
+});
+test('visitor routes are direct, skip preserves the current URL and the mobile logo goes home',()=>{
+ const f=fixture(true);try{
+  for(const page of ['concept','plans','tablePreview'])assert.ok(f.d.querySelector('.sidebar-nav [data-page='+page+']')?.closest('[hidden],details')===null);
+  f.w.history.replaceState(null,'','/#profil');
+  f.w.app.scrollTop=500;
+  const skip=f.d.querySelector('.skip-link');
+  assert.equal(skip.dispatchEvent(new f.w.MouseEvent('click',{bubbles:true,cancelable:true,button:0})),false);
+  assert.equal(f.w.location.hash,'#profil');assert.equal(f.d.activeElement,f.w.app);assert.equal(f.w.app.scrollTop,0);
+  f.d.querySelector('.topbar-wordmark img').click();
+  assert.deepEqual(f.calls,[['go','home']]);
  }finally{f.dom.window.close()}
 });

@@ -169,7 +169,7 @@ test('administrator activation is public but has no password or code in storage 
 const communitySnapshot=()=>({memberId:'00000000-0000-4000-8000-000000000001',themes:[],rooms:[],friends:[],requests:[],invitations:[],presence:null,admissionsEnabled:false});
 const memberStatus=()=>({admin:false,moderator:false,premium:false,dailyLimit:1,used:0,bookingLimit:1,readiness:{enabled:false}});
 test('public concept, plans and privacy deep links stay inside the frame without opening member services',async()=>{
- for(const [hash,heading] of [['#concept',/Un peu de curiosité/],['#formules',/Un premier pas gratuit/],['#confidentialite',/Confidentialité/]]){
+ for(const [hash,heading] of [['#concept',/Un salon, deux voix/],['#formules',/Gratuit ou Premium/],['#confidentialite',/Confidentialité/]]){
   const v=await experience(false,{email:true,emailSignup:true},false,hash);assert.match(v.document.querySelector('h1').textContent,heading);assert.equal(v.window.experiencePageFromURL(),({concept:'concept',formules:'plans',confidentialite:'privacy','apercu-table-ronde':'tablePreview','creer-un-salon':'hostedPreview'})[hash.slice(1)]);assert.equal(v.calls.some(p=>p.startsWith('/api/service')),false);assert.ok(v.document.querySelector('#appSidebar'));v.dom.window.close();
  }
 });
@@ -179,7 +179,7 @@ test('rapid member navigation shares pending reads, keeps the old view while loa
  reads[0].resolve(Response.json(memberStatus()));reads[1].resolve(Response.json(communitySnapshot()));await Promise.all([first,second]);assert.equal(document.body.dataset.page,'friends');assert.match(document.querySelector('#communityContent').textContent,/Mes amis · 0/);assert.ok(document.querySelector('#communityFilters'));assert.equal(document.querySelector('#app').getAttribute('aria-busy'),null);assert.equal(document.querySelector('#app').inert,false);v.dom.window.close();
 });
 test('a late private response cannot replace a later public page or keep the frame busy',async()=>{
- const v=await experience(true),{window,document}=v;const reads=[];window.fetch=(path)=>new Promise(resolve=>reads.push({path,resolve}));const pending=window.go('friends');window.go('concept');assert.equal(document.body.dataset.page,'concept');assert.equal(document.querySelector('#app').inert,false);reads[0].resolve(Response.json(memberStatus()));reads[1].resolve(Response.json(communitySnapshot()));await pending;assert.match(document.querySelector('h1').textContent,/Un peu de curiosité/);assert.equal(document.querySelector('#communityContent'),null);assert.equal(document.querySelector('#navigationProgress').hidden,true);v.dom.window.close();
+ const v=await experience(true),{window,document}=v;const reads=[];window.fetch=(path)=>new Promise(resolve=>reads.push({path,resolve}));const pending=window.go('friends');window.go('concept');assert.equal(document.body.dataset.page,'concept');assert.equal(document.querySelector('#app').inert,false);reads[0].resolve(Response.json(memberStatus()));reads[1].resolve(Response.json(communitySnapshot()));await pending;assert.match(document.querySelector('h1').textContent,/Un salon, deux voix/);assert.equal(document.querySelector('#communityContent'),null);assert.equal(document.querySelector('#navigationProgress').hidden,true);v.dom.window.close();
 });
 test('community errors render a usable retry state and release the busy frame',async()=>{
  const v=await experience(true),{window,document}=v;window.fetch=async path=>path.endsWith('/status')?Response.json(memberStatus()):Response.json({error:'community_unavailable'},{status:503});await window.go('friends');assert.match(document.querySelector('[role="alert"]').textContent,/momentanément indisponibles/);assert.ok(document.querySelector('#app button.primary'));assert.equal(document.querySelector('#app').inert,false);v.dom.window.close();
@@ -194,7 +194,7 @@ test('the mobile drawer traps focus, closes on Escape and closes when navigating
  const last=sidebar.querySelector('.sidebar-utility a');last.focus();document.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Tab',bubbles:true}));assert.equal(document.activeElement,sidebar.querySelector('a'));document.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));assert.equal(workspace.inert,false);assert.equal(sidebar.inert,true);assert.equal(document.activeElement,toggle);window.navigation.toggleMenu();window.go('plans');assert.equal(toggle.getAttribute('aria-expanded'),'false');assert.equal(workspace.inert,false);assert.equal(document.querySelector('#shellPageLabel').textContent,'Les formules');v.dom.window.close();
 });
 test('route animation is immediate, cancellable and disabled when reduced motion changes',async()=>{
- const v=await experience(false,{},false,'',{reduced:false}),{window,document,media}=v,animations=[];document.querySelector('#app').animate=(frames,options)=>{const animation={frames,options,cancelled:false,finished:new Promise(()=>{}),cancel(){this.cancelled=true}};animations.push(animation);return animation};window.go('concept');assert.match(document.querySelector('h1').textContent,/Un peu de curiosité/);assert.equal(animations.length,1);assert.equal(animations[0].options.duration,240);window.go('plans');assert.equal(animations[0].cancelled,true);assert.equal(animations.length,2);const query=media.get('(prefers-reduced-motion: reduce)');query.matches=true;query.listener();assert.equal(animations[1].cancelled,true);window.go('home');assert.equal(animations.length,2);v.dom.window.close();
+ const v=await experience(false,{},false,'',{reduced:false}),{window,document,media}=v,animations=[];document.querySelector('#app').animate=(frames,options)=>{const animation={frames,options,cancelled:false,finished:new Promise(()=>{}),cancel(){this.cancelled=true}};animations.push(animation);return animation};window.go('concept');assert.match(document.querySelector('h1').textContent,/Un salon, deux voix/);assert.equal(animations.length,1);assert.equal(animations[0].options.duration,160);window.go('plans');assert.equal(animations[0].cancelled,true);assert.equal(animations.length,2);const query=media.get('(prefers-reduced-motion: reduce)');query.matches=true;query.listener();assert.equal(animations[1].cancelled,true);window.go('home');assert.equal(animations.length,2);v.dom.window.close();
 });
 test('browser back restores the internal panel position without scrolling the document',async()=>{
  const v=await experience(),{window,document}=v;window.go('concept');document.querySelector('#app').scrollTop=170;window.go('plans');assert.equal(document.querySelector('#app').scrollTop,0);const popped=new Promise(resolve=>window.addEventListener('popstate',resolve,{once:true}));window.history.back();await popped;assert.equal(window.location.pathname,'/concept/');assert.equal(document.querySelector('#app').scrollTop,170);v.dom.window.close();
@@ -1369,4 +1369,37 @@ test('a permission requested before hiding cannot start the camera after returni
   assert.equal(d.querySelector('#callDemoMic').disabled,false);
   assert.match(d.querySelector('#callDemoDeviceStatus').textContent,/coupés/);
  }finally{w.close()}
+});
+
+test('a salon portrait closes on hide or navigation, without clearing another dialog',async()=>{
+ const v=await experience(true),{window,document}=v;
+ try{
+  await openAfterwork(window);window.pauseCallClock();window.setCallPremium(true);window.callDemoRefresh();
+  const button=document.querySelector('#tableInspectedSeats .salon-photo-button'),dialog=document.querySelector('#modal');
+  window.salonPhotoOpen(button);assert.ok(dialog.querySelector('.salon-photo-full'));
+  Object.defineProperty(document,'hidden',{value:true,configurable:true});
+  document.dispatchEvent(new window.Event('visibilitychange'));
+  assert.equal(dialog.open,false);assert.equal(dialog.childElementCount,0);
+  window.salonPhotoOpen(button);assert.equal(dialog.open,false);
+  window.modal('<h2>Autre écran</h2>');document.dispatchEvent(new window.Event('visibilitychange'));
+  assert.equal(dialog.open,true);dialog.close();delete document.hidden;
+  window.salonPhotoOpen(button);assert.ok(dialog.open);
+  await window.go('home');assert.equal(dialog.querySelector('.salon-photo-full'),null);
+  window.salonPhotoOpen(button);assert.equal(dialog.open,false);
+ }finally{v.dom.window.close()}
+});
+
+test('member load failures keep technical details private and retry the same view once',async()=>{
+ const v=await experience(true),{window,document}=v;
+ try{
+  let attempts=0;
+  window.fetch=async()=>{attempts++;throw new Error('internal fixture details')};
+  await window.go('friends');
+  const retry=document.querySelector('#app button.primary');
+  assert.match(document.querySelector('#app [role=alert]').textContent,/Vérifiez votre connexion/);
+  assert.doesNotMatch(document.querySelector('#app').textContent,/internal fixture/);
+  assert.ok(retry&&!retry.hasAttribute('onclick'));
+  const destinations=[];window.go=p=>destinations.push(p);retry.click();retry.click();
+  assert.deepEqual(destinations,['friends']);assert.ok(attempts);
+ }finally{v.dom.window.close()}
 });

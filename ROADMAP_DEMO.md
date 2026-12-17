@@ -71,3 +71,11 @@ Preuves : 643 tests locaux et build Pages réussis. Chromium sur le build à 390
 Quand le navigateur signale que la page est masquée, la répétition arrête le micro et la caméra, invalide les autorisations en attente, remasque les cartes révélées du duo et annule les gestes d’appel en cours. Au retour, le chrono est resynchronisé et l’utilisateur doit réactiver les appareils lui-même.
 
 645 tests locaux et build Pages réussis. Chromium local sur le build avec API simulée : deux pistes virtuelles actives puis arrêtées, aperçu détaché et aucun redémarrage après événements de visibilité simulés. Le gel automatisé seul n’a pas produit ces événements. Vérifier sur téléphones physiques le changement d’application et le verrouillage de l’écran, puis le retrait du flux chez le pair en préproduction. Aucun changement SQL distant.
+
+## 17 décembre 2026 — Du premier écran à l’espace membre
+
+Le menu visiteur donne directement accès au concept, à la table ronde et aux formules. Le logo de l’en-tête ramène à l’accueil. Les explications du tour se déplient sur demande ; le lien d’évitement conserve la route. Les formulaires, cartes et menus partagent la même échelle typographique, avec les palettes personnelles et la préférence de réduction des animations.
+
+DM Sans et Manrope sont livrées par Momento avec leurs licences. La politique de chargement limite les polices à la même origine. Une photo agrandie du salon se ferme et sort du dialogue en arrière-plan ou à la navigation. Les erreurs inattendues au chargement d’une vue membre donnent une action de reprise sans afficher le détail technique.
+
+Contrôles locaux : Chromium, 15 vues publiques et membres, API simulées, 320 × 568, 390 × 844 et 1280 × 800. Aucun débordement horizontal mesuré dans le cadre principal et l’en-tête. Les tests couvrent aussi le retour au clavier, la reprise après erreur et la fermeture du portrait sans toucher aux autres dialogues. Administration authentifiée, téléphones physiques et appels à deux restent à vérifier séparément. Poursuivre la suppression des événements HTML intégrés avant de durcir les scripts sur tout le site.

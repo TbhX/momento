@@ -5,13 +5,13 @@
  <title>Momento — Le feeling commence par un bonjour</title>
  <meta name="description" content="Découvrez les salons à thème de Momento : des tête-à-tête en audio ou en vidéo pour faire des amis ou rencontrer l’amour.">
  <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Momento">
- <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
- <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+ <link rel="stylesheet" href="/fonts.css">
  <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/appearance.css"><link rel="stylesheet" href="/auth.css"><link rel="stylesheet" href="/video.css"><link rel="stylesheet" href="/experience.css"><link rel="stylesheet" href="/admin.css"><link rel="stylesheet" href="/app-shell.css"><link rel="stylesheet" href="/palette.css"><link rel="stylesheet" href="/call-experience.css"><link rel="stylesheet" href="/call-moments.css">
 <link rel="stylesheet" href="/hosted-rooms.css"><link rel="stylesheet" href="/roundtable.css"><link rel="stylesheet" href="/salon-photos.css"> <link rel="stylesheet" href="/home-motion.css">
  <link rel="stylesheet" href="/themes.css">
 <link rel="stylesheet" href="/security.css"><link rel="stylesheet" href="/call-session-ui.css">
 <link rel="stylesheet" href="/desktop-polish.css"><link rel="stylesheet" href="/bistro.css">
+<link rel="stylesheet" href="/refinement.css">
 </head>
 <body class="momento-shell public-view" data-palette="duo">
 <svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none"><defs><filter id="momento-paper-alpha" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" result="paperKey" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  -6 -6 -6 0 16.2"/><feComposite in="paperKey" in2="SourceGraphic" operator="in"/></filter></defs></svg>
@@ -21,21 +21,23 @@
   <div class="sidebar-brand"><a class="brand" href="/" data-shell-home aria-label="Momento, accueil"><img class="momento-wordmark" src="/momento-logo.png" width="2172" height="724" alt="Momento"></a><button class="sidebar-close icon-button" type="button" data-shell-close aria-label="Fermer le menu">×</button></div>
   <p class="sidebar-tagline">Un bonjour peut tout changer.</p>
   <nav class="sidebar-nav" aria-label="Navigation principale">
-   <button data-page="salon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="5"/><path d="M8 10h.01M16 10h.01M8 14c2 2 6 2 8 0"/></svg><span>Salons</span></button>
+   <button data-page="salon" data-member-nav hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="5"/><path d="M8 10h.01M16 10h.01M8 14c2 2 6 2 8 0"/></svg><span>Salons</span></button>
    <div data-member-nav hidden class="sidebar-member-group">
     <button data-page="hosted"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M5 5l14 14M5 19 19 5"/></svg><span>Mes salons</span></button>
     <button data-page="friends"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5c-3-3-7-1-8 1-1-2-5-4-8-1-4 4 2 9 8 14 6-5 12-10 8-14Z"/></svg><span>Amis</span></button>
    </div>
+    <div data-discovery-nav class="sidebar-member-group">
+     <a href="/concept/" data-page="concept"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z"/></svg><span>Le concept</span></a>
+     <a href="/speed-dating/" data-page="tablePreview"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg><span>La table ronde</span></a>
+     <a href="/formules/" data-page="plans"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 5 4 4-7 4 7 5-4-2 12H5Z"/></svg><span>Les formules</span></a>
+    </div>
    <details class="sidebar-more"><summary>Plus</summary>
     <div data-member-nav hidden class="sidebar-member-group">
      <button data-page="shop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l2 12H3ZM8 8V6a4 4 0 0 1 8 0v2"/></svg><span data-plan-nav-label>Boutique</span></button>
      <button data-page="callDemo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="7" height="14" rx="2"/><rect x="14" y="5" width="7" height="14" rx="2"/></svg><span>Essayer un tête-à-tête</span></button>
     </div>
     <div data-discovery-nav class="sidebar-member-group">
-     <a href="/speed-dating/" data-page="tablePreview"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg><span>La table ronde</span></a>
      <a href="/creer-un-salon/" data-page="hostedPreview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M5 5l14 14M5 19 19 5"/></svg><span>Créer un salon</span></a>
-     <a href="/concept/" data-page="concept"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z"/></svg><span>Le concept</span></a>
-     <a href="/formules/" data-page="plans"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 5 4 4-7 4 7 5-4-2 12H5Z"/></svg><span>Les formules</span></a>
      <button data-page="dates"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h12v9a5 5 0 0 1-10 0V5M16 6h2a3 3 0 0 1 0 6h-2M3 21h16"/></svg><span>Bientôt en vrai</span><small>À VENIR</small></button>
     </div>
     <button data-page="admin" data-admin-nav hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 3v6c0 4-4 7-8 9-4-2-8-5-8-9V6Z M8 12l3 3 5-6"/></svg><span data-role-nav-label>Administration</span></button>
@@ -50,7 +52,7 @@
  <button class="sidebar-scrim" id="sidebarScrim" aria-label="Fermer le menu" data-shell-close hidden tabindex="-1"></button>
  <div class="app-workspace" id="appWorkspace">
   <header class="app-topbar">
-   <div class="topbar-location"><button id="sidebarToggle" class="icon-button menu-toggle" type="button" aria-label="Ouvrir le menu" aria-controls="appSidebar" aria-expanded="false" data-shell-toggle><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span class="topbar-wordmark"><img class="momento-wordmark" src="/momento-logo.png" width="2172" height="724" alt="Momento"><i aria-hidden="true">/</i></span><span id="shellPageLabel">Pour vous</span></div>
+   <div class="topbar-location"><button id="sidebarToggle" class="icon-button menu-toggle" type="button" aria-label="Ouvrir le menu" aria-controls="appSidebar" aria-expanded="false" data-shell-toggle><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><a class="topbar-wordmark" href="/" data-shell-home aria-label="Momento, accueil"><img class="momento-wordmark" src="/momento-logo.png" width="2172" height="724" alt="Momento"><i aria-hidden="true">/</i></a><span id="shellPageLabel">Pour vous</span></div>
    <div class="header-actions"><button class="header-signin" data-visitor-action data-shell-signin>Se connecter <span aria-hidden="true">↗</span></button><button class="header-profile" data-page="profile" data-member-action hidden aria-label="Mon profil"><span class="avatar own-avatar" data-own-avatar>M</span><span>Mon profil</span></button></div>
   </header>
   <div id="navigationProgress" class="navigation-progress" role="status" aria-live="polite" hidden><span aria-hidden="true">♡</span> Votre prochain moment arrive…</div>

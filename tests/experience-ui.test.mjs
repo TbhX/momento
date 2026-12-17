@@ -928,14 +928,23 @@ test('tour invitations follow the session across discovery pages and the final c
   try{
    for(const page of ['home','concept','tablePreview']){
     await w.go(page);
-    const button=d.querySelector('#app [data-public-tour]');
-    assert.match(button.textContent,member?/Essayer la démo/:/Essayer un tour sans compte/);
-    if(member)assert.doesNotMatch(d.querySelector('#app').innerHTML,/sans compte/i);
+    if(member){
+     assert.equal(d.querySelector('[data-public-tour],[data-public-pilot]'),null);
+     assert.doesNotMatch(d.querySelector('#app').innerHTML,/sans compte|Essayer la démo/i);
+    }else assert.match(d.querySelector('[data-public-tour]').textContent,/Essayer un tour sans compte/);
+   }
+   if(member){
+    await w.go('home');
+    d.querySelector('[data-discovery-action="account"]').click();
+    for(let i=0;i<50&&!d.querySelector('#communityFilters');i++)await new Promise(resolve=>setTimeout(resolve,10));
+    assert.ok(d.querySelector('#communityFilters'));
+    assert.equal(w.route(),'salon');
+    continue;
    }
    const before=calls.length;
    d.querySelector('[data-public-tour]').click();
    for(let i=0;i<3;i++)d.querySelector('[data-tour-pass]').click();
-   assert.equal(d.querySelector('[data-tour-account]').textContent,member?'Préparer mes envies':'Créer mon compte');
+   assert.equal(d.querySelector('[data-tour-account]').textContent,'Créer mon compte');
    assert.equal(calls.length,before);
   }finally{v.dom.window.close()}
  }

@@ -97,3 +97,9 @@ Vérification locale dans Chromium à 320, 390 et 1440 px : le centre de chaque 
 Sur l’accueil, le concept et l’aperçu de la table, les membres voient « Essayer la démo ». Ouvrir la démo dès la connexion initialise le salon local avant de lire la formule, même sans visite préalable des salons. À la fin, le membre peut préparer ses envies ; le visiteur peut créer un compte si les inscriptions sont ouvertes.
 
 650 tests locaux et build Pages réussis. Chromium local à 390 px avec API simulée : trois entrées vérifiées pour les deux publics et trois passages jusqu’au choix final. Reste à vérifier sur téléphone physique avec une session réelle. Aucun changement de schéma ni ouverture des appels.
+
+### 17 décembre 2026 — Tour réservé aux visiteurs
+
+Cette évolution remplace l’invitation à la démo après connexion. L’accueil membre ouvre le catalogue via « Voir les salons ». Le concept et l’aperçu retirent aussi le tour et la soirée pilote. La fiche du thème mène directement à « Préparer mes envies ». Les visiteurs conservent le tour public. L’ouverture du catalogue ne lance aucune rencontre.
+
+Test local des deux parcours : présence ou absence des invitations sur les trois pages, chargement des filtres du catalogue côté membre et trois duos côté visiteur. Validation sur téléphone physique et session réelle à faire.

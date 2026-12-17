@@ -121,3 +121,9 @@ Sur mobile, la table de répétition apparaît dès l’arrivée. « Préparer m
 Depuis un portrait verrouillé, « Découvrir Premium » ouvre les trois formules sans navigation. Le récapitulatif partagé avec la boutique n’active que la simulation locale dans la répétition, après confirmation. Le chrono continue. Aucun paiement, droit serveur ou accès à une photo de membre. Hors répétition, les tarifs restent consultatifs.
 
 651 tests et build Pages réussis. Table et duo simulés : fermeture sans commande, consentements, double clic, place, interlocuteur et échéance conservés. Chromium local avec API simulée : semaine à 320 px, mois à 390 px, année à 1280 px. Restent la validation tactile physique et la souscription réelle avec paiement et attribution des droits côté serveur.
+
+### 17 décembre 2026 — Ambiances du Bar Momento
+
+Sur l’accueil, « Quelle ambiance ce soir ? » introduit huit cartes illustrées en SVG local. Les questions restent visibles sans survol. L’animation au survol respecte la réduction des mouvements.
+
+651 tests et build Pages réussis. Chromium local avec API simulée : huit illustrations sans débordement horizontal à 320, 390, 768 et 1280 px ; Voyages ouvre « La prochaine escale ». Reste à vérifier le confort tactile sur téléphone physique.

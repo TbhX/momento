@@ -40,7 +40,25 @@
   random:'<path stroke-dasharray="3 4" d="M2 29q18-20 35-1t30-6 34 5 25-10"/><g transform="rotate(-14 57 21)"><rect x="45" y="9" width="24" height="24" rx="5"/><circle cx="51" cy="15" r="1"/><circle cx="57" cy="21" r="1"/><circle cx="63" cy="27" r="1"/></g>'
  };
  function landscape(slug){return '<svg class="vibe-landscape" viewBox="0 0 128 50" aria-hidden="true" focusable="false">'+landscapes[get(slug).slug]+'</svg>'}
- function tiles(_action,selected='',items=catalog){return `<div class="theme-tiles" aria-label="Thèmes des tables rondes">${items.map(t=>`<button type="button" class="theme-tile theme-${t.slug}" data-theme="${t.slug}" aria-pressed="${t.slug===selected}" data-tip="${escape(t.description)}"><span class="vibe-cover">${landscape(t.slug)}</span><span class="vibe-heading"><strong>${escape(t.label)}</strong><small>${escape(signatures[t.slug][0])}</small></span><span class="theme-tile-arrow" aria-hidden="true">↗</span></button>`).join('')}</div>`}
+ // Small home illustrations use the theme ink and keep the labels as the accessible name.
+ const barArt={
+  music:'<circle cx="60" cy="33" r="26" fill="#362541"/><circle cx="60" cy="33" r="21" stroke="#996483"/><circle cx="60" cy="33" r="17" stroke="#754865"/><circle cx="60" cy="33" r="11" fill="#ff9caa"/><circle cx="60" cy="33" r="3" fill="#fff5db"/><path d="M75 41V18l22-5v21" stroke-width="4"/><path d="M75 24l21-5" stroke-width="3"/><g fill="#ffcb80"><ellipse cx="70" cy="42" rx="6" ry="5"/><ellipse cx="92" cy="35" rx="6" ry="5"/></g>',
+  nearby:'<path d="M38 17q-7-5 0-10m11 10q-6-4 0-9m32 9q-6-5 0-10"/><path d="M36 28C12 18 24 48 39 40m50-12c24-10 12 20-3 12" stroke-width="4"/><path d="M31 23h34q0 26-17 26T31 23" fill="#ffbc91"/><path d="M60 23h34q0 26-17 26T60 23" fill="#fff9dc"/><path d="M26 50h74l-7 5H34Z" fill="#80b59f"/><path d="M62 15c-10-6-3-11 0-7 4-4 10 1 0 7" stroke="none" fill="#cc534e"/>',
+  culture:'<g transform="rotate(-7 63 36)"><rect x="36" y="23" width="56" height="33" rx="4" fill="#e68766"/><path d="M36 23h56v8H36zm0 0-2-8 54-8 2 8Z" fill="#fff5d8"/><path d="m43 23 7 8m7-8 7 8m7-8 7 8m7-8 6 7M43 14l-5 8m20-10-5 8m20-10-5 8m20-10-5 8" stroke-width="4"/><path d="M59 36v15l13-8Z" fill="#fff5d8"/></g>',
+  travel:'<circle cx="77" cy="32" r="23" fill="#ffb28d" stroke="none"/><path d="M16 48Q40 65 49 37" stroke-dasharray="3 4"/><path d="m29 23 70-13-37 47-7-22Z" fill="#fff9e9"/><path d="M55 35 99 10 65 39l-3 18Z" fill="#83cacf"/><path d="M65 39 99 10 82 48Z" fill="#c6ece7"/>',
+  astrology:'<circle cx="64" cy="32" r="28" fill="#55437d" stroke="none"/><path d="M68 10a22 22 0 1 0 17 33Q50 46 68 10" fill="#ffe1a1"/><path d="M80 10q0 13 12 13-12 0-12 13 0-13-12-13 12 0 12-13" fill="#fff4d5"/><ellipse cx="64" cy="33" rx="43" ry="10" transform="rotate(-20 64 33)" stroke="#d09cba"/><circle cx="35" cy="51" r="4" fill="#ffb5ad"/>',
+  sport:'<path d="M22 22h28M11 33h26M26 44h22"/><g transform="rotate(32 68 32)"><circle cx="68" cy="32" r="25" fill="#e1e885"/><path d="M51 15q21 17 0 34m34-34Q64 32 85 49" stroke="#fffdf3" stroke-width="4"/></g>',
+  profession:'<g transform="rotate(6 64 34)"><path d="M54 19V9h20v10" stroke-width="4"/><rect x="34" y="17" width="60" height="38" rx="6" fill="#889ec9"/><path d="M34 30V20q0-3 5-3h50q5 0 5 4v9q-28 15-60 0" fill="#bedcf3"/><rect x="59" y="32" width="10" height="10" rx="2" fill="#ffd28b"/></g>',
+  random:'<g transform="rotate(-16 51 30)"><rect x="32" y="11" width="38" height="38" rx="8" fill="#fff7df"/><path d="M51 40c-23-14-6-25 0-16 7-9 23 2 0 16" fill="#fb8b99"/></g><g transform="rotate(14 81 39)"><rect x="65" y="23" width="32" height="32" rx="7" fill="#ffb5ab"/><path d="M73 31h.1M81 39h.1M89 47h.1" stroke-width="5"/></g>'
+ };
+ function barIllustration(slug){
+  return `<svg class="bar-art" viewBox="0 0 128 66" aria-hidden="true" focusable="false" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+   <ellipse cx="64" cy="59" rx="32" ry="3" fill="currentColor" opacity=".12" stroke="none"/>
+   <path d="M23 7v10m-5-5h10m77 32v8m-4-4h8" opacity=".7"/>
+   ${barArt[slug]}
+  </svg>`;
+ }
+ function tiles(action,selected='',items=catalog){return `<div class="theme-tiles" aria-label="Thèmes des tables rondes">${items.map(t=>`<button type="button" class="theme-tile theme-${t.slug}" data-theme="${t.slug}" aria-pressed="${t.slug===selected}" data-tip="${escape(t.description)}"><span class="vibe-cover">${action==='homeThemeOpen'?barIllustration(t.slug):landscape(t.slug)}</span><span class="vibe-heading"><strong>${escape(t.label)}</strong><small>${escape(signatures[t.slug][0])}</small></span><span class="theme-tile-arrow" aria-hidden="true">↗</span></button>`).join('')}</div>`}
  function bindTiles(host,listener){
   if(!host||typeof listener!=='function')return;
   host.querySelectorAll('.theme-tiles [data-theme]').forEach(button=>{

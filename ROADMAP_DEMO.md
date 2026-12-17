@@ -103,3 +103,9 @@ Sur l’accueil, le concept et l’aperçu de la table, les membres voient « Es
 Cette évolution remplace l’invitation à la démo après connexion. L’accueil membre ouvre le catalogue via « Voir les salons ». Le concept et l’aperçu retirent aussi le tour et la soirée pilote. La fiche du thème mène directement à « Préparer mes envies ». Les visiteurs conservent le tour public. L’ouverture du catalogue ne lance aucune rencontre.
 
 Test local des deux parcours : présence ou absence des invitations sur les trois pages, chargement des filtres du catalogue côté membre et trois duos côté visiteur. Validation sur téléphone physique et session réelle à faire.
+
+### 17 décembre 2026 — Catalogue des salons
+
+Huit ambiances sur deux rangées en largeur mobile et une sur grand écran, recherche repliable avec compteur, sélection signalée par une coche. Changer de thème retire le titre du salon précédent. Sans résultat, « Voir tous les salons » retire les critères et conserve le contrôle d’âge par défaut. La pagination apparaît quand elle est utile.
+
+650 tests locaux et build Pages réussis. Chromium avec API simulée à 320, 390 et 1280 px : sélection Voyages, filtre ville, compteur, recherche vide et réinitialisation sans débordement horizontal. Reste à valider le confort tactile sur téléphone physique et le catalogue avec des données réelles.

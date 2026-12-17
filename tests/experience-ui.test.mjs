@@ -36,6 +36,16 @@ test('the eight discovery themes reach public round tables and native paged filt
   const oldFetch=window.fetch;window.fetch=(path,options)=>path==='/api/service/community/overview'?Promise.resolve(Response.json({themes:window.MomentoThemes.catalog,admissionsEnabled:false})):oldFetch(path,options);
   await window.go('salon');document.querySelector('.directory-theme-picker [data-theme="travel"]').click();await new Promise(r=>setTimeout(r,20));
   assert.equal(document.querySelector('#communityFilters').elements.theme.value,'travel');assert.ok(calls.some(p=>p.includes('/community/page?')&&p.includes('theme=travel')));assert.equal(window.callVisits(),undefined);
+  const form=document.querySelector('#communityFilters');
+  assert.equal(form.querySelector('details').open,false);
+  form.elements.city.value='Lyon';
+  document.querySelector('[data-clear-search]').click();
+  await new Promise(r=>setTimeout(r,25));
+  assert.equal(form.elements.city.value,'');
+  assert.equal(form.elements.theme.value,'');
+  assert.equal(document.querySelector('[data-all-themes]').getAttribute('aria-pressed'),'true');
+  assert.equal(document.querySelector('[data-clear-search]').hidden,true);
+  assert.doesNotMatch(calls.filter(p=>p.includes('/community/page?')).at(-1),/theme=travel|city=Lyon/);
   await window.go('tablePreview');assert.equal(document.querySelector('[data-theme="travel"]').getAttribute('aria-pressed'),'true');assert.equal(document.querySelector('#themeSelectionTitle').textContent,'La prochaine escale');document.querySelector('.lounge-board [data-theme="music"]').click();assert.equal(document.querySelector('#themeSelectionTitle').textContent,'Sur la même fréquence');assert.equal(document.querySelectorAll('.table-seat').length,0);
  }finally{v.dom.window.close()}
 });

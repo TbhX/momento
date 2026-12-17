@@ -1,1 +1,14 @@
 .salon-photo-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:12px 0}.salon-photo-card{min-width:0;text-align:center}.salon-photo-card>b{display:block;font-size:10px;margin-top:6px;overflow:hidden;text-overflow:ellipsis}.salon-photo-button{position:relative;display:block;width:100%;aspect-ratio:4/5;padding:0;border:1px solid var(--palette-line,#eadce6);border-radius:14px;overflow:hidden;background:#f4eaf1;min-height:56px}.salon-photo-button img{width:100%;height:100%;object-fit:cover;display:block}.salon-photo-fallback{position:absolute;inset:auto 3px 7px;color:#6c5178;font-size:9px;background:#ffffffbd;border-radius:12px;padding:6px 3px}.salon-photo-fallback[hidden],.salon-photo-button img[hidden]{display:none}.salon-photo-full{display:block;max-height:65dvh;max-width:100%;margin:18px auto;object-fit:contain;border-radius:18px}.salon-photo-details summary{font-size:11px;padding:14px 5px;cursor:pointer;min-height:44px}.community-people .salon-photo-grid{width:100%;grid-template-columns:repeat(auto-fit,minmax(100px,140px));justify-content:center}.salon-photo-caption{font-size:10px;color:var(--palette-muted);line-height:1.7}@media(max-width:380px){.salon-photo-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+#modal:has(.room-premium){width:min(440px,94vw);max-height:90dvh;overflow:auto;overscroll-behavior:contain}
+.room-premium h2{padding-right:26px;margin:6px 0 12px;font-size:clamp(22px,6vw,29px);line-height:1.12}
+.room-premium p{line-height:1.45;margin:10px 0}
+.room-premium .micro{font-size:13px;text-align:center}
+.room-premium button{min-height:44px}
+.room-offers{display:grid;gap:8px;margin:18px 0}
+.room-offers button{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px;text-align:left;background:linear-gradient(115deg,#fff1f4,#f2f4ff);border:1px solid #e6d5e0;border-radius:16px;font-weight:650;color:#452c47}
+.room-offers button:enabled:is(:hover,:focus-visible){border-color:#90375f;box-shadow:0 3px 12px #69214a18}
+.room-offers small{display:block;color:#705468;font-size:12px;font-weight:400}
+.room-offers strong{white-space:nowrap;color:#823053}
+.room-premium .check{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45;margin:12px 0}
+.room-premium .check input{flex:none;width:19px;height:19px;margin:0}

@@ -115,3 +115,9 @@ Huit ambiances sur deux rangées en largeur mobile et une sur grand écran, rech
 Sur mobile, la table de répétition apparaît dès l’arrivée. « Préparer mon entrée » rejoint les envies ou reprend la seconde étape. Choisir une place reste facultatif et sans débit. Réduire la fenêtre rend le focus au bouton de préparation. Sur grand écran les deux panneaux restent côte à côte.
 
 650 tests et build Pages réussis. Chromium local, API simulée : installation, retour aux envies et libération à 320 et 390 px ; centres des sièges accessibles sur les plans 20/50/100 à 320, 390 et 1440 px. Le confort tactile sur téléphone physique reste à vérifier, surtout pour les grandes tables. Aucun appel réel.
+
+### 17 décembre 2026 — Premium dans le salon
+
+Depuis un portrait verrouillé, « Découvrir Premium » ouvre les trois formules sans navigation. Le récapitulatif partagé avec la boutique n’active que la simulation locale dans la répétition, après confirmation. Le chrono continue. Aucun paiement, droit serveur ou accès à une photo de membre. Hors répétition, les tarifs restent consultatifs.
+
+651 tests et build Pages réussis. Table et duo simulés : fermeture sans commande, consentements, double clic, place, interlocuteur et échéance conservés. Chromium local avec API simulée : semaine à 320 px, mois à 390 px, année à 1280 px. Restent la validation tactile physique et la souscription réelle avec paiement et attribution des droits côté serveur.

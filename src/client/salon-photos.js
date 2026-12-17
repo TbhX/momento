@@ -1,6 +1,65 @@
 /* Locked previews are a neutral asset, never a blurred copy of a private photo. */
 function salonPhotoMarkup(name,source,premium=false,illustrative=false,personId=null){return `<div class="salon-photo-card"><button class="salon-photo-button ${premium?'':'is-locked'}" ${premium?`data-photo-src="${txt(source)}" data-photo-name="${txt(name)}" data-illustrative="${illustrative}" data-photo-person="${txt(personId||'')}" onclick="salonPhotoOpen(this)"`:'onclick="salonPhotoUpsell()"'} aria-label="${premium?'Voir la photo de '+txt(name):'Découvrir les photos avec Premium'}"><img src="${premium?txt(source):'/profile-locked.svg'}" alt="${premium?'Photo de '+txt(name):'Photo masquée'}" loading="lazy" ${premium?'onerror="this.hidden=true;this.nextElementSibling.hidden=false"':''}><span class="salon-photo-fallback" ${premium?'hidden':''}>${premium?'Photo indisponible':'✧ Premium'}</span></button><b>${txt(name)}</b></div>`}
-function salonPhotoUpsell(place=''){modal((place?'<div class="seat-private"><img src="/profile-locked.svg" width="86" height="86" alt=""><p>'+txt(place)+' · Profil privé</p></div>':'')+'<h2>Découvrir ce profil</h2><p>Avec Premium, consultez les photos des personnes présentes dans les salons. Les choix et les échanges restent réciproques.</p><button class="primary wide" onclick="document.querySelector(\'#modal\').close();go(\'plans\')">Découvrir Premium ↗</button><button class="text-button wide" onclick="document.querySelector(\'#modal\').close()">Revenir au salon</button>')}
+function salonPhotoUpsell(place=''){
+ modal(`<div class="room-premium">
+  ${place?`<div class="seat-private"><img src="/profile-locked.svg" width="72" height="72" alt=""><p>${txt(place)} · Profil privé</p></div>`:''}
+  <h2 id="roomOfferTitle">Découvrir ce profil</h2>
+  <p>Avec Premium, découvrez les photos disponibles autour de la table.</p>
+  <button type="button" class="primary wide" data-room-offers>Découvrir Premium</button>
+  <button type="button" class="text-button wide" data-room-close>Revenir au salon</button>
+ </div>`);
+ const dialog=$('#modal');
+ dialog.setAttribute('aria-labelledby','roomOfferTitle');
+ dialog.querySelector('[data-room-close]').onclick=()=>dialog.close();
+ dialog.querySelector('[data-room-offers]').onclick=()=>roomPremiumOffers(dialog);
+}
+function roomPremiumOffers(dialog){
+ const flow=callDemoFlow, wallet=salonState?.shop;
+ const current=()=>dialog.open&&flow&&callDemoAlive(flow)&&wallet&&salonState?.shop===wallet;
+ const demo=current()&&!MomentoSalon.isPremium(salonState);
+ const labels={week:'7 jours',month:'1 mois',year:'1 an'};
+ const offers=Object.entries(labels).map(([sku,label])=>{
+  const product=MomentoShop.catalog[sku];
+  const disabled=!demo||sku==='week'&&wallet.trialUsed;
+  return `<button type="button" data-formula="${sku}" ${disabled?'disabled':''}>
+   <span>${label}<small>${sku==='week'?(demo&&wallet.trialUsed?'Déjà utilisée':'Sans renouvellement'):sku==='month'?'Mensuel':'Annuel'}</small></span>
+   <strong>${shopMoney(product.cents)}</strong></button>`;
+ }).join('');
+ const show=html=>{
+  modal(`<div class="room-premium">${html}<button type="button" class="text-button wide" data-room-close>Revenir au salon</button></div>`);
+  const heading=dialog.querySelector('h2');
+  heading.id='roomOfferTitle';heading.tabIndex=-1;
+  dialog.setAttribute('aria-labelledby',heading.id);
+  dialog.querySelector('[data-room-close]').onclick=()=>dialog.close();
+  dialog.scrollTop=0;heading.focus({preventScroll:true});
+ };
+ show(`<h2>Momento Premium</h2>
+  <p>Photos du salon, entrées illimitées et prolongations avec accord mutuel.</p>
+  <div class="room-offers">${offers}</div>
+  <p class="micro">${demo?'Abonnement simulé · Aucun débit. Le chrono continue.':'Les abonnements réels ne sont pas encore ouverts.'}</p>`);
+ if(!demo)return;
+ for(const button of dialog.querySelectorAll('[data-formula]'))button.onclick=()=>{
+  if(!button.isConnected||!current())return;
+  const sku=button.dataset.formula;
+  if(!Object.hasOwn(labels,sku))return;
+  const pending={sku,id:crypto.randomUUID()};
+  show(salonReviewMarkup(sku,true)+'<button type="button" class="text-button wide" data-room-change>Changer de formule</button>');
+  dialog.querySelector('[data-room-change]').onclick=()=>roomPremiumOffers(dialog);
+  const confirm=dialog.querySelector('#shopConfirm');
+  confirm.onclick=()=>{
+   if(!confirm.isConnected||!current()||confirm.disabled)return;
+   const status=dialog.querySelector('#shopReviewStatus');
+   if(!dialog.querySelector('#shopTerms').checked){status.textContent='Confirmez les conditions de cet achat fictif.';return}
+   if(MomentoSalon.isPremium(salonState)){dialog.close();return}
+   const error=salonApplyPurchase(pending);
+   if(error){status.textContent=error;return}
+   confirm.disabled=true;
+   salonSave();dialog.close();callDemoRefresh(flow,false);
+   if(typeof syncPlanBadge==='function')syncPlanBadge();
+   toast('Premium activé en démo · Aucun débit.');
+  };
+ };
+}
 // Photo reactions are separate from encounter votes. Rehearsal drafts stay in memory.
 let salonPhotoDrafts=new WeakMap();
 // The dialog is shared with account and call controls. Only clear our own view.

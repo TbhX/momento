@@ -1466,3 +1466,47 @@ test('the round board opens the selected theme from its centre without starting 
   assert.equal(calls.length,count);
  }finally{v.dom.window.close()}
 });
+
+test('room Premium stays on the selected seat or live rehearsal turn and only simulates once after consent',async()=>{
+ for(const duringCall of [false,true]){
+  const v=await experience(true),{window:w,document:d,calls}=v;
+  try{
+   await openAfterwork(w);w.pauseCallClock();
+   const click=s=>d.querySelector(s).click();
+   if(duringCall){w.tableFilter('all');w.callDemoStart();w.callSessionPeerArrived()}
+   else click('#memberSeats .vacant');
+   const dialog=d.querySelector('#modal'),wallet=w.callWallet(),orders=wallet.orders.length;
+   const before=w.callRehearsal(),peer=before.personId,end=before.endsAt,requests=calls.length;
+   const open=()=>{
+    click(duringCall?'#encounterDeck button.left':'#memberSeats .occupied');
+    click('[data-room-offers]');
+    assert.equal(dialog.querySelectorAll('[data-formula]').length,3);
+    click('[data-formula=month]');
+    assert.equal(dialog.querySelector('#shopStripeConfirm'),null);
+   };
+   open();click('[data-room-close]');
+   assert.equal(wallet.orders.length,orders);
+   open();click('#shopConfirm');
+   assert.equal(wallet.orders.length,orders);
+   click('#shopTerms');click('#shopConfirm');
+   assert.equal(wallet.orders.length,orders);
+   click('#shopImmediate');
+   const confirm=dialog.querySelector('#shopConfirm');
+   confirm.click();confirm.click();
+   assert.equal(dialog.open,false);
+   assert.equal(wallet.orders.length,orders+1);
+   assert.equal(wallet.subscription.plan,'month');
+   assert.equal(w.route(),'table');
+   assert.equal(w.callRehearsal().personId,peer);
+   assert.equal(w.callRehearsal().endsAt,end);
+   assert.equal(calls.length,requests);
+   if(duringCall){
+    click('#encounterDeck button.center');
+    assert.match(d.querySelector('#encounterDeck .center img').src,/home-portrait-/);
+   }else{
+    assert.ok(d.querySelector('#memberSeats .tour-self'));
+    assert.ok(d.querySelector('#memberSeats img[src*="home-portrait"]'));
+   }
+  }finally{w.close()}
+ }
+});

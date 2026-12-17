@@ -308,7 +308,7 @@ function openAfterwork(w,at=afterworkTime){
 async function scheduledTable(w){await w.go('table');w.openScheduledFixture()}
 test('preferences and event departure precede any proposed person, entry, timer or device',async()=>{
  const v=await experience(true),{window,document}=v;
- try{await scheduledTable(window);window.pauseCallClock();assert.equal(window.callRehearsal().phase,'preview');assert.equal(window.callVisits(),0);assert.equal(document.querySelector('.conversation-view').hidden,true);assert.equal(document.querySelector('#callDemoName').textContent,'Le premier bonjour se prépare.');assert.equal(document.querySelector('#tableInspectedSeats .salon-photo-card>b').textContent,'Camille');assert.doesNotMatch(document.querySelector('#tableSeats').textContent,/\bans\b|Paris|Designer/);assert.equal(document.querySelector('#tableInspectedSeats img').getAttribute('src'),'/profile-locked.svg');assert.equal(document.querySelector('#tableInspectedSeats [data-photo-src]'),null);
+ try{await scheduledTable(window);window.pauseCallClock();assert.equal(window.callRehearsal().phase,'preview');assert.equal(window.callVisits(),0);assert.equal(document.querySelector('.conversation-view').hidden,true);assert.equal(document.querySelector('#callDemoName').textContent,'Le premier bonjour se prépare.');assert.equal(document.querySelector('#tableInspectedSeats .salon-photo-card>b').textContent,'Profil privé');assert.doesNotMatch(document.querySelector('#tableSeats').textContent,/\bans\b|Paris|Designer/);assert.equal(document.querySelector('#tableInspectedSeats img').getAttribute('src'),'/profile-locked.svg');assert.equal(document.querySelector('#tableInspectedSeats [data-photo-src]'),null);
   window.callDemoStart();window.callSessionPeerArrived();assert.equal(window.callRehearsal().phase,'preview');assert.equal(window.callVisits(),0);assert.match(document.querySelector('#tablePreferenceError').textContent,/Choisissez/);
   window.tableFilter('woman');window.callDemoStart();window.callSessionPeerArrived();assert.equal(window.callRehearsal().phase,'preview');assert.equal(window.callVisits(),0);assert.equal(document.querySelector('#tableGender').disabled,true);assert.match(document.querySelector('#tableRound').textContent,/attente/);assert.match(document.querySelector('#tableEventCountdown').textContent,/Départ dans/);assert.notEqual(document.querySelector('.table-event-info h2').textContent,'02 · Votre façon d’échanger');
   window.tableFilter('man');assert.equal(document.querySelector('#tableGender').value,'woman');window.tableEditPreferences();document.querySelector('#tableMinAge').value='30';document.querySelector('#tableMaxAge').value='29';window.tablePreferencesChanged();window.callDemoStart();window.callSessionPeerArrived();assert.equal(window.callVisits(),0);
@@ -1181,29 +1181,28 @@ test('tour shop links show public plans before the member shop gate',async()=>{
  }
 });
 
-test('member circle pages through occupied seats without switching partners, spending or exposing locked portraits',async()=>{
+test('member circle shows every place at once without switching partners, spending or exposing locked portraits',async()=>{
  const v=await experience(true),{window:w,document:d,calls}=v;
  try{
   await openAfterwork(w);w.pauseCallClock();
   const circle=d.querySelector('#memberCircle'),gallery=d.querySelector('#tablePhotos');
   const before=JSON.stringify(w.callRehearsal()),requests=calls.length;
   assert.equal(circle.closest('details'),null);
-  assert.equal(circle.querySelectorAll('.tour-self').length,1);
-  assert.equal(circle.querySelectorAll('img[src="/profile-locked.svg"]').length,3);
+  assert.equal(circle.querySelectorAll('.tour-self').length,0);
+  assert.equal(circle.querySelectorAll('img[src="/profile-locked.svg"]').length,12);
+  assert.equal(circle.querySelectorAll('.vacant').length,8);
   assert.equal(gallery.querySelector('[data-photo-src]'),null);
-  const names=[],next=d.querySelector('[data-member-step="1"]');
-  for(let page=0;page<4;page++){
-   names.push(...Array.from(circle.querySelectorAll('b'),n=>n.textContent));
-   next.click();
-  }
-  assert.deepEqual(names,Array.from(w.tableSeatingPlan().filter(s=>s.person),s=>s.person.name));
-  assert.equal(circle.querySelector('b').textContent,names[0]);
+  assert.equal(d.querySelector('[data-member-step]'),null);
+  assert.doesNotMatch(circle.outerHTML+gallery.outerHTML,/Camille|home-portrait/);
+  circle.querySelector('.occupied').click();assert.match(d.querySelector('#modal').textContent,/Place 1 · Profil privé/);d.querySelector('#modal').close();
+  circle.querySelector('.vacant').click();assert.ok(circle.querySelector('.tour-self'));
+  circle.querySelector('.tour-self').click();assert.equal(circle.querySelectorAll('.vacant').length,8);
   circle.querySelector('.tour-coaster').click();assert.match(d.querySelector('#modal').textContent,/Premium/);d.querySelector('#modal').close();
   w.setCallPremium(true);w.callDemoRefresh();
   const first=circle.querySelector('[data-seat]');
-  first.focus();w.callDemoRefresh();assert.equal(d.activeElement,first);
+  first.focus();w.callDemoRefresh();assert.equal(d.activeElement,first);first.click();assert.match(d.querySelector('#modal').textContent,/Camille/);d.querySelector('#modal').close();
   circle.querySelector('.tour-coaster').click();assert.ok(circle.hidden&&!gallery.hidden);
-  next.click();assert.equal(gallery.querySelector('b').textContent,names[3]);
+  assert.deepEqual(Array.from(gallery.querySelectorAll('b'),n=>n.textContent),Array.from(w.tableSeatingPlan().filter(s=>s.person),s=>s.person.name));
   d.querySelector('[data-member-back]').click();assert.ok(!circle.hidden&&gallery.hidden);
   w.setCallPremium(false);w.callDemoRefresh();assert.equal(gallery.querySelector('[data-photo-src]'),null);
   assert.equal(JSON.stringify(w.callRehearsal()),before);assert.equal(w.callVisits(),0);assert.equal(calls.length,requests);
@@ -1227,7 +1226,7 @@ test('pulling a side card inward selects that neighbour only, without liking the
  }finally{w.close()}
 });
 
-test('swiping around the table browses without opening Premium or changing partners',async()=>{
+test('dragging on the full table does not open Premium or change partners',async()=>{
  const v=await experience(true),{window:w,document:d}=v;
  try{
   await openAfterwork(w);w.pauseCallClock();
@@ -1237,9 +1236,8 @@ test('swiping around the table browses without opening Premium or changing partn
    surface.dispatchEvent(new w.MouseEvent('pointerup',{clientX:x,clientY:y}));
    surface.querySelector('button').dispatchEvent(new w.MouseEvent('click',{bubbles:true,detail:1}));
   };
-  drag(20,105);assert.match(d.querySelector('#memberPage').textContent,/4–6/);
-  drag(160,205);assert.match(d.querySelector('#memberPage').textContent,/4–6/);
-  drag(180,100);assert.match(d.querySelector('#memberPage').textContent,/1–3/);
+  drag(20,105);drag(160,205);drag(180,100);
+  assert.equal(surface.querySelectorAll('.occupied').length,12);
   assert.equal(d.querySelector('#modal').open,false);assert.equal(w.callRehearsal().personId,peer);
  }finally{w.close()}
 });

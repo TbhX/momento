@@ -32,7 +32,7 @@ function tableDemoOpen(theme=MomentoThemes.selected(),roomId=null){
 }
 function tableOrbit(people,current,seen=[],pageIndex=0,preview=false){
  const pageCount=Math.max(1,Math.ceil(people.length/8)),index=Math.min(pageIndex,pageCount-1),slice=people.slice(index*8,index*8+8);
- const seat=(p)=>{if(!p)return '<div class="bistro-chair is-empty"><span aria-hidden="true">♡</span><small>Chaise libre</small></div>';const done=seen.includes(p.id)&&p.id!==current;return `<div class="bistro-place">${preview?'':salonPhotoMarkup(p.name,'/home-portrait-'+(Number(p.id.slice(5))%2+1)+'.jpg',MomentoSalon.isPremium(salonState),true,p.id)}<button class="table-seat bistro-chair ${p.id===current?'is-current':''} ${done?'is-seen':''}" aria-label="${txt(p.name)}${done?', déjà rencontré·e':''}" aria-pressed="${p.id===current}" ${done||preview||!current?'disabled':''} onclick="tableSelect('${p.id}')"><span class="bistro-avatar" aria-hidden="true" data-initial="${txt(p.name.slice(0,1))}"></span><b>${txt(p.name)}</b></button></div>`};
+ const seat=(p)=>{if(!p)return '<div class="bistro-chair is-empty"><span aria-hidden="true">♡</span><small>Chaise libre</small></div>';const done=seen.includes(p.id)&&p.id!==current;return `<div class="bistro-place">${preview?'':salonPhotoMarkup(MomentoSalon.isPremium(salonState)?p.name:'Profil privé','/home-portrait-'+(Number(p.id.slice(5))%2+1)+'.jpg',MomentoSalon.isPremium(salonState),true,p.id)}<button class="table-seat bistro-chair ${p.id===current?'is-current':''} ${done?'is-seen':''}" aria-label="${txt(p.name)}${done?', déjà rencontré·e':''}" aria-pressed="${p.id===current}" ${done||preview||!current?'disabled':''} onclick="tableSelect('${p.id}')"><span class="bistro-avatar" aria-hidden="true" data-initial="${txt(p.name.slice(0,1))}"></span><b>${txt(p.name)}</b></button></div>`};
  return `<section class="bistro-room" aria-label="Décor de bar, placement illustratif"><div class="bistro-bar" aria-hidden="true"><span>momento</span><i>♡</i><small>LE BAR DES PREMIERS BONJOURS</small></div><div class="bistro-floor">${Array.from({length:4},(_,i)=>`<div class="bistro-pair">${seat(slice[i*2])}<div class="bistro-table" aria-hidden="true"><i class="bistro-candle"></i><span>${index*4+i+1}</span></div>${seat(slice[i*2+1])}</div>`).join('')}</div><p class="bistro-caption">${preview?'Une ambiance à découvrir, un bonjour à partager.':'Décor d’essai · places illustratives, sans attribution de binôme.'}</p></section>${preview?'':`<div class="table-seat-pages"><button class="text-button" ${index===0?'disabled':''} onclick="tablePage(-1)" aria-label="Places précédentes">←</button><span>Places ${people.length?index*8+1:0}–${Math.min(people.length,(index+1)*8)} sur ${people.length}</span><button class="text-button" ${index>=pageCount-1?'disabled':''} onclick="tablePage(1)" aria-label="Places suivantes">→</button></div>`}`;
 }
 // Local illustration only: the roster is not a native presence or seat reservation.
@@ -46,46 +46,73 @@ function memberTableMarkup(){
   <h2 tabindex="-1">Table ronde</h2>
   <p class="micro" id="memberCount"></p>
   <div class="tour-table" id="memberCircle">
-   <button type="button" class="tour-coaster" data-member-gallery aria-controls="tablePhotos">Voir les photos<small>✧ Premium</small></button>
+   <button type="button" class="tour-coaster" data-member-gallery aria-controls="tablePhotos">Photos<small>✧ Premium</small></button>
    <div id="memberSeats"></div>
-   <div class="tour-seat tour-self"><span aria-hidden="true">♡</span>Vous</div>
   </div>
-  <div id="tablePhotos" class="salon-photo-grid" hidden></div>
   <button type="button" class="secondary" data-member-back hidden>Revenir à la table</button>
-  <div class="member-pages">
-   <button type="button" class="secondary" data-member-step="-1" aria-label="Participants précédents">←</button>
-   <span role="status" id="memberPage"></span>
-   <button type="button" class="secondary" data-member-step="1" aria-label="Participants suivants">→</button>
-  </div>
+  <div id="tablePhotos" class="salon-photo-grid" hidden></div>
+  <p id="circleStatus" role="status"></p>
  </section>`;
 }
 function memberTableRender(t,plan){
- const people=plan.filter(s=>s.person).map(s=>s.person);
- const pages=Math.ceil(people.length/3),premium=MomentoSalon.isPremium(salonState);
- t.memberPage=Math.max(0,Math.min(t.memberPage||0,pages-1));
- const start=t.memberPage*3,group=people.slice(start,start+3);
- const seats=$('#memberSeats'),signature=JSON.stringify([premium,people.length,group.map(p=>p.id)]);
+ const premium=MomentoSalon.isPremium(salonState),preview=callDemoFlow.state.phase==='preview';
+ const seats=$('#memberSeats'),signature=JSON.stringify([premium,preview,t.waitSeat,plan.map(s=>s.person?.id)]);
  if(seats.dataset.signature===signature)return;
  seats.dataset.signature=signature;
- $('#memberCount').textContent=people.length+' participant'+(people.length===1?'':'s')+' · Démonstration';
- const gallery=$('#tablePhotos');
- gallery.innerHTML=group.map(p=>salonPhotoMarkup(p.name,'/home-portrait-'+(Number(p.id.slice(5))%2+1)+'.jpg',premium,true,p.id)).join('');
+ const people=plan.filter(s=>s.person).map(s=>s.person);
+ const mine=Number.isInteger(t.waitSeat),free=plan.length-people.length-Number(mine);
+ $('#memberCount').textContent=people.length+' participants · '+free+' places libres · Démo';
+ const gallery=$('#tablePhotos'),circle=$('#memberCircle');
+ if(!premium){gallery.hidden=true;circle.hidden=false;$('[data-member-back]').hidden=true}
+ gallery.innerHTML=people.map(p=>salonPhotoMarkup(premium?p.name:'Profil privé','/home-portrait-'+(Number(p.id.slice(5))%2+1)+'.jpg',premium,true,p.id)).join('');
+ const photos=gallery.querySelectorAll('.salon-photo-button');
+ let index=0,photoIndex=0;
  seats.replaceChildren();
- group.forEach((p,i)=>{
-  const photo=gallery.querySelectorAll('.salon-photo-button')[i];
-  const seat=document.createElement('button');
-  seat.type='button';seat.className='tour-seat';seat.dataset.seat=i;
-  seat.setAttribute('aria-label',p.name+' · '+photo.getAttribute('aria-label'));
-  const name=document.createElement('b');name.textContent=p.name;
-  const portrait=document.createElement('img');portrait.alt='';portrait.src=photo.querySelector('img').getAttribute('src');
-  portrait.onerror=()=>{portrait.onerror=null;portrait.src='/profile-locked.svg'};
-  seat.append(portrait,name);
-  seat.addEventListener('click',()=>{if(photo.isConnected)photo.click()});
-  seats.append(seat);
- });
- $('#memberPage').textContent=pages? (start+1)+'–'+(start+group.length)+' sur '+people.length:'Aucun participant';
- $('.member-pages').querySelectorAll('button').forEach(button=>button.disabled=pages<2);
- $('[data-member-gallery]').disabled=!pages;
+ // Equal angular spacing per ring. Preserve the plan's seat order and empty slots.
+ const rings=plan.length===100?[32,26,20,14,8]:plan.length===50?[22,17,11]:[13,7];
+ circle.dataset.capacity=plan.length;
+ const size=plan.length===100?8:plan.length===50?11:18;
+ for(const [ring,count] of rings.entries()){
+  const radius=50-size/2-ring*(size+0.6);
+  for(let i=0;i<count;i++){
+   const slot=plan[index++],p=slot.person,self=slot.index===t.waitSeat;
+   const seat=document.createElement('button');
+   seat.type='button';seat.className='tour-seat '+(p?'occupied':self?'tour-self':'vacant');
+   seat.dataset.seat=slot.index;
+   const angle=Math.PI*2*i/count;
+   seat.style.left=(50+radius*Math.sin(angle))+'%';
+   seat.style.top=(50-radius*Math.cos(angle))+'%';
+   seat.style.width=seat.style.height=size+'%';
+   const label='Place '+(slot.index+1);
+   if(p){
+    const photo=photos[photoIndex++];
+    const portrait=document.createElement('img');portrait.alt='';portrait.src=photo.querySelector('img').getAttribute('src');
+    portrait.onerror=()=>{portrait.onerror=null;portrait.src='/profile-locked.svg'};
+    seat.append(portrait);
+    seat.setAttribute('aria-label',label+' · '+(premium?p.name:'Profil privé'));
+    seat.setAttribute('aria-haspopup','dialog');
+    seat.addEventListener('click',()=>{
+     if(!seat.isConnected||!photo.isConnected||callDemoFlow?.table!==t)return;
+     if(premium&&MomentoSalon.isPremium(salonState))salonPhotoOpen(photo);
+     else salonPhotoUpsell(label);
+    });
+   }else{
+    seat.textContent=self?'✓':'+';
+    seat.disabled=!preview;
+    seat.setAttribute('aria-label',label+(self?' · Vous, libérer ma place':' · M’installer ici'));
+    seat.addEventListener('click',()=>{
+     const f=callDemoFlow;
+     if(!seat.isConnected||f?.table!==t||f.state.phase!=='preview')return;
+     if(self)tableReleaseSeat();
+     else if(tableChooseSeat(slot.index)){t.callMinimized=true;tableCallWindowSync(f)}
+     seats.querySelector('[data-seat="'+slot.index+'"]')?.focus({preventScroll:true});
+    });
+   }
+   seats.append(seat);
+  }
+ }
+ $('#circleStatus').textContent=preview?(mine?'✓ Vous · Place '+(t.waitSeat+1)+' · Touchez à nouveau pour la libérer.':'Touchez + pour vous installer.'):'Touchez une personne pour voir sa carte.';
+ $('[data-member-gallery]').disabled=!people.length;
 }
 function memberTableBind(root){
  const circle=root.querySelector('#memberCircle'),gallery=root.querySelector('#tablePhotos');
@@ -96,15 +123,6 @@ function memberTableBind(root){
  }
  show.addEventListener('click',()=>MomentoSalon.isPremium(salonState)?toggle(true):salonPhotoUpsell());
  back.addEventListener('click',()=>toggle(false));
- function step(delta){
-  const f=callDemoFlow;if(!f?.table||!root.isConnected)return;
-  const plan=tableSeatingPlan(f.table.format?.capacity||20,f.state.blocked);
-  const pages=Math.ceil(plan.filter(s=>s.person).length/3);
-  if(pages<2)return;
-  f.table.memberPage=(f.table.memberPage+delta+pages)%pages;
-  memberTableRender(f.table,plan);
- }
- for(const button of root.querySelectorAll('[data-member-step]'))button.addEventListener('click',()=>step(Number(button.dataset.memberStep)));
  for(const surface of [circle,gallery]){
   let start=null,dragged=false;
   surface.addEventListener('pointerdown',e=>{
@@ -120,7 +138,7 @@ function memberTableBind(root){
    if(!start||start.id!==e.pointerId)return;
    const dx=e.clientX-start.x,dy=e.clientY-start.y;start=null;
    dragged=Math.hypot(dx,dy)>12;
-   if(!surface.hidden&&Math.abs(dx)>44&&Math.abs(dx)>Math.abs(dy)*1.4)step(dx<0?1:-1);
+
   });
   surface.addEventListener('click',e=>{
    if(dragged&&e.detail){e.preventDefault();e.stopPropagation();dragged=false}
@@ -140,7 +158,7 @@ function tableRoomRender(f){
  const signature=JSON.stringify([capacity,plan.map(s=>s.person?.id),t.waitSeat,t.seatTable]);
  if(map.dataset.plan!==signature){map.dataset.plan=signature;map.innerHTML=`<div class="table-map-bar" aria-hidden="true"><span>momento</span><small>LE COMPTOIR</small></div><p class="sr-only" id="tableMapKeys">Parcourez les chaises avec les flèches gauche et droite, Début et Fin. Entrée sélectionne une chaise libre. Le sélecteur de table ci-dessous propose les mêmes choix.</p><div class="table-map-floor" role="group" aria-label="Toutes les tables et toutes les chaises" aria-describedby="tableMapKeys">${Array.from({length:capacity/2},(_,i)=>`<div class="table-map-pair ${t.seatTable===i+1?'is-inspected':''}">${plan.slice(i*2,i*2+2).map(seat=>`<button type="button" class="table-map-seat ${seat.person?'is-occupied':seat.index===t.waitSeat?'is-mine':'is-free'}" data-room-seat="${seat.index}" data-seat-state="${seat.person?'occupied':seat.index===t.waitSeat?'mine':'free'}" tabindex="${seat.index===(t.seatTable-1)*2?'0':'-1'}" aria-label="Table ${seat.table}, chaise ${seat.side}, ${seat.person?'occupée par un profil fictif':seat.index===t.waitSeat?'votre choix local':'libre, choisir pour attendre'}" aria-pressed="${seat.index===t.waitSeat}"><span aria-hidden="true">${seat.person?'●':seat.index===t.waitSeat?'✓':'+'}</span></button>`).join('<span class="table-map-table" aria-hidden="true"><i></i><b>'+String(i+1).padStart(2,'0')+'</b></span>')}</div>`).join('')}</div>`;}
  const selected=plan.filter(s=>s.table===t.seatTable);$('#tableInspectNumber').value=String(t.seatTable);$('#tableInspectSummary').textContent=selected.filter(s=>!s.person&&s.index!==t.waitSeat).length+' chaise(s) libre(s) · placement fictif';
- const inspector=$('#tableInspectedSeats'),inspectorSignature=JSON.stringify([signature,MomentoSalon.isPremium(salonState),f.state.phase,t.participants,[...t.seen]]);if(inspector.dataset.signature!==inspectorSignature){inspector.dataset.signature=inspectorSignature;inspector.innerHTML=selected.map(seat=>{const self=seat.index===t.waitSeat,p=seat.person;return `<div class="table-inspected-seat ${p?'is-occupied':self?'is-mine':'is-free'}"><span class="table-chair-label">CHAISE ${seat.side}</span>${p?`${salonPhotoMarkup(p.name,'/home-portrait-'+(Number(p.id.slice(5))%2+1)+'.jpg',MomentoSalon.isPremium(salonState),true,p.id)}<span class="table-inspected-note">Profil fictif installé</span>${f.state.phase!=='preview'&&t.participants.includes(p.id)&&!t.seen.has(p.id)?`<button type="button" class="text-button" data-room-peer="${p.id}">Voir ce prénom pendant l’essai</button>`:''}`:`<span class="table-empty-chair" aria-hidden="true">${self?'✓':'♡'}</span><b>${self?'Votre place d’attente':'Une chaise vous attend'}</b><button type="button" class="${self?'secondary':'primary'}" data-room-${self?'leave':'choose'}="${seat.index}" ${f.state.phase!=='preview'?'disabled':''}>${self?'Libérer mon choix':'M’installer ici'}</button>`}</div>`}).join('');}
+ const inspector=$('#tableInspectedSeats'),inspectorSignature=JSON.stringify([signature,MomentoSalon.isPremium(salonState),f.state.phase,t.participants,[...t.seen]]);if(inspector.dataset.signature!==inspectorSignature){inspector.dataset.signature=inspectorSignature;inspector.innerHTML=selected.map(seat=>{const self=seat.index===t.waitSeat,p=seat.person;return `<div class="table-inspected-seat ${p?'is-occupied':self?'is-mine':'is-free'}"><span class="table-chair-label">CHAISE ${seat.side}</span>${p?`${salonPhotoMarkup(MomentoSalon.isPremium(salonState)?p.name:'Profil privé','/home-portrait-'+(Number(p.id.slice(5))%2+1)+'.jpg',MomentoSalon.isPremium(salonState),true,p.id)}<span class="table-inspected-note">Profil fictif installé</span>${MomentoSalon.isPremium(salonState)&&f.state.phase!=='preview'&&t.participants.includes(p.id)&&!t.seen.has(p.id)?`<button type="button" class="text-button" data-room-peer="${p.id}">Voir ce prénom pendant l’essai</button>`:''}`:`<span class="table-empty-chair" aria-hidden="true">${self?'✓':'♡'}</span><b>${self?'Votre place d’attente':'Une chaise vous attend'}</b><button type="button" class="${self?'secondary':'primary'}" data-room-${self?'leave':'choose'}="${seat.index}" ${f.state.phase!=='preview'?'disabled':''}>${self?'Libérer mon choix':'M’installer ici'}</button>`}</div>`}).join('');}
  const chosen=mine?plan[t.waitSeat]:null;$('#tableSeatStatus').textContent=chosen?`Votre choix : table ${chosen.table}, chaise ${chosen.side}. ${f.state.phase==='preview'?'En attente du prochain tour dans cet essai. Ce choix seul ne consomme aucune entrée.':'Repère local conservé pendant votre échange.'}`:'Choisissez une chaise libre pour patienter, sans appel, chrono ni entrée consommée.';
  const root=map.closest('.roundtable-demo');root.dataset.roomPhase=f.state.phase;root.dispatchEvent(new CustomEvent('bistro-seating-update'));
 }
@@ -187,7 +205,7 @@ function roundtableMount(f){
  document.body.classList.add('roundtable-mode');page='table';setExperiencePage('table');
  const root=app.querySelector('.conversation-demo');root.classList.add('roundtable-demo');root.dataset.roomCapacity=String(f.table.format?.capacity||20);root.dataset.roomTheme=MomentoThemes.get(f.table.theme).slug;root.querySelector('h1').textContent=f.table.title;root.querySelector('.home-eyebrow').textContent='LE SALON · UNE TABLE, DES POSSIBILITÉS';root.querySelector('.conversation-intro').textContent='Préparez vos envies avant le premier tête-à-tête. Essai local avec des profils fictifs, sans appel distant.';
  const toolbar=document.createElement('div');toolbar.className='table-toolbar';toolbar.innerHTML='<span><i></i> Table de démonstration</span><span id="tableRound"></span><span id="tableCredit"></span><span id="tableClock">05:00</span>';root.querySelector('.conversation-intro').after(toolbar);const mobileNav=document.createElement('nav');mobileNav.className='room-mobile-nav';mobileNav.setAttribute('aria-label','Navigation du salon');const title=document.createElement('strong');title.textContent=f.table.title;const leave=document.createElement('button');leave.type='button';leave.textContent='Quitter le salon';leave.addEventListener('click',callDemoExit);mobileNav.append(title,leave);root.prepend(mobileNav);if(liveStatus?.admin){const reset=document.createElement('button');reset.type='button';reset.className='theme-icon-action';reset.textContent='↻';reset.title='Réinitialiser cette table d’essai';reset.setAttribute('aria-label',reset.title);reset.addEventListener('click',()=>adminResetRehearsal('table'));toolbar.append(reset)}
- const layout=document.createElement('div');layout.className='table-layout';root.append(layout);const room=document.createElement('div');room.className='table-room-column';room.innerHTML=memberTableMarkup()+'<details class="table-optional-room"><summary>Choisir une chaise</summary>'+tableRoomMarkup(f.table.format?.capacity||20)+'</details>';layout.append(room);tableRoomBind(root);memberTableBind(root);
+ const layout=document.createElement('div');layout.className='table-layout';root.append(layout);const room=document.createElement('div');room.className='table-room-column';room.innerHTML=memberTableMarkup()+'<details class="table-optional-room"><summary>Plan détaillé et accès clavier</summary>'+tableRoomMarkup(f.table.format?.capacity||20)+'</details>';layout.append(room);tableRoomBind(root);memberTableBind(root);
  MomentoThemes.mount(room,root.dataset.roomTheme);
  const browse=document.createElement('button');browse.type='button';browse.className='secondary member-browse';browse.textContent='Voir la table ronde';
  browse.addEventListener('click',()=>{const title=room.querySelector('.member-table h2');title.focus({preventScroll:true});title.scrollIntoView?.({block:'start'})});

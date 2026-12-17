@@ -341,8 +341,6 @@
 .member-table .tour-seat b{max-width:100%;overflow-wrap:anywhere}
 .member-table #tablePhotos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-width:360px;margin:24px auto}
 .member-table .salon-photo-card{min-width:0}
-.member-pages{display:flex;align-items:center;justify-content:center;gap:12px;font:600 14px Manrope,sans-serif}
-.member-pages button{min-width:44px;min-height:44px;font-size:19px;padding:6px}
 .member-browse{display:block;margin:10px auto;min-height:44px}
 .roundtable-demo .table-room-column{width:100%;max-width:48rem;margin-inline:auto}
 @media(min-width:1280px){

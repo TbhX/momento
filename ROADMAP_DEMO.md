@@ -85,3 +85,9 @@ Contrôles locaux : Chromium, 15 vues publiques et membres, API simulées, 320 �
 Les huit thèmes entourent un plateau inspiré du tour sans compte. Chaque place ouvre sa fiche et le centre reprend le thème sélectionné. Dans la répétition membre, les portraits et la place « Vous » sont circulaires. Les pages retrouvent les réglages typographiques précédents, toujours avec les polices locales.
 
 Contrôles Chromium à 320, 390 et 1440 px, avec API simulée : ouverture des huit thèmes et du centre, changement de groupe par glissement sans ouverture de photo, invitation Premium au clic en formule gratuite. Aucun essai sur téléphone physique ni lecture de photos privées réelles.
+
+### Toutes les places visibles, sans pagination
+
+La table membre affiche le plan complet en anneaux de 20, 50 ou 100 places. Le signe + installe la personne en attente ; la coche libère sa place avant le départ. Ce choix ne démarre pas la rencontre. Les portraits ouvrent une carte flottante : place anonyme en Gratuit, prénom et portrait illustratif en Premium. Le plan détaillé reste accessible au clavier. Le geste de changement de partenaire reste réservé à la conversation.
+
+Vérification locale dans Chromium à 320, 390 et 1440 px : le centre de chaque siège est cliquable sur les trois plans simulés ; installation, libération et carte privée essayées sur le format 20. Sur les grands formats, les cibles restent petites sur téléphone : vérifier le confort tactile sur appareils physiques. Pas de réservation distante.

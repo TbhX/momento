@@ -922,6 +922,25 @@ test('a gesture stays with its starting partner and pointer; free side cards nev
  }finally{v.dom.window.close()}
 });
 
+test('tour invitations follow the session across discovery pages and the final choice',async()=>{
+ for(const member of [false,true]){
+  const v=await experience(member,{email:true,emailSignup:true}),{window:w,document:d,calls}=v;
+  try{
+   for(const page of ['home','concept','tablePreview']){
+    await w.go(page);
+    const button=d.querySelector('#app [data-public-tour]');
+    assert.match(button.textContent,member?/Essayer la démo/:/Essayer un tour sans compte/);
+    if(member)assert.doesNotMatch(d.querySelector('#app').innerHTML,/sans compte/i);
+   }
+   const before=calls.length;
+   d.querySelector('[data-public-tour]').click();
+   for(let i=0;i<3;i++)d.querySelector('[data-tour-pass]').click();
+   assert.equal(d.querySelector('[data-tour-account]').textContent,member?'Préparer mes envies':'Créer mon compte');
+   assert.equal(calls.length,before);
+  }finally{v.dom.window.close()}
+ }
+});
+
 test('visitor can open Salons, finish a timed public tour and check pilot status without an account',async()=>{
  const v=await experience(false,{},false,'#salons'),{window:w,document:d,calls}=v;try{
   assert.equal(w.location.pathname,'/speed-dating/');assert.equal(d.querySelector('#authEmailForm'),null);

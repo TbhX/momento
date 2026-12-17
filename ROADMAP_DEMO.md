@@ -91,3 +91,9 @@ Contrôles Chromium à 320, 390 et 1440 px, avec API simulée : ouverture des hu
 La table membre affiche le plan complet en anneaux de 20, 50 ou 100 places. Le signe + installe la personne en attente ; la coche libère sa place avant le départ. Ce choix ne démarre pas la rencontre. Les portraits ouvrent une carte flottante : place anonyme en Gratuit, prénom et portrait illustratif en Premium. Le plan détaillé reste accessible au clavier. Le geste de changement de partenaire reste réservé à la conversation.
 
 Vérification locale dans Chromium à 320, 390 et 1440 px : le centre de chaque siège est cliquable sur les trois plans simulés ; installation, libération et carte privée essayées sur le format 20. Sur les grands formats, les cibles restent petites sur téléphone : vérifier le confort tactile sur appareils physiques. Pas de réservation distante.
+
+### 17 décembre 2026 — Démo après connexion
+
+Sur l’accueil, le concept et l’aperçu de la table, les membres voient « Essayer la démo ». Ouvrir la démo dès la connexion initialise le salon local avant de lire la formule, même sans visite préalable des salons. À la fin, le membre peut préparer ses envies ; le visiteur peut créer un compte si les inscriptions sont ouvertes.
+
+650 tests locaux et build Pages réussis. Chromium local à 390 px avec API simulée : trois entrées vérifiées pour les deux publics et trois passages jusqu’au choix final. Reste à vérifier sur téléphone physique avec une session réelle. Aucun changement de schéma ni ouverture des appels.

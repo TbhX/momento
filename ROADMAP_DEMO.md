@@ -79,3 +79,9 @@ Le menu visiteur donne directement accès au concept, à la table ronde et aux f
 DM Sans et Manrope sont livrées par Momento avec leurs licences. La politique de chargement limite les polices à la même origine. Une photo agrandie du salon se ferme et sort du dialogue en arrière-plan ou à la navigation. Les erreurs inattendues au chargement d’une vue membre donnent une action de reprise sans afficher le détail technique.
 
 Contrôles locaux : Chromium, 15 vues publiques et membres, API simulées, 320 × 568, 390 × 844 et 1280 × 800. Aucun débordement horizontal mesuré dans le cadre principal et l’en-tête. Les tests couvrent aussi le retour au clavier, la reprise après erreur et la fermeture du portrait sans toucher aux autres dialogues. Administration authentifiée, téléphones physiques et appels à deux restent à vérifier séparément. Poursuivre la suppression des événements HTML intégrés avant de durcir les scripts sur tout le site.
+
+## 17 décembre 2026 — Une table circulaire
+
+Les huit thèmes entourent un plateau inspiré du tour sans compte. Chaque place ouvre sa fiche et le centre reprend le thème sélectionné. Dans la répétition membre, les portraits et la place « Vous » sont circulaires. Les pages retrouvent les réglages typographiques précédents, toujours avec les polices locales.
+
+Contrôles Chromium à 320, 390 et 1440 px, avec API simulée : ouverture des huit thèmes et du centre, changement de groupe par glissement sans ouverture de photo, invitation Premium au clic en formule gratuite. Aucun essai sur téléphone physique ni lecture de photos privées réelles.

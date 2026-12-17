@@ -1403,3 +1403,22 @@ test('member load failures keep technical details private and retry the same vie
   assert.deepEqual(destinations,['friends']);assert.ok(attempts);
  }finally{v.dom.window.close()}
 });
+
+test('the round board opens the selected theme from its centre without starting a call',async()=>{
+ const v=await experience(false),{window:w,document:d,calls}=v;
+ try{
+  await w.go('tablePreview');
+  const centre=()=>d.querySelector('.round-board [data-open-theme]');
+  const initial=centre(),count=calls.length;
+  const seats=[...d.querySelectorAll('.round-board [data-theme]')];
+  assert.equal(new Set(seats.map(b=>b.style.getPropertyValue('--angle'))).size,8);
+  seats.find(b=>b.dataset.theme==='travel').click();
+  d.querySelector('.lounge-window').close();
+  initial.click();assert.equal(d.querySelector('.lounge-window').open,false);
+  assert.match(centre().textContent,/Voyages/);
+  centre().click();
+  assert.ok(d.querySelector('.lounge-window').open);
+  assert.equal(d.querySelector('#themeSelectionTitle').textContent,'La prochaine escale');
+  assert.equal(calls.length,count);
+ }finally{v.dom.window.close()}
+});

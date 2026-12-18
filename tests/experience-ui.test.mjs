@@ -1584,13 +1584,16 @@ test('Music uses only opted-in Momento favorites and keeps the demo player local
  try{
   await openThemedTable(w);w.tableDemoOpen('music');w.pauseCallClock();w.tableFilter('all');
   const box=d.querySelector('.table-music-affinity'),result=box.querySelector('[data-music-result]');
-  box.querySelector('[data-music-example]').click();
-  assert.match(result.textContent,/sans accord/);
-  box.querySelector('[data-music-share]').click();
+  const consent=box.querySelector('[data-music-share]');
+  box.querySelector('[data-music-title]').value='Ain’t No Sunshine';box.querySelector('[data-music-artist]').value='Bill Withers';
+  consent.click();
   assert.match(result.textContent,/réservé au Premium/);assert.doesNotMatch(result.textContent,/Alex|2 morceaux/);
-  w.setCallPremium(true);w.tablePreferencesChanged();assert.match(result.textContent,/2 morceaux en commun avec Alex/);
-  box.querySelector('[data-music-share]').click();assert.match(result.textContent,/sans accord/);
-  box.querySelector('[data-music-share]').click();
+  w.setCallPremium(true);w.tablePreferencesChanged();
+  assert.match(result.textContent,/Aucun favori en commun.*favoris de démo/);
+  consent.click();assert.match(result.textContent,/sans accord/);
+  box.querySelector('[data-music-example]').click();
+  assert.equal(consent.checked,false);assert.match(result.textContent,/sans accord/);assert.equal(played.length,0);
+  consent.click();assert.match(result.textContent,/2 morceaux en commun avec Alex/);
   const select=box.querySelector('[data-music-sample]');select.value='bleu';select.dispatchEvent(new w.Event('change',{bubbles:true}));
   w.callDemoStart();w.callSessionPeerArrived();
   assert.equal(w.callRehearsal().personId,'demo-1');

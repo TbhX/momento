@@ -211,8 +211,9 @@ function tableRoomBind(root){
 function tableMusicPreferences(f,anchor){
  const box=document.createElement('details');box.className='table-music-affinity';
  box.innerHTML='<summary>Affinités musicales</summary><p class="micro">Essai local, profils fictifs. Sans Spotify. Rien n’est envoyé ni conservé après cette visite.</p><fieldset><legend>Jusqu’à trois favoris Momento</legend>'+
-  Array.from({length:3},(_,i)=>'<div class="table-music-row"><label>Titre '+(i+1)+'<input data-music-title maxlength="80" autocomplete="off"></label><label>Artiste '+(i+1)+'<input data-music-artist maxlength="80" autocomplete="off"></label></div>').join('')+
-  '<button class="text-button" type="button" data-music-example>Remplir avec les titres de démo</button></fieldset>'+
+  '<p class="micro">Les profils fictifs ne partagent que des titres Momento. Pour voir une affinité dans cette démo, essayez leurs favoris.</p>'+
+  '<button class="text-button" type="button" data-music-example>Remplir avec les favoris de démo</button>'+
+  Array.from({length:3},(_,i)=>'<div class="table-music-row"><label>Titre '+(i+1)+'<input data-music-title maxlength="80" autocomplete="off"></label><label>Artiste '+(i+1)+'<input data-music-artist maxlength="80" autocomplete="off"></label></div>').join('')+'</fieldset>'+
   '<label class="check"><input type="checkbox" data-music-share> Utiliser ces titres pour les affinités et afficher mon prénom aux Premium quand on a un morceau en commun.</label><p data-music-result role="status"></p>'+
   '<label>Extrait à écouter pendant l’essai <select data-music-sample><option value="">Aucun extrait</option>'+MomentoThemes.sampleTracks.map(t=>'<option value="'+t.id+'">'+t.title+' · Momento</option>').join('')+'</select></label><small>Extraits originaux Momento. Lecture locale, sans diffusion au partenaire.</small>';
  anchor.after(box);
@@ -240,7 +241,7 @@ function tableMusicHint(f){
  for(const field of box.querySelectorAll('input,button,select'))field.disabled=f.state.phase!=='preview'||t.waiting===true||!!f.waitingPeer;
  const premium=MomentoSalon.isPremium(salonState),people=tableCompatible(t.gender,f.state.blocked,t).filter(p=>!t.event.met.includes(p.id));
  const matches=t.musicTaste?.enabled&&premium?MomentoThemes.musicRanking(people,t.musicTaste).filter(x=>x.count):[];
- const message=!t.musicTaste?.enabled?'Facultatif : sans accord, la rotation habituelle s’applique.':!premium?'Le détail des affinités est réservé au Premium.':matches.length?matches.slice(0,3).map(({person,count})=>count+' morceau'+(count===1?'':'x')+' en commun avec '+person.name).join(' · ')+' (démo)':'Aucun favori en commun parmi les profils compatibles.';
+ const message=!t.musicTaste?.enabled?'Facultatif : sans accord, la rotation habituelle s’applique.':!premium?'Le détail des affinités est réservé au Premium.':matches.length?matches.slice(0,3).map(({person,count})=>count+' morceau'+(count===1?'':'x')+' en commun avec '+person.name).join(' · ')+' (démo)':'Aucun favori en commun. Essayez les favoris de démo ou élargissez vos critères.';
  if(status.textContent!==message)status.textContent=message;
 }
 function tableStopMusic(f){

@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 18 décembre 2026 — Une seule table pour choisir son ambiance
+
+Sur /speed-dating/, les huit thèmes restent autour du cercle. Le résumé se lit dans la fiche du salon. La découverte ne charge plus le moteur 3D et ne répète plus le plan, ses commandes ni le bandeau sous le cercle.
+
+652 tests locaux et build Pages réussis, dont un contrôle du changement de thème sans chargement du plan. Aucun avis connu signalé par pnpm audit --prod. Restent à vérifier le confort tactile sur appareil physique et le parcours à deux en préproduction. Les rencontres et ventes réelles restent fermées.
+
 ## 14 décembre 2026 — Un premier tête-à-tête sans compte
 
 Le tour rapide présente Camille en plein écran sur mobile : bref salut vidéo extrait du film Momento, portrait fixe, chrono circulaire et deux réponses par thème. Une relance précède le choix privé. Le mode audio lit les répliques fictives sur demande avec une voix française locale si disponible, sinon les sous-titres restent affichés. Aucun accès micro ou caméra. Le pilote partage la présentation mais conserve ses propres délais.

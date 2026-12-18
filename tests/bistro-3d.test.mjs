@@ -25,3 +25,17 @@ test('20, 50 and 100 seats fit the overview on wide and portrait screens, includ
  for(const capacity of [20,50,100]){const l=roomLayout(capacity);assert.equal(l.tables,capacity/2);assert.equal(l.centers.length,capacity/2);for(const p of l.centers){assert.ok(Math.abs(p.x)+.85<l.width/2);assert.ok(Math.abs(p.z)+1.7<l.depth/2)}for(const aspect of [.35,.6,1,1.78,3.2])for(const yaw of [0,.12,.65]){const b=overviewBounds(l.width,l.depth,aspect,yaw);assert.ok(Number.isFinite(b.halfHeight));assert.equal(b.halfWidth,b.halfHeight*aspect);for(const p of b.points){assert.ok(Math.abs(p.x)<b.halfWidth);assert.ok(p.y>b.centerY-b.halfHeight&&p.y<b.centerY+b.halfHeight)}}}
  assert.equal(roomLayout(999).capacity,20);
 });
+
+test('theme discovery keeps just the round selector and never loads the room engine',async()=>{
+ const dom=new JSDOM('<main id="app"></main>',{runScripts:'outside-only'});
+ const w=dom.window,app=w.document.querySelector('main');
+ w.WebGL2RenderingContext=function(){};
+ w.eval(source);
+ for(const theme of ['music','travel']){
+  app.innerHTML=`<section class="table-public-teaser" data-room-theme="${theme}"><div class="lounge-board round-board"></div></section>`;
+  await tick();
+  assert.equal(app.querySelector('.round-board').parentElement.childElementCount,1);
+  assert.equal(w.document.querySelector('script[src="/bistro-3d-engine.js"]'),null);
+ }
+ w.close();
+});

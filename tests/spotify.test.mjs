@@ -50,7 +50,7 @@ test('Spotify requests use Pages-compatible manual redirects and never follow a 
  f.fetcher=async()=>{throw Error('private upstream details')};await assert.rejects(spotifyRoute(req('/api/spotify/likes'),f),/spotify_library_unavailable/);
 });
 test('failed browser return offers a safe exit without echoing provider parameters',async()=>{
- const r=spotifyCallbackFailure(Error('private callback details'));assert.equal(r.status,503);assert.match(r.headers.get('Content-Type'),/text\/html/);const body=await r.text();assert.match(body,/Revenir aux salons/);assert.doesNotMatch(body,/private callback details/);
+ const r=spotifyCallbackFailure(Error('private callback details'));assert.equal(r.status,503);assert.match(r.headers.get('Content-Type'),/text\/html/);const body=await r.text();assert.match(body,/href="\/\?salon=music#table-ronde">Revenir au salon Musique/);assert.doesNotMatch(body,/private callback details/);
 });
 
 test('Spotify reads one page and never follows pagination beyond twenty likes',async()=>{

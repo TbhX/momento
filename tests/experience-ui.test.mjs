@@ -1546,3 +1546,57 @@ test('Spotify return restores the music picker without assuming library authoriz
   }finally{v.dom.window.close()}
  }
 });
+
+test('Spotify return avoids a home flash and opens Music without waiting for account status',async()=>{
+ const v=await experience(true);
+ const {window:w,document:d}=v;
+ const fetch=w.fetch;
+ let releaseStatus,releaseMember,finished=false;
+ try{
+  w.history.replaceState(null,'','/?salon=music&spotify=cancelled#table-ronde');
+  w.fetch=(path,options)=>{
+   if(path==='/api/me')return new Promise(resolve=>{releaseMember=()=>resolve(fetch(path,options))});
+   if(path==='/api/service/status')return new Promise(resolve=>{releaseStatus=()=>resolve(fetch(path,options))});
+   return fetch(path,options);
+  };
+  const returning=w.initAccount().then(()=>{finished=true});
+  assert.match(d.querySelector('#app').textContent,/Retour au salon Musique/);
+  for(let i=0;i<30&&!releaseMember;i++)await new Promise(r=>setTimeout(r,5));
+  assert.ok(releaseMember);releaseMember();
+  for(let i=0;i<30&&!d.querySelector('.vibe-spotify')?.open;i++)await new Promise(r=>setTimeout(r,5));
+  assert.equal(finished,false);
+  assert.match(d.querySelector('.vibe-spotify [data-spotify-status]').textContent,/annulée/);
+  assert.equal(d.activeElement,d.querySelector('.vibe-spotify [data-spotify-load]'));
+  assert.ok(releaseStatus);releaseStatus();await returning;
+ }finally{v.dom.window.close()}
+});
+
+test('Music uses only opted-in Momento favorites and keeps the demo player local',async()=>{
+ const v=await experience(true),{window:w,document:d,calls}=v;
+ const played=[];let stopped=0;
+ w.AudioContext=class{
+  currentTime=0; destination={};
+  createOscillator(){return {frequency:{value:0},connect(){},start(at){played.push(at)},stop(){}}}
+  createGain(){return {gain:{setValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}}}
+  resume(){return Promise.resolve()}
+  close(){stopped++;return Promise.resolve()}
+ };
+ try{
+  await openThemedTable(w);w.tableDemoOpen('music');w.pauseCallClock();w.tableFilter('all');
+  const box=d.querySelector('.table-music-affinity'),result=box.querySelector('[data-music-result]');
+  box.querySelector('[data-music-example]').click();
+  assert.match(result.textContent,/sans accord/);
+  box.querySelector('[data-music-share]').click();
+  assert.match(result.textContent,/réservé au Premium/);assert.doesNotMatch(result.textContent,/Alex|2 morceaux/);
+  w.setCallPremium(true);w.tablePreferencesChanged();assert.match(result.textContent,/2 morceaux en commun avec Alex/);
+  box.querySelector('[data-music-share]').click();assert.match(result.textContent,/sans accord/);
+  box.querySelector('[data-music-share]').click();
+  const select=box.querySelector('[data-music-sample]');select.value='bleu';select.dispatchEvent(new w.Event('change',{bubbles:true}));
+  w.callDemoStart();w.callSessionPeerArrived();
+  assert.equal(w.callRehearsal().personId,'demo-1');
+  const player=d.querySelector('.table-music-player');assert.match(player.textContent,/Minuit bleu/);assert.equal(played.length,0);
+  player.querySelector('button').click();assert.equal(played.length,8);
+  w.tableConfirmSelect('demo-0');assert.equal(stopped,1);assert.notEqual(d.querySelector('.table-music-player'),player);
+  assert.ok(calls.every(path=>!path.startsWith('/api/spotify')));
+ }finally{v.dom.window.close()}
+});

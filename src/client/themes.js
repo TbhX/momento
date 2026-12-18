@@ -118,7 +118,7 @@
  if(slug==='profession')details.job=shortText(raw.details?.job);
  return{choices:fields.map(([,options],i)=>[...new Set(Array.isArray(raw.choices?.[i])?raw.choices[i]:[])].filter(x=>options.includes(x)).slice(0,choiceLimit(slug,i))),note:shortText(raw.note,180),details}}
  function extraFields(slug){
- if(slug==='music')return '<p>Import Spotify facultatif · 20 titres aimés récents, choisissez le morceau qui vous représente. Vos interlocuteurs pourront l’écouter sur Spotify si vous leur partagez son lien.</p><div class="theme-preference-actions"><button type="button" class="secondary" data-spotify-connect>Connecter Spotify</button><button type="button" class="secondary" data-spotify-load>Afficher mes titres aimés</button><button type="button" class="text-button" data-spotify-disconnect>Déconnecter Spotify</button></div><p role="status" data-spotify-status></p><div data-spotify-likes></div><label>Lien d’un morceau Spotify<input type="url" maxlength="500" data-spotify-manual placeholder="https://open.spotify.com/track/…"></label><button type="button" class="secondary" data-spotify-use>Choisir ce morceau</button><div data-spotify-manual-card></div><small>Essai Spotify limité aux comptes autorisés dans l’application de développement.</small><label>Ma playlist Spotify de titres aimés<input data-detail="spotify" type="url" maxlength="500" placeholder="https://open.spotify.com/playlist/…"></label><p>Dans Spotify, ajoutez les titres aimés que vous souhaitez partager à une playlist, puis copiez son lien via Partager. Collez ce lien ici : cette option fonctionne sans connecter votre compte Spotify.</p><div data-spotify-actions hidden><a data-spotify-open target="_blank" rel="noopener noreferrer">Ouvrir dans Spotify ↗</a><button type="button" class="secondary" data-spotify-copy>Copier le lien à partager</button></div><small>Le lien est copié uniquement à votre demande. Aucun envoi aux membres ni import automatique de vos likes.</small>';
+ if(slug==='music')return '<label>Ma playlist Spotify · facultatif<input data-detail="spotify" type="url" maxlength="500" placeholder="https://open.spotify.com/playlist/…"></label><div data-spotify-actions hidden><a data-spotify-open target="_blank" rel="noopener noreferrer">Ouvrir dans Spotify ↗</a><button type="button" class="secondary" data-spotify-copy>Copier le lien à partager</button></div><small>Ce lien reste privé tant que vous ne le partagez pas.</small>';
  if(slug==='nearby')return '<label>Mon rayon souhaité<select data-detail="radiusKm">'+[1,5,10,15,20].map(n=>'<option value="'+n+'">'+n+' km maximum</option>').join('')+'</select></label><p>La distance est estimée à vol d’oiseau autour de votre position. Dans cet essai, les lieux des participants sont fictifs. Votre position sert uniquement au calcul sur cet appareil.</p><button type="button" class="secondary" data-nearby-locate>Lancer mon radar de proximité</button><button type="button" class="text-button" data-nearby-clear>Oublier ma position</button><p role="status" data-nearby-status>Sans position, aucun profil de proximité ne sera proposé.</p>';
  if(slug==='travel')return '<label>D’autres pays qui me tentent<input data-detail="otherCountries" maxlength="120" placeholder="Par exemple : Islande, Pérou, Nouvelle-Zélande"></label>';
  if(slug==='sport')return '<label>Un autre sport que je pratique<input data-detail="otherSports" maxlength="120" placeholder="Par exemple : escrime, surf, équitation"></label>';
@@ -127,12 +127,46 @@
  if(slug==='random')return '<p>Ordre aléatoire parmi les profils compatibles avec vos envies. Vos blocages et les personnes déjà rencontrées restent exclus.</p>';
  return '<p>Pour le moment : cinéma, livres, musées, cuisine, théâtre ou jeux. Vous pouvez laisser ces choix ouverts.</p>';
  }
+ function musicPicker(){
+  return `<details class="vibe-spotify">
+   <summary><i class="song-vinyl" aria-hidden="true"></i><span class="song-title"><strong data-song-title>Mon morceau</strong><small data-song-by>Choisir sur Spotify · facultatif</small></span><span class="vibe-chevron" aria-hidden="true"></span></summary>
+   <div class="song-picker">
+    <div data-spotify-manual-card></div>
+    <div class="song-sources"><button type="button" class="secondary" data-spotify-load>Mes titres aimés</button><button type="button" class="secondary" data-song-link aria-expanded="false">Coller un lien</button></div>
+    <div data-song-entry hidden><label>Lien du morceau<input type="url" autocomplete="off" maxlength="500" data-spotify-manual placeholder="https://open.spotify.com/track/…"></label><button type="button" class="secondary" data-spotify-use>Choisir ce morceau</button></div>
+    <p role="status" data-spotify-status></p>
+    <div data-spotify-likes></div>
+    <div class="song-account"><button type="button" class="text-button" data-spotify-connect>Connecter Spotify</button><button type="button" class="text-button" data-spotify-disconnect>Déconnecter</button></div>
+    <small>20 derniers titres aimés · accès Spotify sur invitation. Un lien fonctionne aussi sans connexion.</small>
+   </div>
+  </details>`;
+ }
+ function songTitle(track){
+  const copy=document.createElement('span');copy.className='song-title';
+  const name=document.createElement('strong');name.textContent=track.name;copy.append(name);
+  if(track.artists){const artist=document.createElement('small');artist.textContent=track.artists;copy.append(artist)}
+  copy.title=[track.name,track.artists].filter(Boolean).join(' — ');
+  return copy;
+ }
  function spotifyTrackCard(track){
   const card=document.createElement('div');card.className='spotify-track-card';if(!track||!/^[A-Za-z0-9]{22}$/.test(track.id))return card;
-  const url='https://open.spotify.com/track/'+track.id,title=document.createElement('strong'),listen=document.createElement('a'),share=document.createElement('button'),status=document.createElement('small');
-  title.textContent=track.artists?track.name+' — '+track.artists:track.name;listen.href=url;listen.target='_blank';listen.rel='noopener noreferrer';listen.textContent='Écouter sur Spotify ↗';share.type='button';share.className='secondary';share.textContent='Partager le morceau';status.setAttribute('role','status');
-  share.addEventListener('click',async()=>{try{if(navigator.share){await navigator.share({title:title.textContent,url});return}await navigator.clipboard.writeText(url);status.textContent='Lien copié. Envoyez-le à votre interlocuteur.'}catch(e){if(e.name==='AbortError'||!card.isConnected)return;status.textContent='Copiez le lien du morceau : ';const field=document.createElement('input');field.readOnly=true;field.value=url;status.append(field);field.select()}});
-  card.append(title,listen,share,status);return card;
+  const url='https://open.spotify.com/track/'+track.id,title=songTitle(track),listen=document.createElement('a'),share=document.createElement('button'),status=document.createElement('small');
+  const disc=document.createElement('i');disc.className='song-vinyl';disc.setAttribute('aria-hidden','true');
+  listen.href=url;listen.target='_blank';listen.rel='noopener noreferrer';listen.textContent='Spotify ↗';listen.setAttribute('aria-label','Écouter sur Spotify : '+title.title+' (nouvel onglet)');
+  share.type='button';share.textContent='Partager';share.setAttribute('aria-label','Partager le lien de '+title.title);status.setAttribute('role','status');
+  share.addEventListener('click',async()=>{
+   if(!card.isConnected||share.disabled)return;
+   share.disabled=true;status.replaceChildren();
+   try{
+    if(navigator.share){await navigator.share({title:title.title,url});return}
+    await navigator.clipboard.writeText(url);
+    if(card.isConnected)status.textContent='Lien copié.';
+   }catch(e){
+    if(e.name==='AbortError'||!card.isConnected)return;
+    const field=document.createElement('input');field.readOnly=true;field.value=url;field.setAttribute('aria-label','Lien du morceau à copier');status.append(field);field.select();
+   }finally{share.disabled=false}
+  });
+  card.append(disc,title,listen,share,status);return card;
  }
  function bindSpotifyImport(panel,isActive,onTrack){
  let generation=0,busy=false,tracks=[],selected=null;const status=panel.querySelector('[data-spotify-status]'),list=panel.querySelector('[data-spotify-likes]');const active=ticket=>panel.isConnected&&isActive()&&ticket===generation;
@@ -147,30 +181,97 @@
    throw Error(message)
   }return data
  }
+ const picker=panel.querySelector('.vibe-spotify'),manual=picker.querySelector('[data-spotify-manual]'),manualCard=picker.querySelector('[data-spotify-manual-card]');
+ const link=picker.querySelector('[data-song-link]'),entry=picker.querySelector('[data-song-entry]');
+ function showEntry(open){
+  entry.hidden=!open;link.setAttribute('aria-expanded',String(open));
+  if(open)manual.focus();
+ }
+ anchorPanel(picker);
+ link.addEventListener('click',()=>showEntry(entry.hidden));
+ function clearMusic(){
+  tracks=[];manual.value='';showEntry(false);list.replaceChildren();choose(null);status.textContent='';
+ }
+ function confirmTrack(track){
+  generation++;choose(track);manual.value='';showEntry(false);status.textContent='Morceau choisi pour l’appel.';
+  picker.open=false;picker.querySelector('summary').focus();
+ }
+ function syncChoice(){
+  for(const row of list.querySelectorAll('[data-song-id]'))row.setAttribute('aria-pressed',String(row.dataset.songId===selected?.id));
+ }
  function choose(track){
-  selected=track;onTrack(track);manualCard.replaceChildren();if(track)manualCard.append(spotifyTrackCard(track));
+  selected=track;onTrack(track);manualCard.replaceChildren();syncChoice();
+  picker.querySelector('[data-song-title]').textContent=track?.name||'Mon morceau';
+  picker.querySelector('[data-song-by]').textContent=track?(track.artists||'Choisi pour le salon'):'Choisir sur Spotify · facultatif';
+  if(!track)return;
+  const remove=document.createElement('button');remove.type='button';remove.className='text-button';remove.textContent='Retirer le morceau';
+  remove.addEventListener('click',()=>{
+   if(!remove.isConnected||!isActive())return;
+   generation++;choose(null);status.textContent='Morceau retiré.';picker.querySelector('[data-spotify-load]').focus();
+  });
+  manualCard.append(spotifyTrackCard(track),remove);
  }
  function render(){
-  list.replaceChildren();if(!tracks.length){list.textContent='Aucun titre aimé disponible.';return}
-  const label=document.createElement('label'),select=document.createElement('select');label.textContent='Mon morceau pour le salon';select.append(new Option('Choisir un titre',''));
-  for(const t of tracks)select.append(new Option(t.name+' — '+t.artists,t.id));label.append(select);list.append(label);
-  select.value=tracks.some(t=>t.id===selected?.id)?selected.id:'';
-  select.addEventListener('change',()=>{if(!panel.isConnected||!isActive())return;choose(tracks.find(t=>t.id===select.value)||null);manual.value='';status.textContent=selected?'Morceau choisi pour cette visite. Vous pouvez partager son lien.':'Morceau retiré.'});
+  list.replaceChildren();if(!tracks.length)return;
+  const search=document.createElement('input'),rows=document.createElement('div'),count=document.createElement('small');
+  search.type='search';search.placeholder='Titre ou artiste';search.setAttribute('aria-label','Rechercher un titre ou un artiste');search.autocomplete='off';
+  rows.className='song-results';rows.setAttribute('role','group');rows.setAttribute('aria-label','Mes titres aimés');count.setAttribute('role','status');
+  const fold=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('fr').trim();
+  for(const t of tracks){
+   const row=document.createElement('button');row.type='button';row.dataset.songId=t.id;
+   row.append(songTitle(t));rows.append(row);
+   row.addEventListener('click',()=>{
+    if(!row.isConnected||!isActive())return;
+    confirmTrack(t);
+   });
+  }
+  function filter(){
+   const query=fold(search.value);let n=0;
+   for(const row of rows.children){row.hidden=!fold(row.firstChild.title).includes(query);if(!row.hidden)n++}
+   count.textContent=n===0?'Aucun résultat dans vos titres aimés.':n+' titre'+(n>1?'s':'');
+  }
+  search.addEventListener('input',filter);
+  search.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();rows.querySelector('button:not([hidden])')?.focus()}});
+  list.append(search,count,rows);syncChoice();filter();
  }
- const manual=panel.querySelector('[data-spotify-manual]'),manualCard=panel.querySelector('[data-spotify-manual-card]');
  panel.querySelector('[data-spotify-use]').addEventListener('click',()=>{
   if(!panel.isConnected||!isActive())return;
   let id;try{const u=new URL(manual.value.trim());if(u.origin==='https://open.spotify.com'&&!u.username&&!u.password)id=u.pathname.match(/^\/(?:intl-[a-z]{2}\/)?track\/([A-Za-z0-9]{22})\/?$/)?.[1]}catch{}
   if(!id){status.textContent='Collez le lien d’un morceau Spotify, depuis Partager → Copier le lien.';return}
-  generation++;const track={id,name:'Mon morceau Spotify',artists:''};choose(track);if(tracks.length)render();status.textContent='Ce morceau apparaîtra sous la vidéo.';
+  confirmTrack(tracks.find(t=>t.id===id)||{id,name:'Mon morceau Spotify',artists:''});
  });
- for(const action of ['connect','load','disconnect'])panel.querySelector('[data-spotify-'+action+']').addEventListener('click',async()=>{if(busy||!panel.isConnected||!isActive())return;busy=true;const ticket=++generation;status.textContent='Connexion à Spotify…';try{const data=await request(action==='load'?'likes':action,action!=='load');if(!active(ticket))return;if(action==='connect'){const u=new URL(data.url);if(u.origin!=='https://accounts.spotify.com'||u.pathname!=='/authorize')throw Error('Adresse Spotify invalide.');location.assign(u.href)}else if(action==='disconnect'){tracks=[];manual.value='';choose(null);list.replaceChildren();status.textContent='Spotify déconnecté de cette session.'}else{tracks=Array.isArray(data.items)?data.items.slice(0,20).filter(t=>t&&/^[A-Za-z0-9]{22}$/.test(t.id)&&typeof t.name==='string'&&typeof t.artists==='string').map(({id,name,artists})=>({id,name,artists})):[];render();status.textContent=selected?'Votre morceau est toujours choisi.':tracks.length?'Rien n’a été partagé. Choisissez votre morceau.':'Aucun titre aimé disponible. Vous pouvez coller un lien.'}}catch(e){if(active(ticket))status.textContent=e.message}finally{busy=false}});
- panel.querySelector('[data-clear]').addEventListener('click',()=>{generation++;tracks=[];manual.value='';choose(null);status.textContent='';list.replaceChildren()});
+ const actions=picker.querySelectorAll('[data-spotify-load],[data-spotify-connect],[data-spotify-disconnect]');
+ for(const button of actions)button.addEventListener('click',async()=>{
+  if(busy||!panel.isConnected||!isActive())return;
+  const action=button.hasAttribute('data-spotify-load')?'likes':button.hasAttribute('data-spotify-connect')?'connect':'disconnect';
+  busy=true;const ticket=++generation;
+  if(action==='disconnect')clearMusic();
+  for(const control of actions)control.disabled=true;
+  status.textContent=action==='likes'?'Recherche de vos titres…':action==='connect'?'Connexion à Spotify…':'Déconnexion…';
+  try{
+   const data=await request(action,action!=='likes');if(!active(ticket))return;
+   if(action==='connect'){
+    const u=new URL(data.url);if(u.origin!=='https://accounts.spotify.com'||u.pathname!=='/authorize'||u.username||u.password)throw Error('Adresse Spotify invalide.');
+    location.assign(u.href);
+   }else if(action==='disconnect'){
+    status.textContent='Spotify déconnecté de cette session.';
+   }else{
+    const seen=new Set();tracks=[];
+    for(const t of Array.isArray(data.items)?data.items.slice(0,20):[]){
+     if(!t||typeof t.id!=='string'||!/^[A-Za-z0-9]{22}$/.test(t.id)||seen.has(t.id)||typeof t.name!=='string'||!t.name.trim()||typeof t.artists!=='string')continue;
+     seen.add(t.id);tracks.push({id:t.id,name:t.name,artists:t.artists});
+    }
+    render();status.textContent=tracks.length?'Choisissez un titre pour l’appel.':'Aucun titre aimé disponible. Vous pouvez coller un lien.';
+   }
+  }catch(e){if(active(ticket))status.textContent=e.message}
+  finally{busy=false;for(const control of actions)control.disabled=false}
+ });
+ panel.querySelector('[data-clear]').addEventListener('click',()=>{if(panel.isConnected&&isActive()){generation++;clearMusic()}});
  }
  function anchorPanel(panel){panel.addEventListener('toggle',()=>{if(!panel.open||!panel.isConnected||panel.closest('[hidden],[inert]'))return;const viewport=panel.closest('#app');if(!viewport)return;const box=panel.getBoundingClientRect(),frame=viewport.getBoundingClientRect(),space=16;if(box.top>=frame.top+space&&box.bottom<=frame.bottom-space)return;const delta=box.height>frame.height-2*space||box.top<frame.top+space?box.top-frame.top-space:box.bottom-frame.bottom+space;viewport.scrollTop+=delta})}
  function mountPreferences(host,slug,{value={},onSave=()=>{},onTrack=()=>{},isActive=()=>true}={}){
  const t=get(slug),fields=preferenceFields[t.slug];let saved=cleanPreferences(t.slug,value);const panel=document.createElement('details');panel.className='theme-preferences theme-'+t.slug;
- panel.innerHTML=`<summary>${signatureHeading(t.slug,signatures[t.slug][0],t.label+' · Mes envies pour ce salon')}</summary><div class="theme-preferences-body"><div class="theme-specific-fields">${extraMenu(t.slug)}${t.slug==='music'?'<details class="vibe-spotify"><summary>Mes titres Spotify · facultatif</summary>'+extraFields(t.slug)+'</details>':extraFields(t.slug)}</div><p>Choisissez jusqu’à trois réponses par rubrique, ou laissez ouvert. ${t.slug==='astrology'?'Pour Astro, un seul signe.':''}</p>${fields.map(([label,options],i)=>`<fieldset><legend>${escape(label)}</legend><div class="theme-preference-choices">${options.map((option,j)=>`<label><input type="checkbox" data-group="${i}" value="${escape(option)}"><span>${t.slug==='astrology'&&i===0?zodiacArt(j):''}${escape(option)}</span></label>`).join('')}</div></fieldset>`).join('')}<label class="theme-preference-note">Un détail à raconter<textarea maxlength="180" rows="3" placeholder="Un artiste, une envie, une anecdote…"></textarea></label><small>180 caractères maximum. Évitez les coordonnées et les informations confidentielles.</small><div class="theme-preference-actions"><button type="button" class="secondary" data-save>Garder pour cette visite</button><button type="button" class="text-button" data-clear>Effacer</button></div><p role="status"></p><p class="theme-preference-summary"></p><small>Essai local : conservé pendant cette visite uniquement, sans envoi aux membres. ${t.slug==='nearby'?'Seul le rayon filtre les profils de cet essai.':t.slug==='astrology'?'Le filtre Astro utilise les signes fictifs. Les affinités proposent le même élément que votre signe : un jeu, sans prédiction.':'Ces détails ne filtrent pas encore les rencontres.'}</small></div>`;
+ panel.innerHTML=`<summary>${signatureHeading(t.slug,signatures[t.slug][0],t.label+' · Mes envies pour ce salon')}</summary><div class="theme-preferences-body"><div class="theme-specific-fields">${extraMenu(t.slug)}${t.slug==='music'?musicPicker():''}${extraFields(t.slug)}</div><p>Choisissez jusqu’à trois réponses par rubrique, ou laissez ouvert. ${t.slug==='astrology'?'Pour Astro, un seul signe.':''}</p>${fields.map(([label,options],i)=>`<fieldset><legend>${escape(label)}</legend><div class="theme-preference-choices">${options.map((option,j)=>`<label><input type="checkbox" data-group="${i}" value="${escape(option)}"><span>${t.slug==='astrology'&&i===0?zodiacArt(j):''}${escape(option)}</span></label>`).join('')}</div></fieldset>`).join('')}<label class="theme-preference-note">Un détail à raconter<textarea maxlength="180" rows="3" placeholder="Un artiste, une envie, une anecdote…"></textarea></label><small>180 caractères maximum. Évitez les coordonnées et les informations confidentielles.</small><div class="theme-preference-actions"><button type="button" class="secondary" data-save>Garder pour cette visite</button><button type="button" class="text-button" data-clear>Effacer</button></div><p role="status"></p><p class="theme-preference-summary"></p><small>Essai local : conservé pendant cette visite uniquement, sans envoi aux membres. ${t.slug==='nearby'?'Seul le rayon filtre les profils de cet essai.':t.slug==='astrology'?'Le filtre Astro utilise les signes fictifs. Les affinités proposent le même élément que votre signe : un jeu, sans prédiction.':'Ces détails ne filtrent pas encore les rencontres.'}</small></div>`;
  const note=panel.querySelector('textarea'),status=panel.querySelector('.theme-preferences-body > [role=status]'),summary=panel.querySelector('.theme-preference-summary');
  function display(){for(const input of panel.querySelectorAll('input[data-group]'))input.checked=saved.choices[Number(input.dataset.group)].includes(input.value);for(const field of panel.querySelectorAll('[data-detail]'))field.value=saved.details[field.dataset.detail]??'';const actions=panel.querySelector('[data-spotify-actions]');if(actions){actions.hidden=!saved.details.spotify;panel.querySelector('[data-spotify-open]').href=saved.details.spotify||'#'}note.value=saved.note;summary.textContent=[...saved.choices.flat(),...Object.entries(saved.details).map(([key,value])=>key==='radiusKm'?value+' km maximum':value),saved.note].filter(Boolean).join(' · ')}display();if(t.slug==='music')bindSpotifyImport(panel,isActive,onTrack);
  panel.addEventListener('change',e=>{const input=e.target;if(!input.matches('input[data-group]'))return;const checked=panel.querySelectorAll('input[data-group="'+input.dataset.group+'"]:checked');if(checked.length>choiceLimit(t.slug,Number(input.dataset.group))){if(t.slug==='astrology'&&input.dataset.group==='0'){for(const other of checked)if(other!==input)other.checked=false;status.textContent='Votre signe a été sélectionné.'}else{input.checked=false;status.textContent='Trois choix maximum par rubrique.'}}else status.textContent='Modifications à garder pour cette visite.'});

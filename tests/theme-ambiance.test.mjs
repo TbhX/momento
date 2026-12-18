@@ -67,8 +67,53 @@ test('proximity, destinations, practiced sports and job are saved only in the ac
 test('Spotify import is explicit, shares only the single chosen song, and ignores cleared late responses',async()=>{
  const dom=new JSDOM('<main></main>',{runScripts:'outside-only'}),w=dom.window;w.eval(await readFile('src/client/themes.js','utf8'));let calls=0,resolve,copied='';w.fetch=()=>{calls++;return new Promise(r=>resolve=r)};Object.defineProperty(w.navigator,'clipboard',{value:{writeText:async text=>{copied=text}}});const panel=w.MomentoThemes.mountPreferences(w.document.querySelector('main'),'music');assert.equal(calls,0);
  const settle=()=>new Promise(r=>setTimeout(r,0));const data={items:Array.from({length:4},(_,i)=>({id:String(i).padStart(22,'0'),name:'Song '+i,artists:'Artist',url:'https://open.spotify.com/track/'+i}))};
- panel.querySelector('[data-spotify-load]').click();resolve({ok:true,json:async()=>data});await settle();const select=panel.querySelector('[data-spotify-likes] select');for(const opt of [...select.options].slice(1)){select.value=opt.value;select.dispatchEvent(new w.Event('change'))}assert.equal(copied,'');assert.equal(panel.querySelectorAll('.spotify-track-card a').length,1);const url='https://open.spotify.com/track/'+String(3).padStart(22,'0');assert.equal(panel.querySelector('.spotify-track-card a').href,url);panel.querySelector('.spotify-track-card button').click();await settle();assert.equal(copied,url);
+ panel.querySelector('[data-spotify-load]').click();resolve({ok:true,json:async()=>data});await settle();
+ const picker=panel.querySelector('.vibe-spotify'),rows=picker.querySelectorAll('[data-song-id]');
+ assert.equal(rows.length,4);
+ for(const row of rows){
+  picker.open=true;row.click();assert.equal(picker.open,false);
+  assert.deepEqual([...picker.querySelectorAll('[data-song-id][aria-pressed=true]')],[row]);
+ }
+ assert.equal(copied,'');assert.equal(panel.querySelectorAll('.spotify-track-card a').length,1);const url='https://open.spotify.com/track/'+String(3).padStart(22,'0');assert.equal(panel.querySelector('.spotify-track-card a').href,url);panel.querySelector('.spotify-track-card button').click();await settle();assert.equal(copied,url);
  panel.querySelector('[data-spotify-load]').click();panel.querySelector('[data-clear]').click();resolve({ok:true,json:async()=>data});await settle();assert.equal(panel.querySelector('[data-spotify-likes]').textContent,'');dom.window.close();
+});
+
+test('Spotify search filters accents, keeps links canonical and clears the library on disconnect',async()=>{
+ const dom=new JSDOM('<main></main>',{runScripts:'outside-only'}),w=dom.window;
+ try{
+  w.eval(await readFile('src/client/themes.js','utf8'));
+  const items=Array.from({length:22},(_,i)=>({id:String(i).padStart(22,'0'),name:'Titre '+i,artists:'Groupe'}));
+  Object.assign(items[0],{name:'<em>Été</em>',artists:'Tété',url:'https://example.org/'});
+  items[1]=items[0];items[2].id='invalid';
+  w.fetch=async()=>Response.json({items});
+  let track;
+  const panel=w.MomentoThemes.mountPreferences(w.document.querySelector('main'),'music',{onTrack:t=>track=t});
+  const get=selector=>panel.querySelector(selector);
+  get('[data-spotify-load]').click();await new Promise(r=>setImmediate(r));
+  const search=get('input[type=search]'),filter=q=>{search.value=q;search.dispatchEvent(new w.Event('input'));return panel.querySelectorAll('[data-song-id]:not([hidden])')};
+  assert.equal(filter('').length,18);assert.equal(filter('absent').length,0);
+  assert.equal(filter('ete').length,1);const hits=filter('TETE');assert.equal(hits.length,1);hits[0].click();
+  assert.equal(get('.spotify-track-card em'),null);assert.equal(get('.spotify-track-card a').href,'https://open.spotify.com/track/'+items[0].id);
+  get('[data-spotify-disconnect]').click();assert.equal(track,null);assert.equal(get('[data-song-id]'),null);assert.equal(get('.spotify-track-card'),null);
+ }finally{w.close()}
+});
+
+test('Spotify link mode works without library access and rejects unrelated domains',async()=>{
+ const dom=new JSDOM('<main></main>',{runScripts:'outside-only'}),w=dom.window;
+ try{
+  w.eval(await readFile('src/client/themes.js','utf8'));let track;
+  const panel=w.MomentoThemes.mountPreferences(w.document.querySelector('main'),'music',{onTrack:t=>track=t});
+  const get=selector=>panel.querySelector(selector),id='1234567890123456789012';
+  get('[data-song-link]').click();assert.equal(get('[data-song-entry]').hidden,false);
+  const paste=url=>{get('[data-spotify-manual]').value=url;get('[data-spotify-use]').click()};
+  for(const origin of ['https://open.spotify.com.evil.test','http://open.spotify.com','https://user@open.spotify.com']){
+   paste(origin+'/track/'+id);assert.equal(track,undefined);
+  }
+  paste('https://open.spotify.com/intl-fr/track/'+id+'?si=discard');assert.equal(track.id,id);
+  assert.equal(get('.spotify-track-card a').href,'https://open.spotify.com/track/'+id);
+  assert.equal(get('[data-spotify-manual]').value,'');
+  get('[data-spotify-manual-card] > button').click();assert.equal(track,null);assert.equal(get('.spotify-track-card'),null);
+ }finally{w.close()}
 });
 
 test('astro filters use fictional declared choices, never a missing sign as an affinity',()=>{

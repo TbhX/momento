@@ -1,5 +1,13 @@
 # Momento — travaux de production
 
+## 18 décembre 2026 — Choisir un morceau dans le salon Musique
+
+« Mon morceau » est accessible dès la préparation, indépendamment des autres envies. On peut rechercher par titre ou artiste parmi les vingt derniers titres aimés importés à la demande, ou coller un lien de morceau sans connecter Spotify. Un seul titre est retenu pour la visite. La carte sous le tête-à-tête affiche le titre et l’artiste quand ils sont connus. Ouvrir Spotify et partager le lien restent deux gestes distincts. Aucune lecture automatique ni diffusion à l’autre personne.
+
+Les menus de sélection conservent le clavier et les formulaires natifs. Les couleurs suivent la palette du membre et les contrôles vidéo utilisent une variante sombre. Le système garde la main sur la liste déroulée lorsque le navigateur ne permet pas de la personnaliser.
+
+Validation locale : 656 tests réussis, build Pages réussi, aucun avis connu signalé par pnpm audit --prod. Chromium à 320, 390 et 1 280 px avec compte et bibliothèque simulés : sélection au clavier, lien manuel, retrait, affichage en appel et choix vidéo sans débordement horizontal constaté. Le choix du morceau ne valide pas les critères d’entrée. Prochain contrôle : import avec un compte Spotify autorisé et ergonomie tactile sur appareils physiques. Aucun changement SQL, aucune ouverture des rencontres ni des ventes.
+
 ## 18 décembre 2026 — Ambiances permanentes et aperçu Premium
 
 La page de démonstration présente les huit ambiances, un seul rappel du mode d’essai, et une table ronde de 20 places avec le même plan de placement que le salon. Les boutons d’entrée préparent la rencontre sans débit anticipé. Les portraits gratuits sont remplacés par une silhouette neutre floutée ; leur clic ouvre les formules Premium dans une fenêtre, sans changer de salle ou de partenaire. L’achat reste une simulation avec consentement explicite. Les photos réelles continuent de dépendre de l’autorisation serveur native, sans transfert du portrait original à un visiteur gratuit.

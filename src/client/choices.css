@@ -1,0 +1,154 @@
+/* One native control across forms, dialogs and dynamically mounted views. */
+body.momento-shell[data-palette] select:not([multiple],[size]) {
+  --choice-bg: var(--surface);
+  --choice-ink: var(--palette-ink);
+  --choice-edge: color-mix(in srgb,var(--palette-line) 82%,var(--palette-accent));
+  --choice-arrow: var(--palette-accent);
+  appearance:none;
+  box-sizing:border-box;
+  min-inline-size:0;
+  max-inline-size:100%;
+  min-block-size:44px;
+  padding:10px 38px 10px 13px;
+  border:1px solid var(--choice-edge);
+  border-radius:14px;
+  background:
+    linear-gradient(45deg, transparent 43%,var(--choice-arrow) 44% 64%,transparent 65%) right 20px center/6px 6px no-repeat,
+    linear-gradient(-45deg, transparent 43%,var(--choice-arrow) 44% 64%,transparent 65%) right 15px center/6px 6px no-repeat,
+    linear-gradient(90deg,transparent 65%,color-mix(in srgb,var(--palette-soft) 42%,transparent)),
+    var(--choice-bg);
+  color:var(--choice-ink);
+  font:500 15px/1.35 "DM Sans",sans-serif;
+  text-overflow:ellipsis;
+  cursor:pointer;
+  box-shadow:0 2px 3px #35213706;
+}
+body.momento-shell[data-palette] select:enabled:is(:hover,:focus-visible) {
+  border-color:var(--choice-arrow);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--choice-arrow) 14%,transparent);
+}
+body.momento-shell[data-palette] select:focus-visible {outline:2px solid var(--choice-arrow);outline-offset:2px}
+body.momento-shell[data-palette] select:disabled {opacity:.65;cursor:default}
+body.momento-shell[data-palette] .call-layout-picker select:not([multiple],[size]) {
+  --choice-bg:#38293e;
+  --choice-edge:#806981;
+  --choice-ink:#fff;
+  --choice-arrow:#f9dbe9;
+  padding-inline:8px 26px;
+  background-position:right 14px center,right 9px center,center,center;
+  font-size:13px;
+  border-radius:12px;
+}
+body.momento-shell[data-palette] select option {background:var(--surface);color:var(--palette-ink)}
+@media (max-width:700px) {
+  body.momento-shell[data-palette] select:not([multiple],[size]) {font-size:16px}
+}
+@supports (appearance:base-select) and selector(::picker(select)) {
+  body.momento-shell[data-palette] select:not([multiple],[size]),
+  body.momento-shell[data-palette] select:not([multiple],[size])::picker(select) {appearance:base-select}
+  body.momento-shell[data-palette] select:not([multiple],[size])::picker-icon {display:none}
+  body.momento-shell[data-palette] select:not([multiple],[size])::picker(select) {
+    max-block-size:min(44dvh,340px);
+    max-inline-size:calc(100vw - 24px);
+    margin-block:5px;
+    padding:5px;
+    border-radius:17px;
+    border:1px solid var(--palette-line);
+    box-shadow:0 14px 36px -12px #36213940,0 2px 6px #3621390a;
+    background:var(--surface);
+    overscroll-behavior:contain;
+    scrollbar-width:thin;
+    scrollbar-color:var(--palette-line) transparent;
+  }
+  body.momento-shell[data-palette] select:not([multiple],[size]) option {
+    min-block-size:42px;padding:9px 12px;border-radius:11px;gap:12px;
+    font:500 15px/1.35 "DM Sans",sans-serif;white-space:normal;overflow-wrap:anywhere;cursor:pointer;
+  }
+  body.momento-shell[data-palette] select option:checked {background:var(--palette-soft);color:var(--palette-accent);font-weight:700}
+  body.momento-shell[data-palette] select option::checkmark {order:1;margin-inline-start:auto}
+  body.momento-shell[data-palette] select option:enabled:is(:hover,:focus-visible) {background:var(--palette-paper);outline:1px solid var(--palette-accent);outline-offset:-1px}
+  body.momento-shell[data-palette] select option:disabled {opacity:.65;cursor:default}
+}
+@media (forced-colors:active) {
+  body.momento-shell[data-palette] select:not([multiple],[size]) {appearance:auto;background:Canvas;color:CanvasText;border:1px solid ButtonText}
+}
+
+/* Le vinyle rose — the same personal selection in preparation and in a call. */
+.vibe-spotify {
+  --vibe:var(--palette-accent);
+  grid-column:1/-1;
+  min-width:0;
+  margin:12px 0 0;
+  border:1px solid var(--palette-line);
+  border-radius:18px;
+  color:var(--palette-ink);
+  background:linear-gradient(112deg,var(--palette-paper),#fff 80%);
+}
+.vibe-spotify > summary {
+  display:flex;gap:12px;align-items:center;min-height:64px;
+  padding:10px 14px;cursor:pointer;list-style:none;border-radius:17px;
+}
+.vibe-spotify > summary::-webkit-details-marker {display:none}
+.vibe-spotify > summary .vibe-chevron {margin-left:auto;color:var(--palette-accent)}
+.vibe-spotify[open] {padding-bottom:10px}
+.song-vinyl {
+  flex:none;display:block;width:40px;height:40px;border-radius:50%;
+  background:radial-gradient(circle,#fff6e6 0 5%,#f0a0b7 6% 27%,transparent 28%),
+    conic-gradient(from 25deg,transparent,#ffffff36 10%,transparent 25% 51%,#ffffff31 62%,transparent 75%),
+    repeating-radial-gradient(circle,#35253d 0 2px,#57405e 2.5px 3px);
+  box-shadow:0 2px 6px #39263b30;
+}
+.song-title {display:grid;min-width:0;gap:3px;flex:1;text-align:left}
+.song-title strong,.song-title small {
+  display:block;font:650 15px/1.3 "DM Sans",sans-serif;
+  color:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.song-title small {font-size:13px;font-weight:450;color:var(--quiet)}
+.spotify-track-card .song-title strong,.song-results .song-title strong,.vibe-spotify summary .song-title small {
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow-wrap:anywhere;
+}
+.song-picker {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:0 12px 6px}
+.song-picker :is([role=status],div):empty {display:none}
+.song-picker p,.song-picker > small,.song-picker [role=status] {margin:0;color:var(--quiet);font:500 13px/1.45 "DM Sans",sans-serif}
+.song-picker .song-sources,.song-account {display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.song-picker .song-sources button,.song-picker [data-spotify-use] {flex:auto;padding:9px 10px;min-height:42px;font-size:14px}
+.song-picker .text-button {padding:6px;min-height:36px;font-size:13px;color:var(--palette-accent)}
+.song-account {justify-content:space-between;border-top:1px solid var(--palette-line);padding-top:4px}
+.song-picker [data-song-entry],.song-picker [data-spotify-likes]:not(:empty) {display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+.song-picker input:is([type=url],[type=search]) {min-height:44px;width:100%;margin:0;font:400 16px/1.3 "DM Sans",sans-serif;background:white;border:1px solid var(--palette-line);border-radius:12px;padding:10px 12px;color:var(--palette-ink)}
+.song-picker .song-results {display:grid;grid-template-columns:minmax(0,1fr);gap:3px;max-height:min(230px,34dvh);overflow:auto;scrollbar-width:thin}
+.song-results button {
+  display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;min-height:54px;
+  border:1px solid transparent;border-radius:12px;background:transparent;color:var(--palette-ink);
+}
+.song-results button::after {content:"";width:16px;height:16px;flex:none;border-radius:50%;border:1px solid var(--palette-muted)}
+.song-results button:is(:hover,:focus-visible) {background:var(--palette-paper);border-color:var(--palette-accent);outline-offset:-2px}
+.song-results button[aria-pressed=true] {background:var(--palette-soft)}
+.song-results button[aria-pressed=true]::after {border-color:var(--palette-accent);background:var(--palette-accent);box-shadow:inset 0 0 0 3px white}
+.table-call-spotify:not([hidden]),[data-spotify-manual-card] {container-type:inline-size}
+.table-call-spotify:not([hidden]) {padding:0;margin:6px 0;background:none;border:0;min-width:0}
+.spotify-track-card input {max-width:100%;color:var(--palette-ink);background:white}
+.spotify-track-card {
+  min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;
+  align-items:center;gap:8px;padding:8px 10px;
+  border-radius:16px;border:1px solid var(--palette-line);background:var(--palette-paper);color:var(--palette-ink)
+}
+.spotify-track-card :is(a,button) {
+  display:inline-flex;align-items:center;justify-content:center;min-height:40px;
+  padding:7px 12px;font:650 13px/1.3 "DM Sans",sans-serif;
+  background:var(--palette-soft);color:var(--palette-accent);text-decoration:none;border:0;border-radius:20px;
+}
+.spotify-track-card a {background:var(--palette-button);color:white}
+.spotify-track-card :is(a,button):hover {text-decoration:underline}
+.spotify-track-card [role=status] {grid-column:1/-1;font-size:13px;color:inherit}
+.spotify-track-card [role=status]:empty {display:none}
+.table-call-spotify .spotify-track-card {background:linear-gradient(115deg,#49334b,#322a46);color:white;border-color:#ffffff30}
+.table-call-spotify .song-title small {color:#edddec}
+.table-call-spotify .spotify-track-card a {background:#ffe0eb;color:#53243c}
+.table-call-spotify .spotify-track-card button {background:#ffffff16;color:white}
+@container (max-width:400px) {
+  .spotify-track-card {grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:6px}
+  .spotify-track-card .song-title {grid-column:2/-1}
+  .spotify-track-card a {grid-column:1/3}
+  .spotify-track-card :is(a,button) {padding:6px 8px;min-height:40px}
+}

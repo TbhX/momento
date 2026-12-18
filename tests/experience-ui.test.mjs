@@ -850,11 +850,23 @@ test('chosen Spotify song is visible directly in an active table call without op
  try{await openThemedTable(w);w.tableDemoOpen('music');w.pauseCallClock();
   assert.equal(d.querySelector('[data-detail=track]'),null);
   const fallback=w.fetch,id='1234567890123456789012';w.fetch=(path,opts)=>path==='/api/spotify/likes'?Promise.resolve(Response.json({items:[{id,name:'Mon titre',artists:'Mon artiste'}]})):fallback(path,opts);
-  d.querySelector('[data-spotify-load]').click();await new Promise(r=>setImmediate(r));const picker=d.querySelector('[data-spotify-likes] select');picker.value=id;picker.dispatchEvent(new w.Event('change',{bubbles:true}));
-  d.querySelector('[data-spotify-load]').click();await new Promise(r=>setImmediate(r));assert.equal(d.querySelector('[data-spotify-likes] select').value,id);
+  const picker=d.querySelector('.vibe-spotify');assert.ok(!picker.closest('.theme-preferences'));picker.open=true;
+  assert.equal(d.querySelector('.table-preflight-footer .primary').disabled,true);
+  const manual=picker.querySelector('[data-spotify-manual]');
+  picker.querySelector('[data-song-link]').click();manual.value='https://open.spotify.com/track/'+id;
+  picker.querySelector('[data-spotify-use]').click();
+  assert.equal(picker.querySelector('.spotify-track-card a').href,'https://open.spotify.com/track/'+id);
+  assert.equal(d.querySelector('.table-preflight-footer .primary').disabled,true);
+  picker.open=true;picker.querySelector('[data-spotify-manual-card] > button').click();
+  const load=async()=>{picker.querySelector('[data-spotify-load]').click();await new Promise(r=>setImmediate(r))};
+  await load();picker.querySelector('[data-song-id]').click();
+  assert.equal(picker.open,false);assert.equal(d.activeElement,picker.querySelector('summary'));
+  picker.open=true;await load();assert.equal(picker.querySelector('[data-song-id][aria-pressed=true]').dataset.songId,id);
   const card=d.querySelector('.conversation-view .table-call-spotify');assert.equal(card.hidden,true);
   w.tableFilter('all');w.callDemoStart();w.callSessionPeerArrived();
-  assert.equal(card.hidden,false);assert.equal(d.querySelector('.table-theme-moment').open,false);assert.equal(d.querySelector('.table-theme-moment audio, .table-theme-moment .vibe-track'),null);assert.equal(card.querySelectorAll('a').length,1);assert.match(card.textContent,/Mon titre/);assert.equal(card.querySelector('a').href,'https://open.spotify.com/track/'+id);
+  assert.equal(card.hidden,false);assert.equal(d.querySelector('.table-theme-moment').open,false);assert.equal(d.querySelector('.table-theme-moment audio, .table-theme-moment .vibe-track'),null);assert.equal(card.querySelectorAll('a').length,1);assert.equal(card.querySelector('.song-title strong').textContent,'Mon titre');assert.equal(card.querySelector('.song-title small').textContent,'Mon artiste');
+  const link=card.querySelector('a');assert.equal(link.href,'https://open.spotify.com/track/'+id);
+  link.focus();w.elapseCall(2);assert.equal(d.activeElement,link);
  }finally{v.dom.window.close()}
 });
 

@@ -504,3 +504,28 @@ body[data-palette] .app-sidebar .sidebar-nav .active {
  .home-envies .bar-art { transition:transform .23s ease; }
  .home-envies .theme-tile:hover .bar-art { transform:translateY(-2px) rotate(-4deg) scale(1.05); }
 }
+
+/* The rehearsal entry is a compact, truthful preview of the round table. */
+.salon-demo.community-demo-note{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px;padding:12px 16px}
+.salon-demo.community-demo-note div{display:grid;gap:3px}
+.salon-demo.community-demo-note div span{font-size:12px;opacity:.82}
+.salon-role{margin-bottom:14px}
+.lobby-picker{grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:14px 0}
+.lobby-picker button{min-height:76px;padding:10px 8px;gap:5px}
+.lobby-picker button span{font-size:12px;line-height:1.3}
+.salon-lobby.lobby-preview{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:clamp(16px,3vw,40px);padding:clamp(16px,3vw,32px);text-align:left}
+.lobby-copy{min-width:0}
+.lobby-copy h2{margin:8px 0;line-height:1.16}
+.lobby-photo-note{font-size:13px;color:var(--muted,#705468)}
+.lobby-copy .salon-quota{margin:14px 0;padding:14px;text-align:left}
+.lobby-copy .text-button{display:inline-block;margin:4px 12px 0 0}
+.tour-table.lobby-table{position:relative;aspect-ratio:1;width:min(100%,420px);min-width:0;height:auto;margin:auto;overflow:visible;container-type:inline-size;border-radius:50%;background:radial-gradient(circle at 30% 20%,#855979,#372643 80%);box-shadow:inset 0 0 0 4px #a77a8e,inset 0 0 0 6px #f4cba3,0 6px 0 #533949,0 14px 28px #60375235}
+.lobby-seat{position:absolute;transform:translate(-50%,-50%);z-index:2}
+.lobby-seat button{position:relative;display:grid;place-items:center;min-height:0;width:100%;height:100%;padding:0;border:2px solid #fff9;border-radius:50%;overflow:hidden;box-shadow:0 2px 6px #38243724;background:#f6eff3}
+.lobby-seat button img{width:100%;height:100%;object-fit:cover;border-radius:50%;pointer-events:none}
+.lobby-seat .salon-photo-fallback{display:none}
+.lobby-seat .lobby-vacant{background:#ffffff14;border:1px dashed #ffeed4;color:#fff4e6;font-size:clamp(15px,5cqi,23px)}
+.lobby-coaster{position:absolute;inset:33%;border-radius:50%;display:grid;align-content:center;justify-items:center;background:linear-gradient(145deg,#fff8f1,#f3e5ee);box-shadow:0 4px 15px #47283920;color:#5f3d54;text-align:center}
+.lobby-coaster b{font-size:clamp(12px,5cqi,20px)}
+.lobby-coaster small{font-size:clamp(9px,3cqi,12px)}
+@media(max-width:680px){.salon-lobby.lobby-preview{grid-template-columns:1fr}.lobby-table{grid-row:1}.lobby-picker{grid-template-columns:repeat(2,minmax(0,1fr))}}

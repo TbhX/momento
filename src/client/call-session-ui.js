@@ -64,7 +64,7 @@ function callSessionWait(f){
 }
 function callSessionPeerArrived(f=callDemoFlow){
  if(!callDemoAlive(f)||!f.waitingPeer||f.state.phase!=='preview')return;
- if(f.table&&callDemoNow(f)+MomentoConversation.roundDuration(f.state)+MomentoConversation.DECISION>f.table.event.closesAt){callSessionCancelWait(f);callDemoRefresh(f);document.querySelector('#tablePreferenceError').textContent='Le créneau ne permet plus un tête-à-tête complet.';return}
+ if(f.table&&callDemoNow(f)+MomentoConversation.roundDuration(f.state)+MomentoConversation.DECISION>tableClosesAt(f.table.event)){callSessionCancelWait(f);callDemoRefresh(f);document.querySelector('#tablePreferenceError').textContent='Le créneau ne permet plus un tête-à-tête complet.';return}
  f.waitingPeer=false;f.peerReady=true;const stage=document.querySelector('#callDemoStage');stage?.querySelector('[data-call-wait]')?.remove();const peer=stage?.querySelector('.call-peer');if(peer)peer.hidden=false;
  callDemoStart();
 }

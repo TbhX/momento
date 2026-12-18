@@ -69,6 +69,7 @@ function adminRunSimulation(persona){
 
 function syncPlanBadge(){
  syncHeaderWallet();
+ syncSalonPhotoAccess();
  let badge=document.querySelector('#shellPlanStatus');
  if(!badge){badge=document.createElement('span');badge.id='shellPlanStatus';document.querySelector('.app-topbar .header-actions')?.prepend(badge)}
  if(!accountReady){badge.hidden=true;badge.replaceChildren();return}

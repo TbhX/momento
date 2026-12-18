@@ -1,5 +1,13 @@
 # Momento — travaux de production
 
+## 18 décembre 2026 — Ambiances permanentes et aperçu Premium
+
+La page de démonstration présente les huit ambiances, un seul rappel du mode d’essai, et une table ronde de 20 places avec le même plan de placement que le salon. Les boutons d’entrée préparent la rencontre sans débit anticipé. Les portraits gratuits sont remplacés par une silhouette neutre floutée ; leur clic ouvre les formules Premium dans une fenêtre, sans changer de salle ou de partenaire. L’achat reste une simulation avec consentement explicite. Les photos réelles continuent de dépendre de l’autorisation serveur native, sans transfert du portrait original à un visiteur gratuit.
+
+Les ambiances intégrées de démonstration sont accessibles 24 h/24, y compris au changement de date ou d’heure. L’historique des rencontres est conservé par thème et journée de Paris ; un tour déjà commencé ne s’arrête pas à minuit. Les salons créés par les membres conservent leur créneau et refusent les tours incomplets. Cette évolution remplace le créneau de démonstration de 18 h–22 h du 8 décembre. Aucun changement de schéma ni d’autorisation de vente/admission/média. Les salles natives permanentes et le raccordement des rendez-vous réels restent à valider avant activation.
+
+Validation locale : 654 tests réussis, build Pages réussi et aucun avis connu signalé par pnpm audit --prod. Couverture des clics Premium, du plan de 20 places et des horaires continus/salons datés ; aucun test sur compte réel ou appareil physique.
+
 ## 18 décembre 2026 — Une seule table pour choisir son ambiance
 
 Sur /speed-dating/, les huit thèmes restent autour du cercle. Le résumé se lit dans la fiche du salon. La découverte ne charge plus le moteur 3D et ne répète plus le plan, ses commandes ni le bandeau sous le cercle.

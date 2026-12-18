@@ -94,7 +94,7 @@ function tourTable(met,current,premium){
  const seats=tourGuests.map((guest,i)=>{
   const done=met.has(i),active=i===current;
   const label=active?'En duo':done?'Déjà vu':current===null?'Rencontrer':'Passer ici';
-  return `<button type="button" class="tour-seat" data-seat="${i}" ${done||active?'disabled':''} ${active?'aria-current="true"':''}><img src="${done||active||premium?guest.portrait:'/profile-locked.svg'}" alt=""><b>${guest.name}</b><small>${label}</small></button>`;
+  return `<button type="button" class="tour-seat" data-seat="${i}" ${done||active?'disabled':''} ${active?'aria-current="true"':''}><img src="${premium?guest.portrait:'/profile-locked.svg'}" alt=""><b>${guest.name}</b><small>${label}</small></button>`;
  });
  return `<div class="tour-table" role="group" aria-label="Table ronde · profils fictifs">
   ${!premium?'<button type="button" class="tour-coaster" data-tour-photos>Voir les photos<small>✧ Premium</small></button>':'<div class="tour-coaster">Premium<small>3 profils fictifs</small></div>'}
@@ -351,7 +351,7 @@ function openPublicTour(button,pilot){
    });
    toggle=document.createElement('button');
    toggle.type='button';toggle.className='tour-map-toggle';
-   toggle.innerHTML=tourGuests.map((p,i)=>'<img alt="" src="'+(premium||met.has(i)||current===i?p.portrait:'/profile-locked.svg')+'">').join('')+'<span>Voir la table · '+(met.size+1)+'/3</span>';
+   toggle.innerHTML=tourGuests.map((p,i)=>'<img alt="" src="'+(premium?p.portrait:'/profile-locked.svg')+'">').join('')+'<span>Voir la table · '+(met.size+1)+'/3</span>';
    bar.querySelector('span').hidden=true;bar.prepend(toggle);
    const label=toggle.querySelector('span'),initial=label.textContent;
    toggle.setAttribute('aria-expanded','false');

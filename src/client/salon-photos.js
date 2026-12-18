@@ -1,5 +1,16 @@
 /* Locked previews are a neutral asset, never a blurred copy of a private photo. */
-function salonPhotoMarkup(name,source,premium=false,illustrative=false,personId=null){return `<div class="salon-photo-card"><button class="salon-photo-button ${premium?'':'is-locked'}" ${premium?`data-photo-src="${txt(source)}" data-photo-name="${txt(name)}" data-illustrative="${illustrative}" data-photo-person="${txt(personId||'')}" onclick="salonPhotoOpen(this)"`:'onclick="salonPhotoUpsell()"'} aria-label="${premium?'Voir la photo de '+txt(name):'Découvrir les photos avec Premium'}"><img src="${premium?txt(source):'/profile-locked.svg'}" alt="${premium?'Photo de '+txt(name):'Photo masquée'}" loading="lazy" ${premium?'onerror="this.hidden=true;this.nextElementSibling.hidden=false"':''}><span class="salon-photo-fallback" ${premium?'hidden':''}>${premium?'Photo indisponible':'✧ Premium'}</span></button><b>${txt(name)}</b></div>`}
+function salonPhotoButtonMarkup(name,source,premium=false,illustrative=false,personId=null){
+ return premium?`<button type="button" class="salon-photo-button" data-photo-src="${txt(source)}" data-photo-name="${txt(name)}" data-illustrative="${illustrative}" data-photo-person="${txt(personId||'')}" aria-label="Voir la photo de ${txt(name)}"><img src="${txt(source)}" alt="Photo de ${txt(name)}" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="salon-photo-fallback" hidden>Photo indisponible</span></button>`:`<button type="button" class="salon-photo-button is-locked" aria-label="Découvrir Premium pour voir la photo"><img src="/profile-locked.svg" alt="" loading="lazy"><span class="salon-photo-fallback">✧ Premium</span></button>`;
+}
+function salonPhotoMarkup(name,source,premium=false,illustrative=false,personId=null){
+ return `<div class="salon-photo-card">${salonPhotoButtonMarkup(name,source,premium,illustrative,personId)}<b>${txt(name)}</b></div>`;
+}
+document.addEventListener('click',event=>{
+ const button=event.target.closest?.('button.salon-photo-button');
+ if(!button?.isConnected||button.disabled||document.hidden||!accountReady)return;
+ if(button.classList.contains('is-locked'))salonPhotoUpsell();
+ else salonPhotoOpen(button);
+});
 function salonPhotoUpsell(place=''){
  modal(`<div class="room-premium">
   ${place?`<div class="seat-private"><img src="/profile-locked.svg" width="72" height="72" alt=""><p>${txt(place)} · Profil privé</p></div>`:''}
@@ -14,8 +25,8 @@ function salonPhotoUpsell(place=''){
  dialog.querySelector('[data-room-offers]').onclick=()=>roomPremiumOffers(dialog);
 }
 function roomPremiumOffers(dialog){
- const flow=callDemoFlow, wallet=salonState?.shop;
- const current=()=>dialog.open&&flow&&callDemoAlive(flow)&&wallet&&salonState?.shop===wallet;
+ const flow=callDemoFlow, wallet=salonState?.shop, lobby=document.querySelector('#salonLobbyPreview');
+ const current=()=>dialog.open&&accountReady&&wallet&&salonState?.shop===wallet&&((flow&&callDemoAlive(flow))||(!flow&&lobby?.isConnected));
  const demo=current()&&!MomentoSalon.isPremium(salonState);
  const labels={week:'7 jours',month:'1 mois',year:'1 an'};
  const offers=Object.entries(labels).map(([sku,label])=>{
@@ -36,7 +47,7 @@ function roomPremiumOffers(dialog){
  show(`<h2>Momento Premium</h2>
   <p>Photos du salon, entrées illimitées et prolongations avec accord mutuel.</p>
   <div class="room-offers">${offers}</div>
-  <p class="micro">${demo?'Abonnement simulé · Aucun débit. Le chrono continue.':'Les abonnements réels ne sont pas encore ouverts.'}</p>`);
+  <p class="micro">${demo?('Abonnement simulé · Aucun débit.'+(flow?' Le chrono continue.':'')):'Les abonnements réels ne sont pas encore ouverts.'}</p>`);
  if(!demo)return;
  for(const button of dialog.querySelectorAll('[data-formula]'))button.onclick=()=>{
   if(!button.isConnected||!current())return;
@@ -54,7 +65,7 @@ function roomPremiumOffers(dialog){
    const error=salonApplyPurchase(pending);
    if(error){status.textContent=error;return}
    confirm.disabled=true;
-   salonSave();dialog.close();callDemoRefresh(flow,false);
+   salonSave();dialog.close();if(flow)callDemoRefresh(flow,false);else salonLobby();
    if(typeof syncPlanBadge==='function')syncPlanBadge();
    toast('Premium activé en démo · Aucun débit.');
   };
@@ -69,19 +80,24 @@ function dismissSalonPhoto(){
  dialog.replaceChildren();
  if(dialog.open)dialog.close();
 }
+function syncSalonPhotoAccess(){
+ const portrait=document.querySelector('#modal .salon-photo-full');
+ if(portrait&&(!accountReady||!(portrait.dataset.illustrative==='true'?salonState&&MomentoSalon.isPremium(salonState):liveStatus?.premium===true)))dismissSalonPhoto();
+}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)dismissSalonPhoto()});
 function salonPhotoOpen(button){
  if(!button?.isConnected||button.disabled||document.hidden)return;
  const source=button.dataset.photoSrc,name=button.dataset.photoName,illustrative=button.dataset.illustrative==='true',personId=button.dataset.photoPerson;
  const allowedSource=illustrative?/^\/home-portrait-[12]\.jpg$/:/^\/api\/profile-photo\/room\/[0-9a-f-]{36}\/[0-9a-f-]{36}$/i;
  if(!allowedSource.test(source||''))return;
- if(!accountReady||!(illustrative?MomentoSalon.isPremium(salonState):liveStatus?.premium===true)){salonPhotoUpsell();return}
+ if(!accountReady)return;
+ if(!(illustrative?salonState&&MomentoSalon.isPremium(salonState):liveStatus?.premium===true)){salonPhotoUpsell();return}
  const owner=salonState,person=illustrative&&MomentoSalon.people.find(p=>p.id===personId);
  if(person&&owner.blocked.includes(person.id))return;
  const available=Boolean(person),records=available?(salonPhotoDrafts.get(owner)||new Map()):null;
  if(records)salonPhotoDrafts.set(owner,records);
  const reaction=records?.get(person.id)||{liked:false,message:''};
- modal(`<h2>${txt(name)}</h2><img class="salon-photo-full" src="${txt(source)}" alt="${illustrative?'Portrait illustratif de la répétition':'Photo de '+txt(name)}"><p class="micro">${illustrative?'Portrait illustratif · profil fictif':'Les photos restent personnelles. Respectez le choix de chaque personne.'}</p><section class="photo-reactions"><button type="button" class="secondary" id="photoLike" aria-pressed="${reaction.liked}" ${available?'':'disabled'}>${reaction.liked?'♥ Photo aimée':'♡ J’aime cette photo'}</button><p class="micro">Un like sur une photo ne crée pas de match.</p><form id="photoMessageForm"><label for="photoMessage">Un petit mot</label><textarea id="photoMessage" rows="3" maxlength="500" placeholder="Un premier bonjour…" ${available?'':'disabled'}>${txt(reaction.message)}</textarea><span class="micro" id="photoMessageCount">${reaction.message.length}/500</span><button class="primary" ${available?'':'disabled'}>Enregistrer le message d’essai</button></form><p class="micro">${available?'Essai privé sur cet appareil : aucun like ni message transmis. Le texte disparaît au rechargement.':'Les likes et messages entre membres ne sont pas encore disponibles.'}</p><p id="photoReactionStatus" role="status"></p></section><button class="secondary wide" onclick="document.querySelector('#modal').close()">Revenir au salon</button>`);
+ modal(`<h2>${txt(name)}</h2><img class="salon-photo-full" data-illustrative="${illustrative}" src="${txt(source)}" alt="${illustrative?'Portrait illustratif de la répétition':'Photo de '+txt(name)}"><p class="micro">${illustrative?'Portrait illustratif · profil fictif':'Les photos restent personnelles. Respectez le choix de chaque personne.'}</p><section class="photo-reactions"><button type="button" class="secondary" id="photoLike" aria-pressed="${reaction.liked}" ${available?'':'disabled'}>${reaction.liked?'♥ Photo aimée':'♡ J’aime cette photo'}</button><p class="micro">Un like sur une photo ne crée pas de match.</p><form id="photoMessageForm"><label for="photoMessage">Un petit mot</label><textarea id="photoMessage" rows="3" maxlength="500" placeholder="Un premier bonjour…" ${available?'':'disabled'}>${txt(reaction.message)}</textarea><span class="micro" id="photoMessageCount">${reaction.message.length}/500</span><button class="primary" ${available?'':'disabled'}>Enregistrer le message d’essai</button></form><p class="micro">${available?'Essai privé sur cet appareil : aucun like ni message transmis. Le texte disparaît au rechargement.':'Les likes et messages entre membres ne sont pas encore disponibles.'}</p><p id="photoReactionStatus" role="status"></p></section><button class="secondary wide" onclick="document.querySelector('#modal').close()">Revenir au salon</button>`);
  const viewer=$('#modal'),portrait=viewer.querySelector('.salon-photo-full');
  viewer.onclose=()=>{if(!viewer.open&&portrait.isConnected)dismissSalonPhoto()};
  if(!available)return;

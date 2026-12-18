@@ -20,3 +20,12 @@ test('event schedules and encountered IDs survive cleaning; new events have sepa
 test('a scheduled table never creates a partial five-minute meeting at the event boundary',()=>{const s=C.create();C.configureParticipants(s,['demo-0','demo-1']);s.windowEndsAt=400000;C.start(s,0);C.record(s).requests.friend={token:1,status:'pending'};assert.equal(C.next(s,100000),false);assert.equal(s.phase,'ended');assert.equal(s.personId,'demo-0');assert.equal(C.record(s).requests.friend.status,'cancelled')});
 
 test('larger explicit round limits remain bounded by available fictional people',()=>{const s=C.create();C.configureParticipants(s,S.people.map(p=>p.id),100);assert.equal(s.roundLimit,Math.min(50,S.people.length));assert.equal(C.configureParticipants(C.create(),S.people.map(p=>p.id)),true)});
+
+test('continuous thematic events preserve a null deadline and encountered people, without accepting undated hosted events',()=>{
+ const s=S.create(),now=Date.parse('2026-12-18T23:59Z'),key='permanent:music:2026-12-19',schedule={opensAt:null,closesAt:null};
+ assert.deepEqual(S.tableEvent(s,key,now,schedule),{...schedule,met:[]});
+ assert.equal(S.markTableMet(s,key,'demo-0'),true);
+ const restored=S.clean(JSON.parse(JSON.stringify(s)));
+ assert.deepEqual(S.tableEvent(restored,key,now+60000,schedule),{...schedule,met:['demo-0']});
+ assert.equal(S.tableEvent(s,'hosted:123',now,schedule),null);
+});

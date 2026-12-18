@@ -141,6 +141,32 @@
   const [key,label,hint,limit]=custom;
   return '<label>'+label+'<input type="text" data-detail="'+key+'" maxlength="'+limit+'" placeholder="'+hint+'" autocomplete="off"></label>';
  }
+ // The rehearsal only compares favorites entered in Momento, never Spotify imports.
+ const sampleTracks=Object.freeze([
+  Object.freeze({id:'rose',title:'Vinyle rose',artist:'Momento',notes:[60,64,67,71,69,67,64,62]}),
+  Object.freeze({id:'bleu',title:'Minuit bleu',artist:'Momento',notes:[57,60,64,67,65,64,60,55]}),
+  Object.freeze({id:'aurore',title:'Première lumière',artist:'Momento',notes:[62,66,69,73,71,69,66,64]})
+ ]);
+ const musicPart=value=>typeof value==='string'?value.trim().normalize('NFKC').toLocaleLowerCase('fr').replace(/\s+/gu,' ').slice(0,80):'';
+ function musicKeys(list){
+  if(!Array.isArray(list))return new Set();
+  return new Set(list.slice(0,3).flatMap(item=>{
+   const title=musicPart(item?.title),artist=musicPart(item?.artist);
+   return title&&artist?[JSON.stringify([title,artist])]:[];
+  }));
+ }
+ function musicOverlap(left,right){
+  if(left?.enabled!==true||right?.enabled!==true)return 0;
+  const keys=musicKeys(right.tracks);return [...musicKeys(left.tracks)].filter(key=>keys.has(key)).length;
+ }
+ function rehearsalTaste(id){
+  const n=typeof id==='string'&&/^demo-\d{1,3}$/.test(id)?Number(id.slice(5)):-1;
+  if(n<0||n>=120||n%4===3)return {enabled:false,tracks:[]};
+  return {enabled:true,tracks:[sampleTracks[n%3],...(n%3===1?[sampleTracks[2]]:[])]};
+ }
+ function musicRanking(people,taste){
+  return people.map(person=>({person,count:musicOverlap(taste,rehearsalTaste(person.id))})).sort((a,b)=>b.count-a.count);
+ }
  function musicPicker(){
   return `<details class="vibe-spotify">
    <summary><i class="song-vinyl" aria-hidden="true"></i><span class="song-title"><strong data-song-title>Mon morceau</strong><small data-song-by>Choisir sur Spotify · facultatif</small></span><span class="vibe-chevron" aria-hidden="true"></span></summary>
@@ -443,7 +469,7 @@
  const panel=document.createElement('details');panel.className='room-connections';panel.innerHTML=`<summary>${badge(t.slug)}<span>${escape(a.name)}<small>Un point commun, un premier bonjour</small></span></summary><div class="room-connections-body"><p>Le thème ouvre la conversation. Vos envies et votre accord restent essentiels ; aucune affinité amoureuse n’est garantie.</p><blockquote aria-live="polite"></blockquote><button type="button" class="secondary">${icon('refresh')} Une autre question</button><p class="room-date-idea">${escape(a.date)}</p>${a.link?`<a href="${a.link[1]}" target="_blank" rel="noopener noreferrer">${escape(a.link[0])} ↗<small>Site externe · nouvel onglet</small></a>`:''}<small>Questions à partager oralement, sans enregistrement ni envoi automatique.</small></div>`;
  let questions=shuffle(a.questions),index=0;const quote=panel.querySelector('blockquote');quote.textContent=questions[0];panel.querySelector('button').addEventListener('click',()=>{index=(index+1)%questions.length;quote.textContent=questions[index]});host.append(panel);anchorPanel(panel);return panel;
  }
- let selected='music';const api={spotifyTrackCard,landscape,badge,signatureHeading,astroAllows,themeMoment,catalog:Object.freeze(catalog),get,icon,hint,tiles,bindTiles,ambiance,mount,shuffle,cleanPreferences,mountPreferences,selected:()=>selected,select:slug=>{if(catalog.some(t=>t.slug===slug))selected=slug}};
+ let selected='music';const api={sampleTracks,musicOverlap,musicRanking,spotifyTrackCard,landscape,badge,signatureHeading,astroAllows,themeMoment,catalog:Object.freeze(catalog),get,icon,hint,tiles,bindTiles,ambiance,mount,shuffle,cleanPreferences,mountPreferences,selected:()=>selected,select:slug=>{if(catalog.some(t=>t.slug===slug))selected=slug}};
  if(typeof module!=='undefined'){module.exports=api;return}root.MomentoThemes=api;
  let tip,anchor;
  function hide(){if(tip)tip.hidden=true;anchor?.removeAttribute('aria-describedby');anchor=null}

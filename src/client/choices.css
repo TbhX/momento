@@ -183,3 +183,13 @@ body.momento-shell[data-palette] select option {background:var(--surface);color:
   .spotify-track-card a {grid-column:1/3}
   .spotify-track-card :is(a,button) {padding:6px 8px;min-height:40px}
 }
+
+/* Optional first-party song affinity; no account or Spotify data is imported. */
+.table-music-affinity{border:1px solid var(--palette-line);background:var(--surface);border-radius:1rem;padding:.8rem;margin-block:.6rem;min-inline-size:0}
+.table-music-affinity summary{cursor:pointer;font-weight:650}
+.table-music-affinity fieldset{border:0;margin:0;padding:0;min-inline-size:0}
+.table-music-affinity legend{font-weight:600;margin-block:.5rem}
+.table-music-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin-block:.35rem}
+.table-music-row input{width:100%;min-inline-size:0}
+.table-music-affinity [role=status]{font-size:.875rem;overflow-wrap:anywhere}
+.table-music-player{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;padding:.65rem}

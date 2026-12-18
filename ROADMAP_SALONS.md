@@ -21,3 +21,10 @@ Accueil membre : choisir une ambiance ouvre son invitation même si le catalogue
 ### Entrée continue et affichage des répétitions
 
 Les invitations thématiques proposent un départ immédiat après préparation. Un groupe horaire conserve ses rencontres et dispose d’une heure de sortie après la fin des arrivées. Les invitations personnalisées conservent leurs dates. Le salon Astro illustre les douze signes sans les déduire du profil. L’affichage commun audio/vidéo expose le plein écran et le placement de la miniature ; sur grand écran la fenêtre de table se déplace par sa poignée. Les appels réels, la géolocalisation d’autres membres et les admissions ne sont pas ouverts par ces changements. Validation sur appareils physiques et entre deux comptes à réaliser.
+
+### Musique : affinités et écoute en répétition
+
+- Le membre peut saisir jusqu’à trois favoris titre/artiste et autoriser leur comparaison pour cette visite. Aucun titre importé de Spotify n’alimente le classement.
+- Dans la répétition locale, seuls les profils fictifs compatibles et non rencontrés sont classés par nombre de titres en commun ; la rotation habituelle départage les égalités. Le détail (prénom/compte de morceaux) est réservé au Premium et suppose l’accord des deux profils.
+- Trois extraits originaux synthétisés par Momento sont disponibles pendant le tête-à-tête simulé, sur action explicite et uniquement sur l’appareil. Le morceau Spotify choisi reste un lien externe. L’écoute partagée réelle et la synchronisation ne sont pas activées.
+- Avant l’ouverture à de vrais participants, prévoir l’autorisation côté serveur, les contrôles de visibilité par salon et révocation, puis les tests de rotation et d’écoute sur deux appareils avec les seuls extraits autorisés pour cet usage.

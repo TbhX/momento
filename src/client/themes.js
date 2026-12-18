@@ -80,52 +80,66 @@
  profession:{name:'L’atelier des possibles',accent:'#5b6f99',floor:'#e2e8f2',wall:'#a9b8d3',prop:'books',questions:['Qu’aimez-vous créer en dehors du travail ?','Un projet qui vous fait briller les yeux ?','Quelle place donnez-vous au temps à deux ?'],date:'Se découvrir au-delà du métier, autour d’un café.'},
  random:{name:'Le bar des heureux hasards',accent:'#9c607a',floor:'#f6e7d9',wall:'#d1aed1',prop:'dice',questions:['Un détail inattendu qui vous fait craquer ?','Votre idée d’un premier rendez-vous spontané ?','Quelle passion aimeriez-vous faire découvrir ?','Qu’est-ce qui vous fait vous sentir bien avec quelqu’un ?'],date:'Tirer une question, puis inventer votre propre idée de rendez-vous.'}
  };
+ const preferenceTitles={
+  music:'Mes goûts musicaux',nearby:'Autour de moi',culture:'Mes coups de cœur',
+  travel:'Mon escapade idéale',astrology:'Affinités astro',sport:'Mes activités',
+  profession:'Ce qui m’anime',random:'Un rendez-vous surprise'
+ };
  const preferenceFields={
- music:[['Styles que j’aime',['Pop','Rap / R&B','Électro','Rock','Jazz / Soul','Classique']],['À partager',['Concert','Festival','Playlist','Découverte musicale']]],
- nearby:[['Mes sorties préférées',['Café','Balade','Restaurant','Exposition','Marché']],['Mon rythme',['En semaine','Le week-end','En journée','En soirée']]],
- culture:[['Mes univers',['Cinéma','Livres','Musées','Cuisine','Théâtre','Jeux']],['Ce que j’aime partager',['Découvrir','Créer','Débattre','Apprendre']]],
- travel:[['Pays où j’aimerais partir',['France','Italie','Espagne','Portugal','Grèce','Maroc','Sénégal','Japon','Corée du Sud','Thaïlande','Indonésie','Canada','États-Unis','Mexique','Brésil','Australie']],['Ma façon de voyager',['Improviser','Planifier','Prendre le temps','Partir à l’aventure']]],
- astrology:[['Mon signe, si je souhaite le préciser',['Bélier','Taureau','Gémeaux','Cancer','Lion','Vierge','Balance','Scorpion','Sagittaire','Capricorne','Verseau','Poissons']],['Ma curiosité',['Pour rire','Pour discuter','Passionné·e','Simple découverte']]],
- sport:[['Les sports que je pratique',['Marche','Course à pied','Vélo','Natation','Danse','Yoga','Musculation','Football','Basket','Tennis','Padel','Escalade','Boxe','Arts martiaux','Randonnée','Ski']],['Mon rythme',['Détente','Débutant·e','Régulier','Passionné·e']]],
- profession:[['Ce qui me motive',['Créer','Entreprendre','Aider','Transmettre','Résoudre','Explorer']],['Au-delà du travail',['Équilibre de vie','Projets personnels','Nouvelles idées','Reconversion']]],
- random:[['Ce que j’aimerais découvrir',['Une passion','Une autre façon de voir','Une histoire drôle','Une belle surprise']],['Mon premier rendez-vous idéal',['Café','Balade','Sortie culturelle','Activité à deux']]]
+  music:[['Mes styles',['Pop','Rap / R&B','Électro','Rock','Jazz / Soul','Classique']],['À deux',['Concert','Festival','Karaoké','Blind test']]],
+  nearby:[['Une sortie à deux',['Café','Balade','Restaurant','Exposition','Marché']]],
+  culture:[['De quoi parler ?',['Cinéma','Livres','Musées','Cuisine','Théâtre','Jeux']]],
+  travel:[['Mes destinations',['France','Italie','Espagne','Portugal','Grèce','Maroc','Sénégal','Japon','Corée du Sud','Thaïlande','Indonésie','Canada','États-Unis','Mexique','Brésil','Australie']],['Sur place',['Improviser','Planifier','Prendre le temps','Partir à l’aventure']]],
+  astrology:[['Mon signe',['Bélier','Taureau','Gémeaux','Cancer','Lion','Vierge','Balance','Scorpion','Sagittaire','Capricorne','Verseau','Poissons']]],
+  sport:[['Je pratique',['Marche','Course à pied','Vélo','Natation','Danse','Yoga','Musculation','Football','Basket','Tennis','Padel','Escalade','Boxe','Arts martiaux','Randonnée','Ski']]],
+  profession:[['J’aime surtout',['Créer','Entreprendre','Aider','Transmettre','Résoudre','Explorer']]],
+  random:[['Pour une première sortie',['Café','Balade','Sortie culturelle','Activité à deux','Dîner','Pique-nique']]]
  };
  // Twelve engraved zodiac emblems; array order follows the named choices.
  const zodiacPaths=['M16 25V14C15 4 4 4 5 13c1 4 5 4 6 1M16 14C17 4 28 4 27 13c-1 4-5 4-6 1','M6 5q2 8 10 8t10-8M23 20a7 7 0 1 1-14 0 7 7 0 1 1 14 0','M6 6q10 5 20 0M6 26q10-5 20 0M12 9v14m8-14v14','M5 15Q10 3 26 9M27 17Q22 29 6 23M13 14a4 4 0 1 1-8 0 4 4 0 1 1 8 0m14 4a4 4 0 1 1-8 0 4 4 0 1 1 8 0','M11 19a4 4 0 1 1-8 0 4 4 0 1 1 8 0M10 16C2 1 26 1 21 15S18 30 27 23','M4 23V9q3-5 6 0v13-13q3-5 6 0v13-12q4-6 7 1c3 7-1 12-6 15m-1-12q0 10 10 13','M5 24h22M5 19h8c-8-7-2-14 3-14s11 7 3 14h8','M4 22V9q3-5 6 0v13-13q3-5 6 0v11q0 6 10 3m-4-4 5 4-4 4','M6 26 25 7M15 7h10v10M8 16l8 8','M3 9q5-6 7 3l2 9 5-15q2 9 2 15c0 8 11 4 8-2s-10-2-15 7','M3 15l6-6 4 4 6-6 4 4 6-6M3 24l6-6 4 4 6-6 4 4 6-6','M7 5q13 11 0 22M25 5q-13 11 0 22M7 16h18'];
  function zodiacArt(i){return `<svg class="zodiac-art" aria-hidden="true" focusable="false" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#efe4f4"/><circle cx="20" cy="20" r="16.5" fill="none" stroke="#cab0d0" stroke-dasharray="1 3"/><path transform="translate(4 4)" d="${zodiacPaths[i]}" fill="none" stroke="#67436e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
  const signs=preferenceFields.astrology[0][1];
- const menus={astrology:['signFilter','Qui aimeriez-vous rencontrer ?',['Affinités par élément',...signs]],sport:['duo','Un sport à essayer à deux',preferenceFields.sport[0][1]],profession:['sector','Mon secteur',['Arts et culture','Santé','Éducation','Tech','Commerce','Artisanat','Industrie','Services','Autre']]};
+ const menus={astrology:['signFilter','Filtrer par signe',['Affinités par élément',...signs]],sport:['duo','À essayer à deux',preferenceFields.sport[0][1]],profession:['sector','Mon secteur',['Arts et culture','Santé','Éducation','Tech','Commerce','Artisanat','Industrie','Services','Autre']]};
  function extraMenu(slug){const m=menus[slug];return m?'<label>'+m[1]+'<select data-detail="'+m[0]+'"><option value="">Sans préférence</option>'+m[2].map(v=>'<option value="'+escape(v)+'">'+escape(v)+'</option>').join('')+'</select></label>':''}
  function demoIndex(id){return Number(/^demo-(\d+)$/.exec(id)?.[1]??-1)}
  function astroAllows(id,prefs){const filter=prefs?.details?.signFilter;if(!filter)return true;const n=demoIndex(id);if(n<0)return false;const i=n%12;if(filter!=='Affinités par élément')return signs[i]===filter;const own=signs.indexOf(prefs?.choices?.[0]?.[0]);return own>=0&&own%4===i%4}
- function themeMoment(theme,prefs,id){const d=prefs?.details||{},first=prefs?.choices?.[0]?.[0],n=demoIndex(id);const questions={
- music:'Quelle sera la musique de votre mariage et pourquoi ?',culture:first?'Quelle découverte en '+first.toLowerCase()+' aimeriez-vous me faire partager ?':'On échange un coup de cœur : un film, un livre ou une expo ?',
- travel:first?'Destination : '+first+'. Que fait-on le premier jour ?':'Vous avez deux billets : quelle destination choisissez-vous ?',
- sport:d.duo?'Pour notre première séance de '+d.duo.toLowerCase()+', par quoi commence-t-on ?':'Quel sport aimeriez-vous essayer à deux ?',
- profession:d.sector?'Dans votre secteur ('+d.sector+'), qu’est-ce qui surprend le plus les gens ?':'Si je vous suivais au travail une journée, que découvrirais-je ?',
- astrology:'Votre rencontre fictive a choisi le signe '+signs[Math.max(0,n)%12]+'. Vous reconnaissez-vous dans votre propre signe ?',
- nearby:'À deux pas de chez vous, où iriez-vous pour un premier café ?',random:ambiances.random.questions[Math.max(0,n)%ambiances.random.questions.length]};
- return {question:questions[theme]}}
+ function themeMoment(theme,prefs,id){
+  const n=Math.max(0,demoIndex(id)),d=prefs?.details||{};
+  const pick=list=>list?.length?list[n%list.length]:'';
+  const first=pick(prefs?.choices?.[0]),second=pick(prefs?.choices?.[1]);
+  const destination=d.otherCountries||first,sport=d.duo||d.otherSports||first;
+  const questions={
+   music:second?second+' à deux : quel morceau vous ferait chanter ensemble ?':first?'Vous me faites découvrir le style « '+first+' ». Par quel morceau commencez-vous ?':'Quelle sera la musique de votre mariage et pourquoi ?',
+   culture:first?first+' : quel coup de cœur aimeriez-vous me faire découvrir ?':'On échange un coup de cœur : un film, un livre ou une expo ?',
+   travel:(destination?'Destination : '+destination+'. ':'')+(second?second+' : à quoi ressemble votre premier jour ?':destination?'Que fait-on le premier jour ?':'Vous avez deux billets : quelle destination choisissez-vous ?'),
+   sport:sport?'Au programme : '+sport+'. Comment me donneriez-vous envie de vous suivre ?':'Quel sport aimeriez-vous essayer à deux ?',
+   profession:first?first+' : quel projet vous a donné le plus de plaisir ?':d.sector?'Dans votre secteur ('+d.sector+'), qu’est-ce qui surprend le plus les gens ?':'Si je vous suivais au travail une journée, que découvrirais-je ?',
+   astrology:'Votre rencontre fictive a choisi le signe '+signs[n%12]+'. Vous reconnaissez-vous dans votre propre signe ?',
+   nearby:first?first+' dans le quartier : où iriez-vous pour un premier rendez-vous ?':'À deux pas de chez vous, où iriez-vous pour un premier café ?',
+   random:first?first+' à deux : quelle surprise rendrait ce moment inoubliable ?':pick(ambiances.random.questions)
+  };
+  return {question:questions[theme]};
+ }
  const shortText=(v,n=80)=>typeof v==='string'?v.replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,n):'';
  function spotifyPlaylist(value){try{const u=new URL(shortText(value,500));if(u.protocol!=='https:'||u.hostname!=='open.spotify.com'||u.port||u.username||u.password||!/^\/(?:intl-[a-z]{2}\/)?playlist\/[A-Za-z0-9]{22}\/?$/.test(u.pathname))return '';return 'https://open.spotify.com/playlist/'+u.pathname.split('/').filter(Boolean).at(-1)}catch{return ''}}
  const choiceLimit=(slug,i)=>slug==='astrology'&&i===0?1:3;
  function cleanPreferences(slug,raw={}){if(!raw||typeof raw!=='object'||Array.isArray(raw))raw={};slug=get(slug).slug;const fields=preferenceFields[slug],details={};
  const menu=menus[slug];if(menu&&menu[2].includes(raw.details?.[menu[0]]))details[menu[0]]=raw.details[menu[0]];
- if(slug==='music')details.spotify=spotifyPlaylist(raw.details?.spotify);
- if(slug==='nearby'){const n=Number(raw.details?.radiusKm);details.radiusKm=Number.isInteger(n)&&n>=1&&n<=20?n:20;details.city=shortText(raw.details?.city)}
+ if(slug==='nearby'){const n=Number(raw.details?.radiusKm);details.radiusKm=[1,5,10,15,20].includes(n)?n:20}
  if(slug==='travel')details.otherCountries=shortText(raw.details?.otherCountries,120);
  if(slug==='sport')details.otherSports=shortText(raw.details?.otherSports,120);
  if(slug==='profession')details.job=shortText(raw.details?.job);
- return{choices:fields.map(([,options],i)=>[...new Set(Array.isArray(raw.choices?.[i])?raw.choices[i]:[])].filter(x=>options.includes(x)).slice(0,choiceLimit(slug,i))),note:shortText(raw.note,180),details}}
+ return{choices:fields.map(([,options],i)=>[...new Set(Array.isArray(raw.choices?.[i])?raw.choices[i]:[])].filter(x=>options.includes(x)).slice(0,choiceLimit(slug,i))),details}}
  function extraFields(slug){
- if(slug==='music')return '<label>Ma playlist Spotify · facultatif<input data-detail="spotify" type="url" maxlength="500" placeholder="https://open.spotify.com/playlist/…"></label><div data-spotify-actions hidden><a data-spotify-open target="_blank" rel="noopener noreferrer">Ouvrir dans Spotify ↗</a><button type="button" class="secondary" data-spotify-copy>Copier le lien à partager</button></div><small>Ce lien reste privé tant que vous ne le partagez pas.</small>';
- if(slug==='nearby')return '<label>Mon rayon souhaité<select data-detail="radiusKm">'+[1,5,10,15,20].map(n=>'<option value="'+n+'">'+n+' km maximum</option>').join('')+'</select></label><p>La distance est estimée à vol d’oiseau autour de votre position. Dans cet essai, les lieux des participants sont fictifs. Votre position sert uniquement au calcul sur cet appareil.</p><button type="button" class="secondary" data-nearby-locate>Lancer mon radar de proximité</button><button type="button" class="text-button" data-nearby-clear>Oublier ma position</button><p role="status" data-nearby-status>Sans position, aucun profil de proximité ne sera proposé.</p>';
- if(slug==='travel')return '<label>D’autres pays qui me tentent<input data-detail="otherCountries" maxlength="120" placeholder="Par exemple : Islande, Pérou, Nouvelle-Zélande"></label>';
- if(slug==='sport')return '<label>Un autre sport que je pratique<input data-detail="otherSports" maxlength="120" placeholder="Par exemple : escrime, surf, équitation"></label>';
- if(slug==='profession')return '<label>Mon métier<input data-detail="job" maxlength="80" placeholder="Par exemple : infirmière, développeur, artisan"></label><small>Facultatif. Inutile de préciser votre employeur ou votre lieu de travail.</small>';
- if(slug==='astrology')return '<p>Un seul signe, choisi par vous. Aucune date de naissance demandée et aucun score de compatibilité déduit.</p>';
- if(slug==='random')return '<p>Ordre aléatoire parmi les profils compatibles avec vos envies. Vos blocages et les personnes déjà rencontrées restent exclus.</p>';
- return '<p>Pour le moment : cinéma, livres, musées, cuisine, théâtre ou jeux. Vous pouvez laisser ces choix ouverts.</p>';
+  if(slug==='nearby')return '<label>Rayon de recherche<select data-detail="radiusKm">'+[1,5,10,15,20].map(n=>'<option value="'+n+'">'+n+' km</option>').join('')+'</select></label><p>Votre position reste sur cet appareil. Les lieux des profils sont fictifs.</p><button type="button" class="secondary" data-nearby-locate>Utiliser ma position</button><button type="button" class="text-button" data-nearby-clear hidden>Oublier ma position</button><p role="status" data-nearby-status>Position requise pour ce salon.</p>';
+  const custom={
+   travel:['otherCountries','Autre destination','Islande, Pérou…',120],
+   sport:['otherSports','Autre sport','Surf, escrime…',120],
+   profession:['job','Mon métier','Sans préciser l’employeur',80]
+  }[slug];
+  if(!custom)return '';
+  const [key,label,hint,limit]=custom;
+  return '<label>'+label+'<input type="text" data-detail="'+key+'" maxlength="'+limit+'" placeholder="'+hint+'" autocomplete="off"></label>';
  }
  function musicPicker(){
   return `<details class="vibe-spotify">
@@ -133,7 +147,8 @@
    <div class="song-picker">
     <div data-spotify-manual-card></div>
     <div class="song-sources"><button type="button" class="secondary" data-spotify-load>Mes titres aimés</button><button type="button" class="secondary" data-song-link aria-expanded="false">Coller un lien</button></div>
-    <div data-song-entry hidden><label>Lien du morceau<input type="url" autocomplete="off" maxlength="500" data-spotify-manual placeholder="https://open.spotify.com/track/…"></label><button type="button" class="secondary" data-spotify-use>Choisir ce morceau</button></div>
+    <div data-song-entry hidden><label>Lien Spotify · morceau ou playlist<input type="url" autocomplete="off" maxlength="500" data-spotify-manual placeholder="https://open.spotify.com/track/…"></label><button type="button" class="secondary" data-spotify-use>Utiliser ce lien</button></div>
+    <div data-spotify-actions hidden><a data-spotify-open target="_blank" rel="noopener noreferrer">Ma playlist ↗</a><button type="button" class="text-button" data-spotify-copy>Copier le lien</button><button type="button" class="text-button" data-playlist-remove>Retirer</button></div>
     <p role="status" data-spotify-status></p>
     <div data-spotify-likes></div>
     <div class="song-account"><button type="button" class="text-button" data-spotify-connect>Connecter Spotify</button><button type="button" class="text-button" data-spotify-disconnect>Déconnecter</button></div>
@@ -189,7 +204,24 @@
  }
  anchorPanel(picker);
  link.addEventListener('click',()=>showEntry(entry.hidden));
+ const playlist=picker.querySelector('[data-spotify-actions]'),openPlaylist=playlist.querySelector('a');
+ function setPlaylist(url){
+  if(url)openPlaylist.href=url;else openPlaylist.removeAttribute('href');
+  playlist.hidden=!url;
+ }
+ playlist.querySelector('[data-playlist-remove]').addEventListener('click',()=>{setPlaylist('');status.textContent='';link.focus()});
+ playlist.querySelector('[data-spotify-copy]').addEventListener('click',async()=>{
+  if(busy||playlist.hidden||!panel.isConnected||!isActive())return;
+  const url=openPlaylist.href,ticket=generation;
+  try{
+   await navigator.clipboard.writeText(url);
+   if(active(ticket)&&openPlaylist.href===url)status.textContent='Lien copié.';
+  }catch{
+   if(active(ticket)&&openPlaylist.href===url){showEntry(true);manual.value=url;manual.select();status.textContent='Copiez le lien sélectionné.'}
+  }
+ });
  function clearMusic(){
+  setPlaylist('');
   tracks=[];manual.value='';showEntry(false);list.replaceChildren();choose(null);status.textContent='';
  }
  function confirmTrack(track){
@@ -236,8 +268,13 @@
  }
  panel.querySelector('[data-spotify-use]').addEventListener('click',()=>{
   if(!panel.isConnected||!isActive())return;
+  const url=spotifyPlaylist(manual.value);
+  if(url){
+   generation++;setPlaylist(url);manual.value='';showEntry(false);openPlaylist.focus();
+   status.textContent='Playlist privée. Seul le morceau choisi apparaît dans l’appel.';return;
+  }
   let id;try{const u=new URL(manual.value.trim());if(u.origin==='https://open.spotify.com'&&!u.username&&!u.password)id=u.pathname.match(/^\/(?:intl-[a-z]{2}\/)?track\/([A-Za-z0-9]{22})\/?$/)?.[1]}catch{}
-  if(!id){status.textContent='Collez le lien d’un morceau Spotify, depuis Partager → Copier le lien.';return}
+  if(!id){status.textContent='Utilisez un lien Spotify de morceau ou de playlist.';return}
   confirmTrack(tracks.find(t=>t.id===id)||{id,name:'Mon morceau Spotify',artists:''});
  });
  const actions=picker.querySelectorAll('[data-spotify-load],[data-spotify-connect],[data-spotify-disconnect]');
@@ -266,18 +303,89 @@
   }catch(e){if(active(ticket))status.textContent=e.message}
   finally{busy=false;for(const control of actions)control.disabled=false}
  });
- panel.querySelector('[data-clear]').addEventListener('click',()=>{if(panel.isConnected&&isActive()){generation++;clearMusic()}});
+
  }
  function anchorPanel(panel){panel.addEventListener('toggle',()=>{if(!panel.open||!panel.isConnected||panel.closest('[hidden],[inert]'))return;const viewport=panel.closest('#app');if(!viewport)return;const box=panel.getBoundingClientRect(),frame=viewport.getBoundingClientRect(),space=16;if(box.top>=frame.top+space&&box.bottom<=frame.bottom-space)return;const delta=box.height>frame.height-2*space||box.top<frame.top+space?box.top-frame.top-space:box.bottom-frame.bottom+space;viewport.scrollTop+=delta})}
+ function preferenceGroup(slug,[label,options],i){
+  const limit=choiceLimit(slug,i),zodiac=slug==='astrology';
+  const chips=options.map((option,j)=>`<label><input type="checkbox" data-group="${i}" value="${escape(option)}"><span>${zodiac?zodiacArt(j):''}${escape(option)}</span></label>`).join('');
+  return `<fieldset><legend>${escape(label)}<small>${limit} max</small></legend>
+   <div class="theme-preference-choices">${chips}</div>
+   ${options.length>12?'<button type="button" class="text-button" data-more aria-expanded="false">Voir tout</button>':''}</fieldset>`;
+ }
  function mountPreferences(host,slug,{value={},onSave=()=>{},onTrack=()=>{},isActive=()=>true}={}){
- const t=get(slug),fields=preferenceFields[t.slug];let saved=cleanPreferences(t.slug,value);const panel=document.createElement('details');panel.className='theme-preferences theme-'+t.slug;
- panel.innerHTML=`<summary>${signatureHeading(t.slug,signatures[t.slug][0],t.label+' · Mes envies pour ce salon')}</summary><div class="theme-preferences-body"><div class="theme-specific-fields">${extraMenu(t.slug)}${t.slug==='music'?musicPicker():''}${extraFields(t.slug)}</div><p>Choisissez jusqu’à trois réponses par rubrique, ou laissez ouvert. ${t.slug==='astrology'?'Pour Astro, un seul signe.':''}</p>${fields.map(([label,options],i)=>`<fieldset><legend>${escape(label)}</legend><div class="theme-preference-choices">${options.map((option,j)=>`<label><input type="checkbox" data-group="${i}" value="${escape(option)}"><span>${t.slug==='astrology'&&i===0?zodiacArt(j):''}${escape(option)}</span></label>`).join('')}</div></fieldset>`).join('')}<label class="theme-preference-note">Un détail à raconter<textarea maxlength="180" rows="3" placeholder="Un artiste, une envie, une anecdote…"></textarea></label><small>180 caractères maximum. Évitez les coordonnées et les informations confidentielles.</small><div class="theme-preference-actions"><button type="button" class="secondary" data-save>Garder pour cette visite</button><button type="button" class="text-button" data-clear>Effacer</button></div><p role="status"></p><p class="theme-preference-summary"></p><small>Essai local : conservé pendant cette visite uniquement, sans envoi aux membres. ${t.slug==='nearby'?'Seul le rayon filtre les profils de cet essai.':t.slug==='astrology'?'Le filtre Astro utilise les signes fictifs. Les affinités proposent le même élément que votre signe : un jeu, sans prédiction.':'Ces détails ne filtrent pas encore les rencontres.'}</small></div>`;
- const note=panel.querySelector('textarea'),status=panel.querySelector('.theme-preferences-body > [role=status]'),summary=panel.querySelector('.theme-preference-summary');
- function display(){for(const input of panel.querySelectorAll('input[data-group]'))input.checked=saved.choices[Number(input.dataset.group)].includes(input.value);for(const field of panel.querySelectorAll('[data-detail]'))field.value=saved.details[field.dataset.detail]??'';const actions=panel.querySelector('[data-spotify-actions]');if(actions){actions.hidden=!saved.details.spotify;panel.querySelector('[data-spotify-open]').href=saved.details.spotify||'#'}note.value=saved.note;summary.textContent=[...saved.choices.flat(),...Object.entries(saved.details).map(([key,value])=>key==='radiusKm'?value+' km maximum':value),saved.note].filter(Boolean).join(' · ')}display();if(t.slug==='music')bindSpotifyImport(panel,isActive,onTrack);
- panel.addEventListener('change',e=>{const input=e.target;if(!input.matches('input[data-group]'))return;const checked=panel.querySelectorAll('input[data-group="'+input.dataset.group+'"]:checked');if(checked.length>choiceLimit(t.slug,Number(input.dataset.group))){if(t.slug==='astrology'&&input.dataset.group==='0'){for(const other of checked)if(other!==input)other.checked=false;status.textContent='Votre signe a été sélectionné.'}else{input.checked=false;status.textContent='Trois choix maximum par rubrique.'}}else status.textContent='Modifications à garder pour cette visite.'});
- panel.querySelector('[data-save]').addEventListener('click',()=>{if(!panel.isConnected||!isActive())return;const details=Object.fromEntries([...panel.querySelectorAll('[data-detail]')].map(n=>[n.dataset.detail,n.value]));if(t.slug==='music'&&details.spotify?.trim()&&!spotifyPlaylist(details.spotify)){status.textContent='Collez un lien de playlist Spotify valide (open.spotify.com/playlist/…).';return}saved=cleanPreferences(t.slug,{details,choices:fields.map((_,i)=>[...panel.querySelectorAll('input[data-group="'+i+'"]:checked')].map(n=>n.value)),note:note.value});onSave(cleanPreferences(t.slug,saved));display();status.textContent='Vos détails sont gardés pour cette visite.'});
- let copying=false;panel.querySelector('[data-spotify-copy]')?.addEventListener('click',async()=>{if(copying||!panel.isConnected||!isActive()||!saved.details.spotify)return;const link=saved.details.spotify;copying=true;try{await navigator.clipboard.writeText(link);if(panel.isConnected&&isActive()&&saved.details.spotify===link)status.textContent='Lien copié. Vous choisissez à qui le partager.'}catch{if(panel.isConnected&&isActive()&&saved.details.spotify===link){const field=panel.querySelector('[data-detail=spotify]');field.focus();field.select();status.textContent='Copie indisponible : sélectionnez et copiez le lien.'}}finally{copying=false}});
- panel.querySelector('[data-clear]').addEventListener('click',()=>{if(!panel.isConnected||!isActive())return;saved=cleanPreferences(t.slug);onSave(cleanPreferences(t.slug,saved));display();status.textContent='Vos détails ont été effacés.'});host.append(panel);anchorPanel(panel);return panel;
+  slug=get(slug).slug;
+  const fields=preferenceFields[slug],panel=document.createElement('details');
+  const ready=()=>panel.isConnected&&isActive();
+  const hint=slug==='nearby'?'Rayon et idées de sortie':slug==='astrology'?'Signe et filtre facultatifs':'Pour lancer la conversation';
+  panel.className='theme-preferences theme-'+slug;
+  const extras=extraMenu(slug)+extraFields(slug);
+  const controls=extras?'<div class="theme-specific-fields">'+extras+'</div>':'';
+  const groups=fields.map((field,i)=>preferenceGroup(slug,field,i)).join('');
+  panel.innerHTML=`<summary>${signatureHeading(slug,preferenceTitles[slug],hint)}</summary>
+   <div class="theme-preferences-body">
+    ${slug==='nearby'?controls+groups:groups+controls}
+    <p role="status"></p>
+    <div class="theme-preference-actions"><small>Pour cette visite</small><button type="button" class="text-button" data-clear hidden>Effacer mes choix</button></div>
+   </div>${slug==='music'?musicPicker():''}`;
+  const status=panel.querySelector('.theme-preferences-body > [role=status]'),summary=panel.querySelector('summary .vibe-heading small');
+  const reset=panel.querySelector('[data-clear]'),inputs=[...panel.querySelectorAll('input[data-group]')];
+  const details=[...panel.querySelectorAll('[data-detail]')],sets=[...panel.querySelectorAll('fieldset')];
+  const signFilter=panel.querySelector('[data-detail=signFilter]');
+  const choices=()=>fields.map((_,i)=>inputs.filter(el=>el.checked&&el.dataset.group===String(i)).map(el=>el.value));
+  function reflect(prefs){
+   const selected=prefs.choices.flat();
+   for(const set of sets){
+    const more=set.querySelector('[data-more]');
+    if(!more)continue;
+    const expanded=more.getAttribute('aria-expanded')==='true';
+    const items=[...set.querySelectorAll('label')];
+    items.forEach((item,j)=>item.hidden=!expanded&&j>=6&&!item.querySelector('input').checked);
+    more.textContent=expanded?'Réduire':'Voir les '+items.length+(slug==='travel'?' destinations':' sports');
+   }
+   if(signFilter)signFilter.options[1].disabled=!selected.length;
+   const facts=Object.entries(prefs.details).filter(([key,v])=>v&&(key!=='radiusKm'||v!==20))
+    .map(([key,v])=>key==='radiusKm'?v+' km':key==='signFilter'?'Filtre : '+v:v);
+   const items=[...selected,...facts];
+   summary.textContent=items.length?items.slice(0,2).join(' · ')+(items.length>2?'  +'+(items.length-2):''):hint;
+   reset.hidden=!items.length;
+  }
+  function display(prefs){
+   for(const input of inputs)input.checked=prefs.choices[Number(input.dataset.group)].includes(input.value);
+   for(const field of details)field.value=prefs.details[field.dataset.detail]??'';
+   reflect(prefs);
+  }
+  function read(){
+   const data=Object.fromEntries(details.map(el=>[el.dataset.detail,el.value]));
+   return cleanPreferences(slug,{choices:choices(),details:data});
+  }
+  function update(e){
+   const input=e.target;
+   if(!ready()||!input.matches('[data-group],[data-detail]'))return;
+   status.textContent='';
+   if(input.checked){
+    const group=input.dataset.group,limit=choiceLimit(slug,Number(group));
+    const peers=inputs.filter(el=>el!==input&&el.dataset.group===group&&el.checked);
+    if(limit===1)peers.forEach(el=>el.checked=false);
+    else if(peers.length>=limit){input.checked=false;status.textContent='Retirez un choix pour en ajouter un autre.';return}
+   }
+   if(signFilter&&!inputs.some(el=>el.checked)&&signFilter.value==='Affinités par élément')signFilter.value='';
+   const prefs=read();reflect(prefs);onSave(prefs);
+   if(input.closest('label[hidden]'))input.closest('fieldset').querySelector('[data-more]').focus();
+  }
+  panel.addEventListener('change',e=>{if(e.target.type!=='text')update(e)});
+  panel.addEventListener('input',e=>{if(e.target.type==='text')update(e)});
+  for(const more of panel.querySelectorAll('[data-more]'))more.addEventListener('click',()=>{
+   more.setAttribute('aria-expanded',String(more.getAttribute('aria-expanded')!=='true'));reflect(read());
+  });
+  reset.addEventListener('click',()=>{
+   if(!ready())return;
+   const empty=cleanPreferences(slug);display(empty);onSave(empty);status.textContent='';
+   panel.querySelector('summary').focus();
+  });
+  display(cleanPreferences(slug,value));
+  if(slug==='music')bindSpotifyImport(panel,isActive,onTrack);
+  host.append(panel);anchorPanel(panel);return panel;
  }
  const ambiance=slug=>ambiances[get(slug).slug];
  function shuffle(items,random=Math.random){const copy=[...items];for(let i=copy.length-1;i>0;i--){const j=Math.min(i,Math.max(0,Math.floor(random()*(i+1))));[copy[i],copy[j]]=[copy[j],copy[i]]}return copy}

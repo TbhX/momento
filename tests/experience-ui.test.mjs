@@ -808,7 +808,7 @@ test('nearby rehearsal asks only on click, filters matching fixtures and ignores
   assert.equal(requests,0);assert.equal(count(),0);
   const position={coords:{latitude:48.8566,longitude:2.3522,accuracy:50}};
   d.querySelector('[data-nearby-locate]').click();success(position);assert.ok(count()>0&&count()<19);
-  const radarMessage=d.querySelector('[data-nearby-status]').textContent;d.querySelector('.theme-preferences [data-save]').click();assert.equal(d.querySelector('[data-nearby-status]').textContent,radarMessage);
+  const radarMessage=d.querySelector('[data-nearby-status]').textContent;d.querySelector('.theme-preferences input[data-group]').click();assert.equal(d.querySelector('[data-nearby-status]').textContent,radarMessage);
   const radius=d.querySelector('[data-detail=radiusKm]');radius.value='5';radius.dispatchEvent(new w.Event('change'));assert.equal(count(),0);
   d.querySelector('[data-nearby-locate]').click();denied();assert.equal(count(),0);assert.match(d.querySelector('[data-nearby-status]').textContent,/indisponible/);
   d.querySelector('[data-nearby-locate]').click();d.querySelector('[data-nearby-clear]').click();success(position);assert.equal(count(),0);
@@ -863,8 +863,12 @@ test('chosen Spotify song is visible directly in an active table call without op
   assert.equal(picker.open,false);assert.equal(d.activeElement,picker.querySelector('summary'));
   picker.open=true;await load();assert.equal(picker.querySelector('[data-song-id][aria-pressed=true]').dataset.songId,id);
   const card=d.querySelector('.conversation-view .table-call-spotify');assert.equal(card.hidden,true);
+  const tastes=d.querySelector('.theme-preferences');
+  tastes.querySelector('input[value="Pop"]').click();tastes.querySelector('[data-clear]').click();
+  tastes.querySelector('input[value="Jazz / Soul"]').click();
   w.tableFilter('all');w.callDemoStart();w.callSessionPeerArrived();
   assert.equal(card.hidden,false);assert.equal(d.querySelector('.table-theme-moment').open,false);assert.equal(d.querySelector('.table-theme-moment audio, .table-theme-moment .vibe-track'),null);assert.equal(card.querySelectorAll('a').length,1);assert.equal(card.querySelector('.song-title strong').textContent,'Mon titre');assert.equal(card.querySelector('.song-title small').textContent,'Mon artiste');
+  assert.match(d.querySelector('.table-theme-moment p').textContent,/Jazz \/ Soul/);
   const link=card.querySelector('a');assert.equal(link.href,'https://open.spotify.com/track/'+id);
   link.focus();w.elapseCall(2);assert.equal(d.activeElement,link);
  }finally{v.dom.window.close()}

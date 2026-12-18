@@ -232,12 +232,7 @@ function roundtableMount(f){
  const device=preflight.querySelector('.table-device-preparation'),mode=preflight.querySelector(':scope > label');if(mode)device.append(mode);
  const affinityPanel=MomentoThemes.mountPreferences(preflight.querySelector('.table-preferences'),f.table.theme,{value:f.table.themePreferences,onTrack:track=>{if(callDemoAlive(f))f.table.spotifyTrack=track},onSave:value=>{f.table.themePreferences=value;if(f.table.theme==='astrology')tablePreferencesChanged()},isActive:()=>callDemoFlow===f&&salonOwner===f.owner&&accountReady});
  if(f.table.theme==='music')affinityPanel.before(affinityPanel.querySelector('.vibe-spotify'));
- if(f.table.theme==='nearby'){
-   const body=affinityPanel.querySelector('.theme-preferences-body'),extra=document.createElement('details');
-   extra.className='wish-refine';extra.innerHTML='<summary>Mes idées de sortie · facultatif</summary>';
-   for(const node of [...body.children]){if(node===body.querySelector('.theme-specific-fields')||node.matches('.theme-preference-actions')||node.matches('[role=status],.theme-preference-summary')||node===body.lastElementChild)continue;extra.append(node)}
-   body.querySelector('.theme-specific-fields').after(extra);tableBindProximity(f,affinityPanel)
- }
+ if(f.table.theme==='nearby')tableBindProximity(f,affinityPanel);
  const spotify=document.createElement('section');spotify.className='table-call-spotify';spotify.setAttribute('aria-label','Votre morceau Spotify');spotify.hidden=true;view.querySelector('.call-stage').after(spotify);
  const moment=document.createElement('details');moment.className='table-theme-moment';moment.hidden=true;view.append(moment);
  const footer=document.createElement('div');footer.className='table-preflight-footer';for(const el of [preflight.querySelector(':scope > .primary'),$('#tableEditPreferences'),preflight.querySelector('.table-entry-note')])if(el)footer.append(el);preflight.append(footer);
@@ -364,15 +359,16 @@ function tableBindProximity(f,panel){
  let ticket=0;
  const active=()=>panel.isConnected&&accountReady&&callDemoFlow===f&&salonOwner===f.owner&&f.state.phase==='preview'&&!f.table.waiting&&!f.waitingPeer&&callDemoNow(f)<tableClosesAt(f.table.event);
  function clear(message){if(!active())return;ticket++;delete f.table.nearbyIds;status.textContent=message;tablePreferencesChanged()}
- const forget=()=>clear('Position oubliée. Aucun profil de proximité proposé.');
+ const forgetButton=panel.querySelector('[data-nearby-clear]');
+ const forget=()=>{clear('Position oubliée.');forgetButton.hidden=true};
  panel.querySelector('[data-clear]').addEventListener('click',forget);
- panel.querySelector('[data-nearby-clear]').addEventListener('click',forget);
- radius.addEventListener('change',()=>clear('Rayon modifié. Utilisez votre position pour appliquer ce rayon.'));
+ forgetButton.addEventListener('click',forget);
+ radius.addEventListener('change',()=>{forgetButton.hidden=true;clear('Utilisez votre position pour appliquer ce rayon.')});
  panel.querySelector('[data-nearby-locate]').addEventListener('click',()=>{
   if(!active())return;
-  clear('Recherche de votre position…');const id=ticket,km=Number(radius.value),requestedAt=callDemoNow(f);
+  forgetButton.hidden=false;clear('Recherche de votre position…');const id=ticket,km=Number(radius.value),requestedAt=callDemoNow(f);
   const current=()=>active()&&id===ticket&&km===Number(radius.value)&&callDemoNow(f)-requestedAt<=12000;
-  const failed=()=>{if(current())status.textContent='Position indisponible. Réessayez ou choisissez un autre thème.'};
+  const failed=()=>{if(current()){forgetButton.hidden=true;status.textContent='Position indisponible. Réessayez ou choisissez un autre thème.'}};
   if(!navigator.geolocation){failed();return}
   try{navigator.geolocation.getCurrentPosition(({coords})=>{
    if(!current())return;

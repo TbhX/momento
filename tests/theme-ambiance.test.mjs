@@ -33,18 +33,79 @@ test('random room confirmation shuffles only compatible, unblocked and unseen pr
  const f={state:{phase:'preview',blocked:['blocked']},table:{theme:'random',format:{capacity:20,rounds:10},event:{closesAt:10000,met:['met']}}};
  assert.equal(w.tableConfirmPreferences(f),true);assert.deepEqual(ids.sort(),['a','b']);assert.equal(f.table.preferencesConfirmed,true);dom.window.close();
 });
-test('theme details have bounded choices and text, with explicit save and erase for each room',async()=>{
- const dom=new JSDOM('<main></main>',{runScripts:'outside-only'}),w=dom.window;w.eval(await readFile('src/client/themes.js','utf8'));let writes=0;
- w.fetch=()=>{throw Error('Unexpected network')};
- for(const t of w.MomentoThemes.catalog){const host=w.document.querySelector('main');host.replaceChildren();let value=null;const panel=w.MomentoThemes.mountPreferences(host,t.slug,{onSave:v=>{value=v;writes++}});assert.equal(panel.open,false);const boxes=panel.querySelectorAll('input[data-group="0"]');for(const b of [...boxes].slice(0,4))b.click();assert.equal(panel.querySelectorAll('input[data-group="0"]:checked').length,t.slug==='astrology'?1:3);assert.equal(value,null);panel.querySelector('textarea').value='<img src=x onerror=alert(1)>'+ 'x'.repeat(200);panel.querySelector('[data-save]').click();assert.equal(value.note.length,180);assert.equal(panel.querySelector('img'),null);assert.equal(value.choices[0].length,t.slug==='astrology'?1:3);panel.querySelector('[data-clear]').click();assert.equal(value.note,'');assert.equal(value.choices.flat().length,0);const before=writes;panel.remove();panel.querySelector('[data-save]').click();assert.equal(writes,before)}
- const clean=w.MomentoThemes.cleanPreferences('music',{choices:[['Rap / R&B','Rap / R&B','unknown'],['Concert']],note:12});assert.deepEqual(Array.from(clean.choices[0]),['Rap / R&B']);assert.equal(clean.note,'');dom.window.close();
+async function preferencesView(){
+ const dom=new JSDOM('<main></main>',{runScripts:'outside-only'}),w=dom.window;
+ w.eval(await readFile('src/client/themes.js','utf8'));
+ w.fetch=()=>{throw Error('Unexpected request')};
+ const host=w.document.querySelector('main');
+ const mount=(slug,opts={})=>{host.replaceChildren();return w.MomentoThemes.mountPreferences(host,slug,opts)};
+ return {w,mount};
+}
+
+test('all eight rooms apply choices on click for this visit, limit each group and clear without a second form',async()=>{
+ const {w,mount}=await preferencesView();
+ try{
+  for(const {slug} of themes.catalog){
+   let saved,writes=0;
+   const panel=mount(slug,{onSave:v=>{saved=v;writes++}});
+   assert.equal(panel.open,false);assert.equal(panel.querySelector('textarea,[data-save]'),null);
+   const reset=panel.querySelector('[data-clear]');assert.ok(reset.hidden);
+   for(const set of panel.querySelectorAll('fieldset')){
+    const boxes=set.querySelectorAll('input');
+    for(const box of [...boxes].slice(0,4))box.click();
+    const picked=[...set.querySelectorAll('input:checked')].map(el=>el.value);
+    assert.equal(picked.length,slug==='astrology'?1:3);
+    assert.deepEqual(Array.from(saved.choices[boxes[0].dataset.group]),picked);
+   }
+   assert.ok(panel.querySelector('summary small').textContent.includes(saved.choices[0][0]));
+   assert.ok(!reset.hidden);reset.click();assert.equal(saved.choices.flat().length,0);assert.ok(reset.hidden);
+   const before=writes;panel.remove();panel.querySelector('input[data-group]').click();assert.equal(writes,before);
+  }
+  const clean=themes.cleanPreferences('music',{choices:[['Rap / R&B','Rap / R&B','unknown'],['Concert']]});
+  assert.deepEqual(clean.choices,[['Rap / R&B'],['Concert']]);
+ }finally{w.close()}
 });
-test('theme details cannot write after account or flow replacement',async()=>{const dom=new JSDOM('<main></main>',{runScripts:'outside-only'}),w=dom.window;w.eval(await readFile('src/client/themes.js','utf8'));let active=true,writes=0;const panel=w.MomentoThemes.mountPreferences(w.document.querySelector('main'),'travel',{onSave:()=>writes++,isActive:()=>active});active=false;panel.querySelector('[data-save]').click();panel.querySelector('[data-clear]').click();assert.equal(writes,0);dom.window.close()});
+
+test('theme details cannot write after account or flow replacement',async()=>{
+ const {w,mount}=await preferencesView();
+ try{
+  let active=true,writes=0;
+  const panel=mount('travel',{onSave:()=>writes++,isActive:()=>active});
+  panel.querySelector('input[data-group]').click();active=false;
+  panel.querySelector('input[data-group]').click();panel.querySelector('[data-clear]').click();
+  assert.equal(writes,1);
+ }finally{w.close()}
+});
 
 test('missing or malformed theme preferences keep every form usable',async()=>{
- for(const t of themes.catalog)for(const raw of [null,undefined,false,42,'invalid',[]]){const clean=themes.cleanPreferences(t.slug,raw);assert.deepEqual(clean.choices,[[],[]]);assert.equal(clean.note,'');assert.equal(typeof clean.details,'object')};
- const dom=new JSDOM('<main></main>',{runScripts:'outside-only'}),w=dom.window;w.eval(await readFile('src/client/themes.js','utf8'));
- for(const t of w.MomentoThemes.catalog){const host=w.document.querySelector('main');host.replaceChildren();let saved;const panel=w.MomentoThemes.mountPreferences(host,t.slug,{value:null,onSave:v=>saved=v});panel.querySelector('input[data-group]').click();panel.querySelector('[data-save]').click();assert.equal(saved.choices[0].length,1);panel.querySelector('[data-clear]').click();assert.equal(saved.choices.flat().length,0)}dom.window.close();
+ const {w,mount}=await preferencesView();
+ try{
+  for(const {slug} of themes.catalog){
+   for(const raw of [null,undefined,false,42,'invalid',[]]){
+    const clean=themes.cleanPreferences(slug,raw);assert.equal(clean.choices.flat().length,0);assert.equal(typeof clean.details,'object');
+   }
+   let saved;const panel=mount(slug,{value:null,onSave:v=>saved=v});
+   panel.querySelector('input[data-group]').click();assert.equal(saved.choices[0].length,1);
+   panel.querySelector('[data-clear]').click();assert.equal(saved.choices.flat().length,0);
+  }
+ }finally{w.close()}
+});
+
+test('extra destinations and sports stay visible when collapsed, and removing a sign clears its dependent filter',async()=>{
+ const {w,mount}=await preferencesView();
+ try{
+  for(const slug of ['travel','sport']){
+   const panel=mount(slug),more=panel.querySelector('[data-more]'),last=panel.querySelectorAll('input[data-group]')[15];
+   assert.ok(last.parentElement.hidden);more.click();assert.equal(last.parentElement.hidden,false);
+   last.click();more.click();assert.equal(last.parentElement.hidden,false);assert.equal(more.getAttribute('aria-expanded'),'false');
+  }
+  let saved;const p=mount('astrology',{onSave:v=>saved=v});
+  const sign=p.querySelector('input[data-group]'),filter=p.querySelector('[data-detail=signFilter]');
+  assert.ok(filter.options[1].disabled);sign.click();assert.ok(!filter.options[1].disabled);
+  filter.selectedIndex=1;filter.dispatchEvent(new w.Event('change',{bubbles:true}));
+  assert.equal(saved.details.signFilter,'Affinités par élément');
+  sign.click();assert.equal(filter.value,'');assert.equal(saved.details.signFilter,undefined);
+ }finally{w.close()}
 });
 
 test('opened theme panels reveal their contents within the app without moving focus',async()=>{
@@ -52,19 +113,44 @@ test('opened theme panels reveal their contents within the app without moving fo
  for(const mount of [()=>w.MomentoThemes.mount(host,'music'),()=>w.MomentoThemes.mountPreferences(host,'music')]){const panel=mount();panel.getBoundingClientRect=()=>({top:450,bottom:750,height:300});host.scrollTop=0;panel.open=true;panel.dispatchEvent(new w.Event('toggle'));assert.equal(host.scrollTop,166);panel.getBoundingClientRect=()=>({top:150,bottom:450,height:300});panel.dispatchEvent(new w.Event('toggle'));assert.equal(host.scrollTop,166);panel.getBoundingClientRect=()=>({top:450,bottom:1250,height:800});panel.dispatchEvent(new w.Event('toggle'));assert.equal(host.scrollTop,500);panel.open=false;panel.dispatchEvent(new w.Event('toggle'));assert.equal(host.scrollTop,500);panel.remove();panel.open=true;panel.dispatchEvent(new w.Event('toggle'));assert.equal(host.scrollTop,500)}dom.window.close();
 });
 
-test('theme-specific values are bounded and Spotify links use a strict canonical origin',()=>{
- const good='https://open.spotify.com/playlist/1234567890123456789012';assert.equal(themes.cleanPreferences('music',{details:{spotify:good+'?si=tracking'}}).details.spotify,good);
- for(const bad of ['javascript:alert(1)','https://open.spotify.com.evil.test/playlist/1234567890123456789012','https://name@open.spotify.com/playlist/1234567890123456789012','https://open.spotify.com/track/1234567890123456789012'])assert.equal(themes.cleanPreferences('music',{details:{spotify:bad}}).details.spotify,'');
- assert.equal(themes.cleanPreferences('nearby',{details:{radiusKm:50}}).details.radiusKm,20);assert.equal(themes.cleanPreferences('nearby',{details:{radiusKm:5}}).details.radiusKm,5);assert.equal(themes.cleanPreferences('profession',{details:{job:'x'.repeat(100)}}).details.job.length,80);assert.equal(themes.cleanPreferences('astrology',{choices:[['Bélier','Lion']]}).choices[0].length,1);
-});
-test('Spotify sharing requires saving a valid link and an explicit copy; late replies are ignored',async()=>{
- const dom=new JSDOM('<main></main>',{runScripts:'outside-only'}),w=dom.window;w.eval(await readFile('src/client/themes.js','utf8'));let saved,copies=0,resolve;Object.defineProperty(w.navigator,'clipboard',{value:{writeText:()=>{copies++;return new Promise(r=>resolve=r)}}});const p=w.MomentoThemes.mountPreferences(w.document.querySelector('main'),'music',{onSave:v=>saved=v});const f=p.querySelector('[data-detail=spotify]');f.value='https://evil.test/';p.querySelector('[data-save]').click();assert.equal(saved,undefined);assert.equal(copies,0);f.value='https://open.spotify.com/playlist/1234567890123456789012?si=x';p.querySelector('[data-save]').click();assert.equal(p.querySelector('[data-spotify-actions]').hidden,false);assert.equal(p.querySelector('a').search,'');p.querySelector('[data-spotify-copy]').click();assert.equal(copies,1);p.querySelector('[data-clear]').click();resolve();await new Promise(r=>setImmediate(r));assert.match(p.querySelector('.theme-preferences-body > [role=status]').textContent,/effacés/);assert.equal(p.querySelector('[data-spotify-actions]').hidden,true);dom.window.close();
-});
-test('proximity, destinations, practiced sports and job are saved only in the active visit',async()=>{
- const dom=new JSDOM('<main></main>',{runScripts:'outside-only'}),w=dom.window;w.eval(await readFile('src/client/themes.js','utf8'));for(const [slug,key,value] of [['nearby','radiusKm','10'],['travel','otherCountries','Pérou'],['sport','otherSports','Escrime'],['profession','job','Artisan']]){const host=w.document.querySelector('main');host.replaceChildren();let saved;const p=w.MomentoThemes.mountPreferences(host,slug,{onSave:v=>saved=v});p.querySelector('[data-detail='+key+']').value=value;p.querySelector('[data-save]').click();assert.equal(String(saved.details[key]),value);assert.match(p.textContent,slug==='nearby'?/Seul le rayon filtre/:/ne filtrent pas encore/)}dom.window.close();
+test('one Spotify field handles playlist links without replacing the song or copying implicitly',async()=>{
+ const {w,mount}=await preferencesView();
+ try{
+  let track,copies=0,resolve;
+  Object.defineProperty(w.navigator,'clipboard',{value:{writeText:()=>{copies++;return new Promise(r=>resolve=r)}}});
+  const p=mount('music',{onTrack:t=>track=t});
+  const paste=url=>{p.querySelector('[data-spotify-manual]').value=url;p.querySelector('[data-spotify-use]').click()};
+  const id='1234567890123456789012',url='https://open.spotify.com/playlist/'+id;
+  paste('https://open.spotify.com/track/'+id);
+  for(const bad of ['javascript:alert(1)','https://open.spotify.com.evil.test/playlist/'+id,'https://name@open.spotify.com/playlist/'+id]){
+   paste(bad);assert.ok(p.querySelector('[data-spotify-actions]').hidden);
+  }
+  paste(url+'?si=tracking');assert.equal(copies,0);assert.equal(p.querySelector('[data-spotify-open]').href,url);
+  p.querySelector('[data-spotify-copy]').click();assert.equal(copies,1);
+  p.querySelector('[data-playlist-remove]').click();resolve();await new Promise(r=>setImmediate(r));
+  assert.equal(p.querySelector('[data-spotify-status]').textContent,'');assert.equal(p.querySelector('[data-spotify-actions]').hidden,true);
+  p.querySelector('input[data-group]').click();p.querySelector('[data-clear]').click();assert.equal(track.id,id);
+ }finally{w.close()}
 });
 
-test('Spotify import is explicit, shares only the single chosen song, and ignores cleared late responses',async()=>{
+test('local fields apply immediately, respect length and render the summary as plain text',async()=>{
+ const {w,mount}=await preferencesView();
+ try{
+  for(const [slug,key,value] of [['nearby','radiusKm','10'],['travel','otherCountries','Pérou'],['sport','otherSports','Escrime'],['profession','job','Artisan']]){
+   let saved;const p=mount(slug,{onSave:v=>saved=v});
+   const field=p.querySelector('[data-detail='+key+']');field.value=value;
+   field.dispatchEvent(new w.Event(field.tagName==='SELECT'?'change':'input',{bubbles:true}));
+   assert.equal(String(saved.details[key]),value);
+   if(field.type==='text'){
+    field.value='<img src=x>'+'x'.repeat(200);field.dispatchEvent(new w.Event('input',{bubbles:true}));
+    assert.equal(saved.details[key].length,field.maxLength);assert.equal(p.querySelector('img'),null);
+   }
+  }
+  assert.equal(themes.cleanPreferences('nearby',{details:{radiusKm:50}}).details.radiusKm,20);
+ }finally{w.close()}
+});
+
+test('Spotify import is explicit, shares only the single chosen song, and ignores late responses after leaving',async()=>{
  const dom=new JSDOM('<main></main>',{runScripts:'outside-only'}),w=dom.window;w.eval(await readFile('src/client/themes.js','utf8'));let calls=0,resolve,copied='';w.fetch=()=>{calls++;return new Promise(r=>resolve=r)};Object.defineProperty(w.navigator,'clipboard',{value:{writeText:async text=>{copied=text}}});const panel=w.MomentoThemes.mountPreferences(w.document.querySelector('main'),'music');assert.equal(calls,0);
  const settle=()=>new Promise(r=>setTimeout(r,0));const data={items:Array.from({length:4},(_,i)=>({id:String(i).padStart(22,'0'),name:'Song '+i,artists:'Artist',url:'https://open.spotify.com/track/'+i}))};
  panel.querySelector('[data-spotify-load]').click();resolve({ok:true,json:async()=>data});await settle();
@@ -75,7 +161,7 @@ test('Spotify import is explicit, shares only the single chosen song, and ignore
   assert.deepEqual([...picker.querySelectorAll('[data-song-id][aria-pressed=true]')],[row]);
  }
  assert.equal(copied,'');assert.equal(panel.querySelectorAll('.spotify-track-card a').length,1);const url='https://open.spotify.com/track/'+String(3).padStart(22,'0');assert.equal(panel.querySelector('.spotify-track-card a').href,url);panel.querySelector('.spotify-track-card button').click();await settle();assert.equal(copied,url);
- panel.querySelector('[data-spotify-load]').click();panel.querySelector('[data-clear]').click();resolve({ok:true,json:async()=>data});await settle();assert.equal(panel.querySelector('[data-spotify-likes]').textContent,'');dom.window.close();
+ const oldRow=rows[0];panel.querySelector('[data-spotify-load]').click();panel.remove();resolve({ok:true,json:async()=>data});await settle();assert.equal(panel.querySelector('[data-song-id]'),oldRow);dom.window.close();
 });
 
 test('Spotify search filters accents, keeps links canonical and clears the library on disconnect',async()=>{

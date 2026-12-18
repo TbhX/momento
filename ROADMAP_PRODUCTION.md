@@ -1,5 +1,13 @@
 # Momento — travaux de production
 
+## 18 décembre 2026 — Préférences des huit salons
+
+Chaque salon propose des choix courts, appliqués au clic pour la visite. Le panneau replié résume la sélection. Les notes génériques et la seconde validation ont été retirées. Les idées de conversation reprennent les choix du salon ; seuls le radar de proximité et le filtre Astro modifient les profils proposés parmi ces réglages thématiques. La position reste soumise à une action explicite.
+
+Musique regroupe les liens de morceau et de playlist dans un seul champ. Effacer les goûts conserve le morceau ; copier le lien de playlist reste une action séparée. Voyages et Sport montrent six suggestions puis la liste complète sur demande, en gardant visibles les choix au repli.
+
+Validation locale : 656 tests réussis, build Pages réussi et aucun avis connu signalé par pnpm audit --prod. Chromium avec données simulées : huit salons à 390 px, Astro et Voyages à 320 px, Musique à 1 280 px. Pas de débordement horizontal du panneau ni de déplacement des choix au premier clic dans ces cas. Aucun changement SQL ou d’accès. Restent à vérifier le tactile sur téléphone physique et l’import Spotify avec un compte autorisé.
+
 ## 18 décembre 2026 — Choisir un morceau dans le salon Musique
 
 « Mon morceau » est accessible dès la préparation, indépendamment des autres envies. On peut rechercher par titre ou artiste parmi les vingt derniers titres aimés importés à la demande, ou coller un lien de morceau sans connecter Spotify. Un seul titre est retenu pour la visite. La carte sous le tête-à-tête affiche le titre et l’artiste quand ils sont connus. Ouvrir Spotify et partager le lien restent deux gestes distincts. Aucune lecture automatique ni diffusion à l’autre personne.

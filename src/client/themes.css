@@ -30,9 +30,87 @@
 .room-connections small{display:block;font-size:11px;font-weight:400;line-height:1.6}
 .room-connections-body{padding:0 18px 18px;max-width:700px}.room-connections-body p{font-size:13px;line-height:1.65}.room-connections blockquote{margin:14px 0;font-size:clamp(17px,2vw,23px);line-height:1.45;min-height:3em}.room-connections button{display:flex;gap:8px;align-items:center;min-height:44px}.room-connections a{display:block;color:var(--room-accent);padding:12px 0;text-decoration:underline}.room-connections :focus-visible{outline:3px solid var(--room-accent);outline-offset:3px}
 
-.theme-preferences{grid-column:1/-1;border:1px solid var(--momento-line,#d9cbdc);border-radius:16px;margin:14px 0;background:#fffcff}.theme-preferences summary{cursor:pointer;padding:14px;min-height:44px;font-weight:600}.theme-preferences small{display:block;font-size:11px;line-height:1.6;font-weight:400}.theme-preferences-body{padding:0 14px 14px}.theme-preferences-body p{font-size:12px;line-height:1.6}.theme-preferences fieldset{border:0;padding:0;margin:14px 0;min-width:0}.theme-preferences legend{font-size:13px;font-weight:600;margin-bottom:8px}.theme-preference-choices{display:flex;flex-wrap:wrap;gap:8px}.theme-preference-choices label{display:flex!important;align-items:center;gap:7px;min-height:44px;padding:8px 10px;border:1px solid #ddd2e3;border-radius:12px;cursor:pointer;font-size:12px!important}.theme-preference-choices input{width:18px!important;height:18px!important;min-height:0!important;margin:0!important;accent-color:#8a597b}.theme-preference-choices label:has(input:checked){background:#f5e7f1;border-color:#986584}.theme-preferences textarea{width:100%;box-sizing:border-box;resize:vertical;min-height:80px;max-height:180px;padding:10px;border:1px solid #d9cbdc;border-radius:12px;font:inherit;font-size:16px}.theme-preference-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.theme-preference-actions button{min-height:44px}.theme-preference-summary{overflow-wrap:anywhere}.theme-preferences :focus-visible{outline:3px solid #8a597b;outline-offset:2px}
+.theme-preferences {
+  grid-column:1/-1;min-width:0;container-type:inline-size;align-self:start;
+  border:1px solid var(--palette-line);border-radius:18px;
+}
+.theme-preferences > summary {cursor:pointer;border-radius:17px}
+.theme-preferences > summary .vibe-heading {overflow:hidden}
+.theme-preferences .vibe-heading small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.theme-preferences[open] > summary small {display:none}
+.theme-preferences-body {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:16px;
+  padding:15px 14px 6px;border-radius:0 0 17px 17px;background:#ffffffb8;
+  color:var(--palette-ink);text-align:left;
+}
+.theme-preferences-body fieldset {border:0;padding:0;margin:0;min-width:0}
+.theme-preferences-body legend {
+  margin-bottom:9px;width:100%;padding:0;
+  font:650 15px/1.45 "DM Sans",sans-serif;
+}
+.theme-preferences-body legend small {
+  float:right;font:550 12px/1.8 "DM Sans",sans-serif;color:var(--vibe);
+}
+.theme-preference-choices {display:flex;flex-wrap:wrap;gap:7px;--chip-pad:16px}
+.theme-preference-choices label:not([hidden]) {
+  display:flex;position:relative;width:auto;cursor:pointer;min-width:0;
+}
+.theme-preference-choices label[hidden] {display:none}
+.theme-preference-choices label input {
+  position:absolute;opacity:0;inset:0;cursor:pointer;
+  margin:0;padding:0;border:0;height:100%;width:100%;min-height:0;
+}
+.theme-preference-choices label span {
+  display:inline-flex;justify-content:center;align-items:center;
+  gap:4px;min-height:44px;padding:8px var(--chip-pad);
+  border-radius:24px;border:1px solid color-mix(in srgb,var(--vibe) 22%,white);
+  color:var(--palette-ink);background:white;
+  font:500 14px/1.3 "DM Sans",sans-serif;
+}
+.theme-preference-choices input:checked + span {
+  color:white;background:var(--vibe);border-color:var(--vibe);
+  box-shadow:0 3px 7px color-mix(in srgb,var(--vibe) 18%,transparent);
+}
+/* Reserve the checkmark inside the original width to keep neighbouring choices still. */
+.theme-preferences:not(.theme-astrology) .theme-preference-choices input:checked + span {
+  padding-inline:calc(var(--chip-pad) - 5px);
+}
+.theme-preference-choices input:checked + span::before {
+  content:"";box-sizing:border-box;width:6px;height:10px;transform:rotate(45deg);
+  border:solid currentColor;border-width:0 2px 2px 0;margin:-3px 0 0;
+}
+.theme-preference-choices input:focus-visible + span,.theme-preferences summary:focus-visible{
+  outline:2px solid var(--vibe);outline-offset:3px;
+}
+@media (hover:hover) {
+  .theme-preference-choices label:hover span {border-color:var(--vibe)}
+}
+.theme-astrology .theme-preference-choices {display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.theme-astrology .theme-preference-choices label span {
+  flex-direction:column;font-size:13px;border-radius:14px;padding:6px 1px;gap:2px;
+}
+.theme-astrology .theme-preference-choices input:checked + span::before {position:absolute;top:10px;right:9px}
+.zodiac-art {width:29px;height:29px}
+.zodiac-art path {stroke:var(--vibe)}
+@container (max-width:405px) {
+  .theme-astrology .theme-preference-choices {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .theme-preference-choices {--chip-pad:13px}
+  .theme-preference-choices label span {font-size:13px}
+  .theme-astrology .theme-preference-choices label span {font-size:12px}
+}
+.theme-specific-fields {display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.theme-specific-fields label {display:grid;gap:6px;font-size:14px;font-weight:600;color:var(--palette-ink)}
+.theme-specific-fields input,.theme-specific-fields select {box-sizing:border-box;width:100%;min-width:0}
+.theme-preference-actions {border-top:1px solid var(--palette-line);display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
+.theme-preference-actions small,.theme-preferences-body p:not(:empty) {margin:0;color:var(--quiet);font:500 13px/1.4 "DM Sans",sans-serif}
+.theme-preferences-body p:empty {display:none}
+.theme-preferences-body .text-button {font-size:13px;min-height:42px;padding:4px;color:var(--vibe)}
+.song-picker [data-spotify-actions]:not([hidden]) {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.song-picker [data-spotify-actions] a {font-size:14px;color:var(--palette-accent)}
+@media(forced-colors:active){
+  .theme-preference-choices input:checked + span {outline:2px solid Highlight;outline-offset:-3px}
+}
 
-.theme-specific-fields{display:grid;gap:10px;padding:14px;border-radius:14px;background:linear-gradient(120deg,#f9edf4,#edf3fb);margin:10px 0}.theme-specific-fields label{display:grid;gap:6px;font-size:13px}.theme-specific-fields input,.theme-specific-fields select{box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:10px;border:1px solid #d9cbdc;border-radius:10px;font:inherit;font-size:16px;background:#fff}.theme-specific-fields [data-spotify-actions]:not([hidden]){display:flex;align-items:center;gap:12px;flex-wrap:wrap}.theme-specific-fields a{color:#754d71;font-weight:600;overflow-wrap:anywhere}
 
 
 .table-theme-moment{min-width:0;padding:.75rem 1rem;border:1px solid var(--room-accent,#cbb4cb);border-radius:1rem;background:#fffaf8;color:#402f45}
@@ -112,5 +190,3 @@ details[open]>summary>.vibe-chevron{transform:rotate(225deg)}
   .lounge-window[open]{animation:lounge-rise .18s ease-out}
   @keyframes lounge-rise{from{transform:translateY(16px);opacity:.7}to{transform:none;opacity:1}}
 }
-
-.theme-preference-choices span:has(.zodiac-art){display:inline-flex;align-items:center;gap:.45rem}.zodiac-art{width:2rem;height:2rem;flex:none}

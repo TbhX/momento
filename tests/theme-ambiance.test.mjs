@@ -153,15 +153,21 @@ test('local fields apply immediately, respect length and render the summary as p
 test('Spotify import is explicit, shares only the single chosen song, and ignores late responses after leaving',async()=>{
  const dom=new JSDOM('<main></main>',{runScripts:'outside-only'}),w=dom.window;w.eval(await readFile('src/client/themes.js','utf8'));let calls=0,resolve,copied='';w.fetch=()=>{calls++;return new Promise(r=>resolve=r)};Object.defineProperty(w.navigator,'clipboard',{value:{writeText:async text=>{copied=text}}});const panel=w.MomentoThemes.mountPreferences(w.document.querySelector('main'),'music');assert.equal(calls,0);
  const settle=()=>new Promise(r=>setTimeout(r,0));const data={items:Array.from({length:4},(_,i)=>({id:String(i).padStart(22,'0'),name:'Song '+i,artists:'Artist',url:'https://open.spotify.com/track/'+i}))};
- panel.querySelector('[data-spotify-load]').click();resolve({ok:true,json:async()=>data});await settle();
- const picker=panel.querySelector('.vibe-spotify'),rows=picker.querySelectorAll('[data-song-id]');
- assert.equal(rows.length,4);
- for(const row of rows){
-  picker.open=true;row.click();assert.equal(picker.open,false);
-  assert.deepEqual([...picker.querySelectorAll('[data-song-id][aria-pressed=true]')],[row]);
+ const picker=panel.querySelector('.vibe-spotify'),load=picker.querySelector('[data-spotify-load]'),dialog=picker.querySelector('dialog');
+ for(let i=0;i<4;i++){
+  load.click();resolve({ok:true,json:async()=>data});await settle();
+  const rows=picker.querySelectorAll('[data-song-id]');
+  assert.equal(rows.length,4);assert.ok(dialog.open);
+  if(i)assert.deepEqual([...picker.querySelectorAll('[data-song-id][aria-pressed=true]')],[rows[i-1]]);
+  rows[i].click();assert.equal(picker.open,false);assert.equal(dialog.open,false);
+  assert.equal(picker.querySelector('[data-song-id]'),null);
  }
  assert.equal(copied,'');assert.equal(panel.querySelectorAll('.spotify-track-card a').length,1);const url='https://open.spotify.com/track/'+String(3).padStart(22,'0');assert.equal(panel.querySelector('.spotify-track-card a').href,url);panel.querySelector('.spotify-track-card button').click();await settle();assert.equal(copied,url);
- const oldRow=rows[0];panel.querySelector('[data-spotify-load]').click();panel.remove();resolve({ok:true,json:async()=>data});await settle();assert.equal(panel.querySelector('[data-song-id]'),oldRow);dom.window.close();
+ load.click();const late=resolve;dialog.dispatchEvent(new w.Event('cancel',{cancelable:true}));
+ assert.equal(dialog.open,false);assert.equal(load.disabled,false);
+ load.click();late({ok:true,json:async()=>data});await settle();
+ assert.equal(panel.querySelector('[data-song-id]'),null);assert.equal(panel.querySelector('.spotify-track-card a').href,url);
+ panel.remove();resolve({ok:true,json:async()=>data});await settle();assert.equal(panel.querySelector('[data-song-id]'),null);dom.window.close();
 });
 
 test('Spotify search filters accents, keeps links canonical and clears the library on disconnect',async()=>{
@@ -212,4 +218,25 @@ test('legacy music preferences do not add a default song, and travel uses the ch
  assert.equal(themes.cleanPreferences('music',{details:{track:'soleil'}}).details.track,undefined);
  assert.deepEqual(themes.themeMoment('music',{details:{track:'soleil'}},'demo-1'),{question:'Quelle sera la musique de votre mariage et pourquoi ?'});
  assert.match(themes.themeMoment('travel',{choices:[['Japon']]},'demo-0').question,/Japon/);
+});
+
+test('Spotify reconnect prompt and keyboard selection work without per-key network requests',async()=>{
+ const dom=new JSDOM('<main></main>',{runScripts:'outside-only'}),w=dom.window;
+ try{
+  w.eval(await readFile('src/client/themes.js','utf8'));
+  let calls=0,chosen;
+  const items=['Un','Deux','Trois'].map((name,i)=>({name,id:String(i).padStart(22,'0'),artists:'Groupe'}));
+  w.fetch=async()=>++calls===1?Response.json({error:'spotify_reconnect'},{status:401}):Response.json({items});
+  const panel=w.MomentoThemes.mountPreferences(w.document.querySelector('main'),'music',{onTrack:t=>chosen=t});
+  const get=selector=>panel.querySelector(selector);
+  const load=async()=>{get('[data-spotify-load]').click();await new Promise(r=>setImmediate(r))};
+  await load();assert.equal(get('dialog [data-spotify-connect]').hidden,false);
+  get('[data-library-close]').click();await load();assert.equal(get('dialog [data-spotify-connect]').hidden,true);
+  const search=get('input[type=search]');
+  const key=(el,key)=>el.dispatchEvent(new w.KeyboardEvent('keydown',{key,bubbles:true}));
+  search.value='ux';search.dispatchEvent(new w.Event('input'));key(search,'ArrowDown');
+  assert.equal(w.document.activeElement.dataset.songId,items[1].id);
+  key(w.document.activeElement,'ArrowUp');assert.equal(w.document.activeElement,search);
+  key(search,'Enter');assert.equal(chosen.name,'Deux');assert.equal(calls,2);assert.equal(get('dialog').open,false);
+ }finally{w.close()}
 });

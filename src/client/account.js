@@ -6,16 +6,31 @@ function restoreAccountTheme(requested){
  if(!MomentoThemes.catalog.some(theme=>theme.slug===slug))return false;
  MomentoThemes.select(slug);pendingMemberPage='table';url.searchParams.delete('salon');history.replaceState(null,'',url.pathname+url.search+url.hash);return true;
 }
+function spotifyReturnHint(requested){
+ const url=new URL(location.href),hint=url.searchParams.get('spotify');
+ if(requested!=='table'||url.searchParams.get('salon')!=='music'||!['return','cancelled'].includes(hint))return;
+ url.searchParams.delete('spotify');history.replaceState(null,'',url.pathname+url.search+url.hash);
+ return hint;
+}
+function revealMusicPicker(hint){
+ const picker=document.querySelector('.vibe-spotify');
+ if(!picker)return;
+ picker.open=true;
+ picker.querySelector('[data-spotify-status]').textContent=hint==='cancelled'?'Connexion annulée. Vous pouvez aussi coller un lien.':'Ouvrez vos titres aimés pour choisir un morceau.';
+ picker.querySelector('[data-spotify-load]').focus();
+}
 async function initAccount(){
  const epoch=accountEpoch,ticket=++accountInitSequence,current=()=>epoch===accountEpoch&&ticket===accountInitSequence;
- let initialView;const requested=typeof experiencePageFromURL==='function'?experiencePageFromURL():'salon';const themedReturn=restoreAccountTheme(requested);
+ let initialView;const requested=typeof experiencePageFromURL==='function'?experiencePageFromURL():'salon';const musicHint=spotifyReturnHint(requested),themedReturn=restoreAccountTheme(requested);
  if(typeof resetPrivateServiceState==='function')resetPrivateServiceState();
  if(requested==='adminSetup'&&typeof renderAdminSetup==='function'){await MomentoAuth.init();if(!current())return;renderAdminSetup();setupInstall();return}
  if(typeof renderHome==='function'&&!['signin','signup'].includes(requested)&&!new URLSearchParams(location.search).has('authFlow')){if(['concept','plans','privacy','audit','dates','tablePreview','hostedPreview','salon'].includes(requested))initialView=go(requested==='salon'?'tablePreview':requested);else renderHome();}else{document.body.classList.add('account-gated');app.innerHTML='<div class="empty" role="status"><h2>Bienvenue sur Momento.</h2><p>Vérification de votre connexion…</p></div>'}
  try{await MomentoAuth.init();if(!current())return;if(MomentoAuth.mustRecover()){accountIdentity=false;renderAccountGate();setupInstall();return}
  const data=await accountRequest();if(!current())return;accountReference=data.accountRef;accountIdentity=true;accountPersistence=data.persistence||'legacy';accountDeletionPending=data.deletionPending===true;
  try{if(localStorage.getItem('momento-account')!==data.accountRef){state=Momento.cleanState(null);localStorage.setItem('momento-account',data.accountRef)}}catch{state=Momento.cleanState(null)}
- accountProfile=data.profile;refreshOwnAvatars();if(data.profile){state.profile={...state.profile,...data.profile,looking:state.profile?.looking||'Tous les genres',interest:state.profile?.interest||'Proximité'};accountReady=true;if(typeof MomentoPalette!=='undefined')MomentoPalette.sync(data.accountRef);document.body.classList.remove('account-gated');save();const statusRead=accountPersistence==='supabase'&&typeof api==='function'?api('/status').then(status=>{if(!current())return;liveStatus=status;if(accountReady&&typeof refreshAdminNavigation==='function')refreshAdminNavigation()}).catch(()=>{}):Promise.resolve();const navigation=go(new URLSearchParams(location.search).has('shopOrder')?'shop':(new URLSearchParams(location.search).has('billing')||new URLSearchParams(location.search).has('videoTest'))?'admin':requested==='salon'&&page==='tablePreview'?'salon':['signin','signup'].includes(page)?'home':page!=='home'?page:requested);await Promise.all([statusRead,navigation])}else renderAccountGate();
+ accountProfile=data.profile;refreshOwnAvatars();if(data.profile){state.profile={...state.profile,...data.profile,looking:state.profile?.looking||'Tous les genres',interest:state.profile?.interest||'Proximité'};accountReady=true;if(typeof MomentoPalette!=='undefined')MomentoPalette.sync(data.accountRef);document.body.classList.remove('account-gated');save();const statusRead=accountPersistence==='supabase'&&typeof api==='function'?api('/status').then(status=>{if(!current())return;liveStatus=status;if(accountReady&&typeof refreshAdminNavigation==='function')refreshAdminNavigation()}).catch(()=>{}):Promise.resolve();const navigation=go(new URLSearchParams(location.search).has('shopOrder')?'shop':(new URLSearchParams(location.search).has('billing')||new URLSearchParams(location.search).has('videoTest'))?'admin':requested==='salon'&&page==='tablePreview'?'salon':['signin','signup'].includes(page)?'home':page!=='home'?page:requested);await Promise.all([statusRead,navigation]);
+ if(current()&&musicHint&&page==='table')revealMusicPicker(musicHint);
+ }else renderAccountGate();
  }catch(e){if(!current())return;accountReady=false;accountIdentity=false;accountProfile=null;if(e.code==='mfa_required'&&typeof MomentoSecurity!=='undefined'){const returnPath=themedReturn?accountSignInDestination():null;
  if(returnPath)await MomentoSecurity.challenge(()=>{history.replaceState(null,'',returnPath);return initAccount()});
  else await MomentoSecurity.challenge();

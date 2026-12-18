@@ -9,7 +9,7 @@ test('Spotify PKCE uses least privilege, one-use state and encrypted short-lived
  const f=fixture(),url=await connect(f),flowCookie=f.context.jar.get(cookies[0]);const flow=await readSpotify(secret,flowCookie,'member','session');
  assert.equal(url.origin,'https://accounts.spotify.com');assert.equal(url.searchParams.get('scope'),'user-library-read');assert.equal(url.searchParams.get('redirect_uri'),origin+'/spotify');assert.equal(url.searchParams.get('code_challenge_method'),'S256');
  assert.equal(url.searchParams.get('code_challenge'),Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(flow.verifier))).toString('base64url'));
- assert.ok(!flowCookie.includes(flow.verifier));const callback=req('/spotify?state='+flow.state+'&code=fixture');const r=await spotifyRoute(callback,f);assert.equal(r.status,303);assert.equal(r.headers.get('Location'),origin+'/#table-ronde');assert.equal(await r.text(),'');
+ assert.ok(!flowCookie.includes(flow.verifier));const callback=req('/spotify?state='+flow.state+'&code=fixture');const r=await spotifyRoute(callback,f);assert.equal(r.status,303);assert.equal(r.headers.get('Location'),origin+'/?salon=music&spotify=return#table-ronde');assert.equal(await r.text(),'');
  const access=await readSpotify(secret,f.context.jar.get(cookies[1]),'member','session');assert.equal(access.token,'TEST-ACCESS');assert.equal(access.refresh_token,undefined);assert.ok(access.expires<=Date.now()+600000);assert.equal(f.calls.length,1);assert.equal(f.calls[0].init.body.get('client_secret'),null);
  f.context.jar.set(cookies[0],flowCookie);await assert.rejects(spotifyRoute(callback,f),/spotify_invalid_state/);assert.equal(f.calls.length,1);
 });
@@ -25,7 +25,7 @@ test('Spotify rejects wrong/duplicate state and CSRF before external requests',a
 test('Spotify library exposes bounded metadata only, handles malformed items and upstream revocation',async()=>{
  const f=fixture();f.context.jar.set(cookies[1],await sealSpotify(secret,{kind:'access',user:'member',session:'session',token:'TEST-ACCESS',expires:Date.now()+600000}));
  f.fetcher=async(url,init)=>{assert.equal(url,'https://api.spotify.com/v1/me/tracks?limit=20&offset=0');assert.equal(init.headers.Authorization,'Bearer TEST-ACCESS');return Response.json({items:[null,{track:{id:'invalid',name:'x'}},...Array.from({length:30},()=>({track:{id:'a'.repeat(22),name:'x'.repeat(300),artists:[null,{name:'artist'}],secret:'never'}}))]})};
- const result=await (await spotifyRoute(req('/api/spotify/likes'),f)).json();assert.equal(result.items.length,18);assert.equal(result.items[0].name.length,180);assert.deepEqual(Object.keys(result.items[0]),['id','name','artists','url']);assert.ok(!JSON.stringify(result).includes('TEST-ACCESS'));
+ const result=await (await spotifyRoute(req('/api/spotify/likes'),f)).json();assert.equal(result.items.length,1);assert.equal(result.limit,20);assert.equal(result.items[0].name.length,180);assert.deepEqual(Object.keys(result.items[0]),['id','name','artists','url']);assert.ok(!JSON.stringify(result).includes('TEST-ACCESS'));
  f.fetcher=async()=>new Response(null,{status:429,headers:{'Retry-After':'9000'}});await assert.rejects(spotifyRoute(req('/api/spotify/likes'),f),e=>e.status===429&&e.retryAfter===3600);
  for(const malformed of [Response.json({}),new Response('invalid JSON')]){
   f.fetcher=async()=>malformed;await assert.rejects(spotifyRoute(req('/api/spotify/likes'),f),e=>e.status===502&&e.message==='spotify_library_unavailable');
@@ -34,7 +34,8 @@ test('Spotify library exposes bounded metadata only, handles malformed items and
  f.fetcher=async()=>new Response(null,{status:401});await assert.rejects(spotifyRoute(req('/api/spotify/likes'),f),e=>e.status===401);assert.ok(cookies.every(n=>f.context.jar.get(n)===''));
 });
 test('Spotify cancellation and disconnect do not fetch or retain access',async()=>{
- const f=fixture(),url=await connect(f);assert.equal((await spotifyRoute(req('/spotify?state='+url.searchParams.get('state')+'&error=access_denied'),f)).status,303);assert.equal(f.calls.length,0);
+ const f=fixture(),url=await connect(f);const cancelled=await spotifyRoute(req('/spotify?state='+url.searchParams.get('state')+'&error=access_denied'),f);
+ assert.equal(cancelled.status,303);assert.equal(cancelled.headers.get('Location'),origin+'/?salon=music&spotify=cancelled#table-ronde');assert.equal(f.calls.length,0);
  assert.equal((await spotifyRoute(req('/api/spotify/disconnect','POST'),f)).status,200);assert.ok(cookies.every(n=>f.context.jar.get(n)===''));
 });
 
@@ -50,4 +51,17 @@ test('Spotify requests use Pages-compatible manual redirects and never follow a 
 });
 test('failed browser return offers a safe exit without echoing provider parameters',async()=>{
  const r=spotifyCallbackFailure(Error('private callback details'));assert.equal(r.status,503);assert.match(r.headers.get('Content-Type'),/text\/html/);const body=await r.text();assert.match(body,/Revenir aux salons/);assert.doesNotMatch(body,/private callback details/);
+});
+
+test('Spotify reads one page and never follows pagination beyond twenty likes',async()=>{
+ const f=fixture();f.context.jar.set(cookies[1],await sealSpotify(secret,{kind:'access',user:'member',session:'session',token:'fake',expires:Date.now()+60000}));
+ const urls=[];
+ f.fetcher=async url=>{
+  urls.push(url);
+  const items=Array.from({length:25},(_,i)=>({track:{id:String(i).padStart(22,'0'),name:'Titre '+i}}));
+  return Response.json({items,total:500,next:'https://elsewhere.invalid/next'});
+ };
+ const data=await (await spotifyRoute(req('/api/spotify/likes'),f)).json();
+ assert.deepEqual(urls,['https://api.spotify.com/v1/me/tracks?limit=20&offset=0']);
+ assert.equal(data.items.length,20);assert.equal(data.items.at(-1).name,'Titre 19');
 });

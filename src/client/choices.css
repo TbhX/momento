@@ -116,7 +116,38 @@ body.momento-shell[data-palette] select option {background:var(--surface);color:
 .song-account {justify-content:space-between;border-top:1px solid var(--palette-line);padding-top:4px}
 .song-picker [data-song-entry],.song-picker [data-spotify-likes]:not(:empty) {display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
 .song-picker input:is([type=url],[type=search]) {min-height:44px;width:100%;margin:0;font:400 16px/1.3 "DM Sans",sans-serif;background:white;border:1px solid var(--palette-line);border-radius:12px;padding:10px 12px;color:var(--palette-ink)}
-.song-picker .song-results {display:grid;grid-template-columns:minmax(0,1fr);gap:3px;max-height:min(230px,34dvh);overflow:auto;scrollbar-width:thin}
+.song-picker .song-sources [data-spotify-load] {
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  background:var(--palette-soft);color:var(--palette-ink);border-color:var(--palette-line);
+}
+.song-sources [data-spotify-load] span {font-size:18px;line-height:1;transform:translateY(-2px)}
+.song-picker .song-library {
+  position:fixed;inset:auto;margin:0;
+  top:clamp(12px,var(--song-y),calc(100dvh - min(560px,80dvh) - 12px));
+  left:clamp(12px,var(--song-x),calc(100vw - 452px));
+  width:min(440px,100vw - 24px);max-height:min(560px,80dvh);padding:16px;
+  background:linear-gradient(150deg,var(--palette-paper),white 58%);color:var(--palette-ink);
+  border:1px solid var(--palette-line);border-radius:22px;box-shadow:0 20px 70px #31203738;
+  overscroll-behavior:contain;
+}
+.song-library::backdrop {background:#271c3538;backdrop-filter:blur(2px)}
+.song-library-head {display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.song-library-head [data-library-close] {
+  flex:none;border-radius:50%;width:40px;height:40px;padding:0;line-height:1;font-size:23px;
+  background:white;border:1px solid var(--palette-line);color:var(--palette-ink);
+}
+.song-library [data-spotify-connect] {margin-top:12px}
+.song-library input[type=search]:focus-visible {outline:2px solid var(--palette-accent);outline-offset:1px}
+@media (max-width:560px) {
+  .song-picker .song-library {inset:max(12px,env(safe-area-inset-top)) 8px auto;width:calc(100% - 16px);max-width:none;max-height:90dvh;padding:14px}
+  .song-library-head .song-vinyl {width:32px;height:32px}
+  .song-library-head .song-title small {white-space:normal}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .song-library[open] {animation:song-in .18s ease-out}
+  @keyframes song-in {from {opacity:0;transform:translateY(12px)}}
+}
+.song-picker .song-results {display:grid;grid-template-columns:minmax(0,1fr);gap:3px;max-height:min(382px,max(100px,80dvh - 180px));overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .song-results button {
   display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;min-height:54px;
   border:1px solid transparent;border-radius:12px;background:transparent;color:var(--palette-ink);

@@ -862,6 +862,7 @@ test('chosen Spotify song is visible directly in an active table call without op
   await load();picker.querySelector('[data-song-id]').click();
   assert.equal(picker.open,false);assert.equal(d.activeElement,picker.querySelector('summary'));
   picker.open=true;await load();assert.equal(picker.querySelector('[data-song-id][aria-pressed=true]').dataset.songId,id);
+  picker.querySelector('[data-library-close]').click();
   const card=d.querySelector('.conversation-view .table-call-spotify');assert.equal(card.hidden,true);
   const tastes=d.querySelector('.theme-preferences');
   tastes.querySelector('input[value="Pop"]').click();tastes.querySelector('[data-clear]').click();
@@ -1532,4 +1533,16 @@ test('rehearsal lobby shows the same twenty places and opens Premium in place wi
   assert.equal(d.querySelector('#salonLobbyPreview'),lobby);
   assert.equal(w.callVisits(),0);assert.equal(calls.length,n);
  }finally{v.dom.window.close()}
+});
+
+test('Spotify return restores the music picker without assuming library authorization',async()=>{
+ for(const hint of ['return','cancelled']){
+  const v=await experience(true,{},false,'?salon=music&spotify='+hint+'#table-ronde');
+  try{
+   const picker=v.document.querySelector('.vibe-spotify');
+   assert.ok(picker?.open);assert.equal(picker.querySelector('dialog').open,false);
+   assert.doesNotMatch(v.window.location.search,/spotify/);
+   assert.match(picker.querySelector('[data-spotify-status]').textContent,hint==='return'?/titres aimés/:/annulée/);
+  }finally{v.dom.window.close()}
+ }
 });

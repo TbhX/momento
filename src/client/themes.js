@@ -146,13 +146,18 @@
    <summary><i class="song-vinyl" aria-hidden="true"></i><span class="song-title"><strong data-song-title>Mon morceau</strong><small data-song-by>Choisir sur Spotify · facultatif</small></span><span class="vibe-chevron" aria-hidden="true"></span></summary>
    <div class="song-picker">
     <div data-spotify-manual-card></div>
-    <div class="song-sources"><button type="button" class="secondary" data-spotify-load>Mes titres aimés</button><button type="button" class="secondary" data-song-link aria-expanded="false">Coller un lien</button></div>
+    <div class="song-sources"><button type="button" class="secondary" data-spotify-load aria-haspopup="dialog" aria-expanded="false">Mes titres aimés <span aria-hidden="true">⌄</span></button><button type="button" class="secondary" data-song-link aria-expanded="false">Coller un lien</button></div>
     <div data-song-entry hidden><label>Lien Spotify · morceau ou playlist<input type="url" autocomplete="off" maxlength="500" data-spotify-manual placeholder="https://open.spotify.com/track/…"></label><button type="button" class="secondary" data-spotify-use>Utiliser ce lien</button></div>
     <div data-spotify-actions hidden><a data-spotify-open target="_blank" rel="noopener noreferrer">Ma playlist ↗</a><button type="button" class="text-button" data-spotify-copy>Copier le lien</button><button type="button" class="text-button" data-playlist-remove>Retirer</button></div>
     <p role="status" data-spotify-status></p>
-    <div data-spotify-likes></div>
+    <dialog class="song-library" aria-label="Mes titres aimés sur Spotify">
+     <div class="song-library-head"><i class="song-vinyl" aria-hidden="true"></i><span class="song-title"><strong>Mes titres aimés</strong><small>Spotify · 1 morceau</small></span><button type="button" data-library-close aria-label="Fermer la liste">×</button></div>
+     <p role="status" data-library-status></p>
+     <button type="button" class="primary" data-spotify-connect hidden>Connecter Spotify</button>
+     <div data-spotify-likes></div>
+    </dialog>
     <div class="song-account"><button type="button" class="text-button" data-spotify-connect>Connecter Spotify</button><button type="button" class="text-button" data-spotify-disconnect>Déconnecter</button></div>
-    <small>20 derniers titres aimés · accès Spotify sur invitation. Un lien fonctionne aussi sans connexion.</small>
+    <small>Jusqu’à 20 titres aimés · Spotify sur invitation. Vous pouvez aussi coller un lien.</small>
    </div>
   </details>`;
  }
@@ -184,20 +189,45 @@
   card.append(disc,title,listen,share,status);return card;
  }
  function bindSpotifyImport(panel,isActive,onTrack){
- let generation=0,busy=false,tracks=[],selected=null;const status=panel.querySelector('[data-spotify-status]'),list=panel.querySelector('[data-spotify-likes]');const active=ticket=>panel.isConnected&&isActive()&&ticket===generation;
- async function request(path,post=false){
-  let r;try{r=await fetch('/api/spotify/'+path,{method:post?'POST':'GET',credentials:'same-origin',cache:'no-store',headers:post?{'X-Momento-Request':'1'}:{}})}catch{throw Error('Connexion interrompue. Vérifiez votre réseau ou collez le lien du morceau.')}
+ let generation=0,busy=false,pending,tracks=[],selected=null;const status=panel.querySelector('[data-spotify-status]'),list=panel.querySelector('[data-spotify-likes]');const active=ticket=>panel.isConnected&&isActive()&&ticket===generation;
+ async function request(path,post=false,signal){
+  let r;try{r=await fetch('/api/spotify/'+path,{signal,method:post?'POST':'GET',credentials:'same-origin',cache:'no-store',headers:post?{'X-Momento-Request':'1'}:{}})}catch{throw Error('Connexion interrompue. Vérifiez votre réseau ou collez le lien du morceau.')}
   const data=await r.json().catch(()=>null);
   if(!r.ok||!data){let message='Service momentanément indisponible. Réessayez plus tard ou collez le lien du morceau.';
    if(data?.error==='spotify_library_forbidden')message='Spotify refuse l’accès aux titres aimés de ce compte. Vous pouvez choisir un morceau en collant son lien.';
    else if(data?.error==='spotify_reconnect')message='Reconnectez Spotify pour accéder à vos titres aimés.';
    else if(data?.error==='authentication_required')message='Reconnectez-vous à Momento, puis revenez dans le salon Musique.';
    else if(r.status===429)message='Trop de demandes. Patientez avant de réessayer ou collez le lien du morceau.';
-   throw Error(message)
+   throw Object.assign(Error(message),{code:data?.error})
   }return data
  }
  const picker=panel.querySelector('.vibe-spotify'),manual=picker.querySelector('[data-spotify-manual]'),manualCard=picker.querySelector('[data-spotify-manual-card]');
  const link=picker.querySelector('[data-song-link]'),entry=picker.querySelector('[data-song-entry]');
+ const library=picker.querySelector('.song-library'),load=picker.querySelector('[data-spotify-load]');
+ const notice=library.querySelector('[data-library-status]'),reconnect=library.querySelector('[data-spotify-connect]');
+ function openLibrary(){
+  picker.open=true;status.textContent='';notice.textContent='Chargement des titres…';reconnect.hidden=true;
+  const box=load.getBoundingClientRect();
+  library.style.setProperty('--song-x',box.left+'px');
+  library.style.setProperty('--song-y',(box.bottom+8)+'px');
+  load.setAttribute('aria-expanded','true');
+  if(library.showModal)library.showModal();else library.open=true;
+ }
+ function closeLibrary(){
+  if(!library.open)return;
+  generation++;pending?.abort();pending=null;busy=false;
+  for(const control of actions)control.disabled=false;
+  if(library.close)library.close();else library.open=false;
+  tracks=[];list.replaceChildren();notice.textContent='';reconnect.hidden=true;
+  load.setAttribute('aria-expanded','false');load.focus({preventScroll:true});
+ }
+ library.querySelector('[data-library-close]').addEventListener('click',closeLibrary);
+ library.addEventListener('cancel',e=>{e.preventDefault();closeLibrary()});
+ library.addEventListener('click',e=>{
+  if(e.target!==library)return;
+  const b=library.getBoundingClientRect();
+  if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeLibrary();
+ });
  function showEntry(open){
   entry.hidden=!open;link.setAttribute('aria-expanded',String(open));
   if(open)manual.focus();
@@ -225,7 +255,7 @@
   tracks=[];manual.value='';showEntry(false);list.replaceChildren();choose(null);status.textContent='';
  }
  function confirmTrack(track){
-  generation++;choose(track);manual.value='';showEntry(false);status.textContent='Morceau choisi pour l’appel.';
+  closeLibrary();generation++;choose(track);manual.value='';showEntry(false);status.textContent='Morceau choisi pour l’appel.';
   picker.open=false;picker.querySelector('summary').focus();
  }
  function syncChoice(){
@@ -253,18 +283,29 @@
    const row=document.createElement('button');row.type='button';row.dataset.songId=t.id;
    row.append(songTitle(t));rows.append(row);
    row.addEventListener('click',()=>{
-    if(!row.isConnected||!isActive())return;
+    if(!row.isConnected||!library.open||row.hidden||!isActive())return;
     confirmTrack(t);
    });
   }
   function filter(){
    const query=fold(search.value);let n=0;
    for(const row of rows.children){row.hidden=!fold(row.firstChild.title).includes(query);if(!row.hidden)n++}
+   rows.scrollTop=0;
    count.textContent=n===0?'Aucun résultat dans vos titres aimés.':n+' titre'+(n>1?'s':'');
   }
   search.addEventListener('input',filter);
-  search.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();rows.querySelector('button:not([hidden])')?.focus()}});
+  search.addEventListener('keydown',e=>{
+   if(e.isComposing||!['Enter','ArrowDown'].includes(e.key))return;
+   e.preventDefault();const first=rows.querySelector('button:not([hidden])');
+   if(e.key==='Enter')first?.click();else first?.focus();
+  });
+  rows.addEventListener('keydown',e=>{
+   if(!['ArrowUp','ArrowDown'].includes(e.key))return;
+   e.preventDefault();const visible=[...rows.querySelectorAll('button:not([hidden])')],i=visible.indexOf(e.target);
+   if(e.key==='ArrowUp')(visible[i-1]||search).focus();else visible[i+1]?.focus();
+  });
   list.append(search,count,rows);syncChoice();filter();
+  if(library.contains(document.activeElement)&&!window.matchMedia?.('(pointer:coarse)').matches)search.focus({preventScroll:true});
  }
  panel.querySelector('[data-spotify-use]').addEventListener('click',()=>{
   if(!panel.isConnected||!isActive())return;
@@ -281,12 +322,15 @@
  for(const button of actions)button.addEventListener('click',async()=>{
   if(busy||!panel.isConnected||!isActive())return;
   const action=button.hasAttribute('data-spotify-load')?'likes':button.hasAttribute('data-spotify-connect')?'connect':'disconnect';
+  if(action==='likes')openLibrary();
+  const feedback=library.open?notice:status;
   busy=true;const ticket=++generation;
+  const controller=new AbortController();pending=controller;
   if(action==='disconnect')clearMusic();
   for(const control of actions)control.disabled=true;
-  status.textContent=action==='likes'?'Recherche de vos titres…':action==='connect'?'Connexion à Spotify…':'Déconnexion…';
+  feedback.textContent=action==='likes'?'Chargement des titres…':action==='connect'?'Connexion à Spotify…':'Déconnexion…';
   try{
-   const data=await request(action,action!=='likes');if(!active(ticket))return;
+   const data=await request(action,action!=='likes',controller.signal);if(!active(ticket))return;
    if(action==='connect'){
     const u=new URL(data.url);if(u.origin!=='https://accounts.spotify.com'||u.pathname!=='/authorize'||u.username||u.password)throw Error('Adresse Spotify invalide.');
     location.assign(u.href);
@@ -298,10 +342,16 @@
      if(!t||typeof t.id!=='string'||!/^[A-Za-z0-9]{22}$/.test(t.id)||seen.has(t.id)||typeof t.name!=='string'||!t.name.trim()||typeof t.artists!=='string')continue;
      seen.add(t.id);tracks.push({id:t.id,name:t.name,artists:t.artists});
     }
-    render();status.textContent=tracks.length?'Choisissez un titre pour l’appel.':'Aucun titre aimé disponible. Vous pouvez coller un lien.';
+    render();notice.textContent=tracks.length?'':'Aucun titre aimé disponible. Vous pouvez coller un lien.';
    }
-  }catch(e){if(active(ticket))status.textContent=e.message}
-  finally{busy=false;for(const control of actions)control.disabled=false}
+  }catch(e){
+   if(active(ticket)){
+    feedback.textContent=e.message;
+    if(library.open&&e.code==='spotify_reconnect')reconnect.hidden=false;
+   }
+  }finally{
+   if(pending===controller){pending=null;busy=false;for(const control of actions)control.disabled=false}
+  }
  });
 
  }

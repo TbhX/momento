@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 18 décembre 2026 — Musique : choisir un titre aimé
+
+Le retour Spotify rouvre « Mon morceau » dans le salon Musique, même après annulation. « Mes titres aimés » ouvre une liste flottante sur demande : une seule page de 20 titres maximum, recherche locale par titre ou artiste et choix unique pour l’appel d’essai. Fermer sans choisir conserve le morceau précédent. La fermeture efface la liste, interrompt le chargement et ignore les réponses tardives. Le lien manuel reste disponible.
+
+Contrôles locaux : 659 tests réussis, build Pages réussi, aucun avis connu signalé par `pnpm audit --prod`. Chromium à 320, 390 et 1 280 px avec compte et bibliothèque simulés, recherche du 20ᵉ titre sans accents, sélection au clavier, réouverture et fermeture par Échap. Les tests couvrent aussi le retour après refus, la reconnexion, les doublons et le plafond d’une page. Aucun accès SQL distant ni changement de droits. À vérifier : autorisation avec un compte invité Spotify et clavier sur téléphone physique. Les rencontres et ventes réelles restent fermées.
+
 ## 18 décembre 2026 — Préférences des huit salons
 
 Chaque salon propose des choix courts, appliqués au clic pour la visite. Le panneau replié résume la sélection. Les notes génériques et la seconde validation ont été retirées. Les idées de conversation reprennent les choix du salon ; seuls le radar de proximité et le filtre Astro modifient les profils proposés parmi ces réglages thématiques. La position reste soumise à une action explicite.

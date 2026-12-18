@@ -21,7 +21,7 @@ export function spotifyCallbackFailure(error){
 export async function spotifyRoute(request,{env,context,user,session,origin,limit,claim,fetcher=fetch}){
  const url=new URL(request.url),path=url.pathname;const put=(name,value,age=600)=>context.put(name,value,{maxAge:age});const clear=()=>SPOTIFY_COOKIES.forEach(n=>put(n,'',0));
  const json=v=>Response.json(v,{headers:{'Cache-Control':'private, no-store'}});
- const redirect=()=>new Response(null,{status:303,headers:{Location:origin+'/#table-ronde','Cache-Control':'private, no-store'}});
+ const redirect=(result='return')=>new Response(null,{status:303,headers:{Location:origin+'/?salon=music&spotify='+result+'#table-ronde','Cache-Control':'private, no-store'}});
  if(!session||env.SUPABASE_DATA_ENABLED!=='true')throw fail('spotify_unavailable',503);
  if(path!=='/spotify'&&request.method==='POST'&&(request.headers.get('Origin')!==origin||request.headers.get('X-Momento-Request')!=='1'))throw fail('invalid_origin',403);
  if(path==='/api/spotify/disconnect'&&request.method==='POST'){clear();return json({disconnected:true})}
@@ -36,7 +36,7 @@ export async function spotifyRoute(request,{env,context,user,session,origin,limi
   const flow=await readSpotify(env.AUTH_COOKIE_SECRET,context.jar.get(SPOTIFY_COOKIES[0]),user.id,session);put(SPOTIFY_COOKIES[0],'',0);
   if(flow.kind!=='flow'||!/^[A-Za-z0-9_-]{43}$/.test(flow.state)||!/^[A-Za-z0-9_-]{43}$/.test(flow.verifier))throw fail('spotify_invalid_state',400);
   if(url.searchParams.getAll('state').length!==1||url.searchParams.get('state')!==flow.state||!await claim('auth:recovery-use:spotify:'+flow.state,flow.expires))throw fail('spotify_invalid_state',400);
-  if(url.searchParams.has('error'))return redirect();
+  if(url.searchParams.has('error'))return redirect('cancelled');
   const code=url.searchParams.get('code');if(url.searchParams.getAll('code').length!==1||!code||code.length>2048)throw fail('spotify_invalid_code',400);
   const response=await spotifyFetch(fetcher,'https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'authorization_code',code,redirect_uri:redirectURI,client_id:clientId,code_verifier:flow.verifier})},'spotify_connection_failed');
   if(!response.ok)throw fail('spotify_connection_failed',502);const token=await response.json().catch(()=>null);if(typeof token?.access_token!=='string'||!token.access_token||token.access_token.length>1500||!String(token.scope||'').split(' ').includes('user-library-read')||!Number.isFinite(Number(token.expires_in))||Number(token.expires_in)<1)throw fail('spotify_connection_failed',502);
@@ -45,8 +45,21 @@ export async function spotifyRoute(request,{env,context,user,session,origin,limi
  if(path==='/api/spotify/likes'&&request.method==='GET'){
   let record;try{record=await readSpotify(env.AUTH_COOKIE_SECRET,context.jar.get(SPOTIFY_COOKIES[1]),user.id,session);if(record.kind!=='access'||typeof record.token!=='string'||!record.token)throw 0}catch{clear();throw fail('spotify_reconnect',401)}
   const response=await spotifyFetch(fetcher,'https://api.spotify.com/v1/me/tracks?limit=20&offset=0',{headers:{Authorization:'Bearer '+record.token}},'spotify_library_unavailable');
-  if(response.status===401){clear();throw fail('spotify_reconnect',401)}if(response.status===403)throw fail('spotify_library_forbidden',403);if(response.status===429)throw Object.assign(fail('spotify_rate_limited',429),{retryAfter:Math.min(3600,Math.max(1,Number(response.headers.get('Retry-After'))||60))});if(!response.ok)throw fail('spotify_library_unavailable',502);
-  const data=await response.json().catch(()=>null);if(!Array.isArray(data?.items))throw fail('spotify_library_unavailable',502);return json({items:data.items.slice(0,20).flatMap(item=>{const t=item?.track;return t&&/^[A-Za-z0-9]{22}$/.test(t.id)&&typeof t.name==='string'?[{id:t.id,name:t.name.slice(0,180),artists:(Array.isArray(t.artists)?t.artists:[]).slice(0,5).map(a=>String(a?.name||'').slice(0,80)).join(', '),url:'https://open.spotify.com/track/'+t.id}]:[]}),limit:20});
+  if(response.status===401){clear();throw fail('spotify_reconnect',401)}
+  if(response.status===403)throw fail('spotify_library_forbidden',403);
+  if(response.status===429)throw Object.assign(fail('spotify_rate_limited',429),{retryAfter:Math.min(3600,Math.max(1,Number(response.headers.get('Retry-After'))||60))});
+  if(!response.ok)throw fail('spotify_library_unavailable',502);
+  const data=await response.json().catch(()=>null);
+  if(!Array.isArray(data?.items))throw fail('spotify_library_unavailable',502);
+  const items=[],seen=new Set();
+  for(const item of data.items.slice(0,20)){
+   const t=item?.track;
+   if(!t||typeof t.id!=='string'||!/^[A-Za-z0-9]{22}$/.test(t.id)||seen.has(t.id)||typeof t.name!=='string'||!t.name.trim())continue;
+   seen.add(t.id);
+   const artists=(Array.isArray(t.artists)?t.artists:[]).slice(0,5).map(a=>typeof a?.name==='string'?a.name.slice(0,80):'').filter(Boolean).join(', ');
+   items.push({id:t.id,name:t.name.slice(0,180),artists,url:'https://open.spotify.com/track/'+t.id});
+  }
+  return json({items,limit:20});
  }
  throw fail('method_not_allowed',405);
 }

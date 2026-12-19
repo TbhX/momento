@@ -145,7 +145,7 @@
   return `<details class="vibe-spotify">
    <summary><i class="song-vinyl" aria-hidden="true"></i><span class="song-title"><strong data-song-title>Mon morceau</strong><small data-song-by>Choisir sur Spotify · facultatif</small></span><span class="vibe-chevron" aria-hidden="true"></span></summary>
    <div class="song-picker">
-    <small>Le morceau choisi s’affichera dans le lecteur Spotify pendant le duo.</small>
+    <small>Le lecteur Spotify affichera d’abord le favori du partenaire, puis votre titre sur demande.</small>
     <div data-spotify-manual-card></div>
     <div class="song-sources"><button type="button" class="secondary" data-spotify-load aria-haspopup="dialog" aria-expanded="false">Mes titres aimés <span aria-hidden="true">⌄</span></button><button type="button" class="secondary" data-song-link aria-expanded="false">Coller un lien</button></div>
     <button type="button" class="text-button" data-song-device>Choisir un fichier audio sur cet appareil</button>

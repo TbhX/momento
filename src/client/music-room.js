@@ -15,6 +15,36 @@ function mountMusicRoom(f,preflight,player){
  for(const [index,person] of MomentoSalon.people.entries()){
   favorites.set(person.id,[0,3,7,12,16].map(offset=>(index+offset)%titles.length));
  }
+ // Public examples explicitly assigned to synthetic profiles, never imported likes.
+ const examples={0:'0DiWol3AO6WpXZgp0goxAV',2:'1KGi9sZVMeszgZOWivFpxs',3:'0ofHAoxe9vBkTCp2UQIavz',5:'0VjIjW4GlUZAMYd2vXMi3b',8:'1zi7xx7UVEFkmKfv06H8x0',9:'69kOkLUCkxIZYexIgSG8rq',10:'7pKfPomDEeI4TPT6EOYjn9',12:'39LLxExYz6ewLAcYrzQQyP',14:'62LJFaYihsdVrrkgUOJC05',15:'3FAclTFfvUuQYnEsptbK8w',17:'4OSBTYWVwsQhGLF9NHvIbR',19:'2grjqo0Frpf2okIBiifQKs'};
+ const sourceBar=document.createElement('div'),label=document.createElement('strong'),toggle=document.createElement('button');
+ sourceBar.className='music-source';sourceBar.hidden=true;toggle.type='button';sourceBar.append(label,toggle);player.before(sourceBar);
+ let peer=null,mine=false,requested=false,activeTurn='';
+ function selectedTrack(visible,key){
+  const own=f.table.spotifyTrack;
+  if(activeTurn!==key){
+   activeTurn=key;mine=false;requested=false;peer=null;
+   const person=visible&&MomentoSalon.people.find(p=>p.id===f.state.personId);
+   if(person&&!f.state.blocked.includes(person.id)){
+    const slot=favorites.get(person.id)?.find(i=>examples[i]&&examples[i]!==own?.id)??favorites.get(person.id)?.find(i=>examples[i]);
+    if(slot!==undefined)peer={id:examples[slot],name:titles[slot][0],artists:titles[slot][1],by:person.name};
+   }
+  }
+  sourceBar.hidden=!visible||!peer;
+  if(!visible||!peer)return visible?own:null;
+  const show=!!own?.id||requested;
+  const caption=mine?'Mon titre':peer.by+' aime · '+peer.name;
+  if(label.textContent!==caption){label.textContent=caption;label.title=caption}
+  const action=mine?'Titre de '+peer.by:show?'Mon titre':'Écouter';
+  if(toggle.textContent!==action)toggle.textContent=action;
+  toggle.hidden=show&&(!own||own.id===peer.id);
+  return show&&!mine?peer:own;
+ }
+ toggle.addEventListener('click',()=>{
+  if(!callDemoAlive(f)||sourceBar.hidden||!peer||!toggle.isConnected)return;
+  if(requested||f.table.spotifyTrack?.id)mine=!mine;else requested=true;
+  tableSyncThemeMoment(f);
+ });
  const common=id=>(favorites.get(id)||[]).filter(key=>picks.has(key));
  const rank=people=>prioritize?people.slice().sort((a,b)=>common(b.id).length-common(a.id).length):people.slice();
  const box=document.createElement('section'),current=document.createElement('p');
@@ -77,7 +107,7 @@ function mountMusicRoom(f,preflight,player){
  window.addEventListener('pagehide',pause);
  function refresh(visible){
   const turn=visible?f.state.personId:'',premium=MomentoSalon.isPremium(salonState);
-  const file=visible?f.table.spotifyTrack?.file:null;
+  const file=visible&&player.dataset.track==='device'?f.table.spotifyTrack?.file:null;
   if(turn!==lastTurn){pause();lastTurn=turn}
   if(!file)release();
   else if(!audio)localPlayer(file);
@@ -120,7 +150,7 @@ function mountMusicRoom(f,preflight,player){
      f.table.seen.has(id)||f.state.blocked.includes(id))return 0;
   return common(id).length;
  }
- return {refresh,rank,seatCount,hasPicks:()=>prioritize&&picks.size>0,dispose(){
+ return {selectedTrack,refresh,rank,seatCount,hasPicks:()=>prioritize&&picks.size>0,dispose(){
   document.removeEventListener('visibilitychange',onVisibility);
   window.removeEventListener('pagehide',pause);release();
   picks.clear();prioritize=false;reveal=false;

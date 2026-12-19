@@ -295,3 +295,11 @@ body.momento-shell[data-palette] select option {background:var(--surface);color:
 @media(max-width:700px){
  #tableCallWindow .duo-active:has(#tableExtend:enabled) .call-stage:not(:fullscreen) {max-height:max(180px,calc(100dvh - 420px))}
 }
+
+.music-source:not([hidden]) {display:flex;align-items:center;gap:8px;justify-content:space-between;color:#ffe4ef;font-size:13px}
+.music-source strong {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.music-source button {flex:none;min-height:36px;border:0;border-radius:20px;padding:4px 12px;color:#ffe4ef;background:#ffffff16;font:inherit}
+#tableCallWindow .duo-active:has(.music-source:not([hidden])) .call-stage:not(:fullscreen) {max-height:max(180px,calc(100dvh - 526px))}
+@media(max-width:700px){
+ #tableCallWindow .duo-active:has(.music-source:not([hidden])) .call-stage:not(:fullscreen) {max-height:max(180px,calc(100dvh - 406px))}
+}

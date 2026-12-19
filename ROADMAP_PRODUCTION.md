@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 20 décembre 2026 — Le favori de la personne en face
+
+Dans les duos de démonstration Musique, le prénom et un favori du profil fictif apparaissent en premier. Douze références publiques Spotify vérifiées par titre et artiste. Si un morceau Spotify a été choisi en préparation, le lecteur présente le favori du partenaire et « Mon titre » permet de basculer. Sinon « Écouter » charge le lecteur sur demande. Chaque changement de personne réinitialise ce choix. Aucun accès à la bibliothèque d’autrui. Pour de vrais duos, prévoir un titre explicitement partagé, limité au binôme et révocable en préproduction.
+
+Contrôles locaux : bascule et changement de duo, écran initial sans défilement dans Chromium à 320, 390 et 1 280 px avec lecteur simulé. La lecture authentifiée reste à valider.
+
 ## 20 décembre 2026 — Lecteur intégré, tranche d’âge et affinités du pilote
 
 Un seul curseur d’âge avec sélection du minimum ou du maximum et un bouton « Tout âge » remplace les deux saisies, dans les salons et le tête-à-tête. Les bornes restent entre 18 et 100 ans, utilisables au clavier comme au pointeur. Le lecteur Spotify officiel apparaît directement sous la vidéo du duo après sélection du morceau, sans fenêtre de lecture séparée, avec lien direct de secours. Un seul cadre à la fois ; fermeture, changement de duo, sortie et masquage de l’onglet le retirent. Spotify gère la disponibilité de la lecture ; aucun flux n’est injecté dans l’appel. L’autorisation OAuth conserve son retour isolé. La CSP n’autorise que le chemin d’intégration de morceau Spotify sur les pages de l’application, les médias de rencontre restent fermés.

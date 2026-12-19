@@ -849,7 +849,7 @@ test('late thematic arrival has twelve named sign illustrations and can position
 });
 
 
-test('chosen Spotify song is visible directly in an active table call without opening the music panel',async()=>{
+test('a duo shows the peer favorite first, lets me switch and resets on the next turn',async()=>{
  const v=await experience(true),{window:w,document:d}=v;
  try{await openThemedTable(w);w.tableDemoOpen('music');w.pauseCallClock();
   assert.equal(d.querySelector('[data-detail=track]'),null);
@@ -872,7 +872,12 @@ test('chosen Spotify song is visible directly in an active table call without op
   tastes.querySelector('input[value="Pop"]').click();tastes.querySelector('[data-clear]').click();
   tastes.querySelector('input[value="Jazz / Soul"]').click();
   w.tableFilter('all');w.callDemoStart();w.callSessionPeerArrived();
-  assert.equal(card.hidden,false);assert.equal(d.querySelector('.table-theme-moment').open,false);assert.equal(d.querySelector('.table-theme-moment audio, .table-theme-moment .vibe-track'),null);assert.equal(card.querySelectorAll('a').length,1);assert.equal(card.querySelector('.song-title strong').textContent,'Mon titre');assert.equal(card.querySelector('.song-title small').textContent,'Mon artiste');
+  assert.equal(card.hidden,false);assert.equal(d.querySelector('.table-theme-moment').open,false);assert.equal(d.querySelector('.table-theme-moment audio, .table-theme-moment .vibe-track'),null);assert.equal(card.querySelectorAll('a').length,1);const source=d.querySelector('.music-source'),switcher=source.querySelector('button');
+  assert.ok(source.textContent.includes(d.querySelector('#callDemoName').textContent));
+  assert.equal(switcher.textContent,'Mon titre');
+  const peerFrame=card.querySelector('iframe');assert.ok(peerFrame);assert.ok(!peerFrame.src.endsWith(id));
+  switcher.click();assert.equal(peerFrame.isConnected,false);
+  assert.equal(card.querySelector('.song-title strong').textContent,'Mon titre');assert.equal(card.querySelector('.song-title small').textContent,'Mon artiste');
   assert.match(d.querySelector('.table-theme-moment p').textContent,/Jazz \/ Soul/);
   const link=card.querySelector('a');assert.equal(link.href,'https://open.spotify.com/track/'+id);
   const before=w.location.href,share=card.querySelector('.spotify-share');
@@ -884,6 +889,8 @@ test('chosen Spotify song is visible directly in an active table call without op
   assert.equal(w.location.href,before);assert.equal(w.callRehearsal().phase,'date');
   share.focus();w.elapseCall(2);assert.equal(d.activeElement,share);assert.equal(card.querySelector('iframe'),frame);
   w.callDemoConfirmSwipe('pass');assert.equal(frame.isConnected,false);
+  w.callSessionPeerArrived();assert.equal(switcher.textContent,'Mon titre');
+  assert.ok(!card.querySelector('iframe').src.endsWith(id));
 
  }finally{v.dom.window.close()}
 });

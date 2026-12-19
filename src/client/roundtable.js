@@ -414,11 +414,11 @@ function tableSyncThemeMoment(f){
   if(visible)view.closest('.table-call-column').scrollTop=0;
  }
  if(panel.dataset.turn!==key)MomentoThemes.stopSpotifyPlayers();
- const spotify=document.querySelector('.table-call-spotify'),track=visible&&f.table.theme==='music'?f.table.spotifyTrack:null;
+ const spotify=document.querySelector('.table-call-spotify'),track=f.music?.selectedTrack(visible,key);
  if(spotify){
   const id=track?.file?'device':track?.id||'';
   if(spotify.dataset.track!==id||(track?.id&&panel.dataset.turn!==key)){
-   spotify.dataset.track=id;spotify.replaceChildren();
+   spotify.dataset.track=id;spotify.replaceChildren();spotify.setAttribute('aria-label',track?.by?'Titre de '+track.by:'Votre morceau');
    if(track?.id)spotify.append(MomentoThemes.spotifyTrackCard(track,true));
   }
   spotify.hidden=!id;

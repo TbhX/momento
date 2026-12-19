@@ -42,5 +42,15 @@ const MomentoNavigation=(()=>{
  document.addEventListener('keydown',event=>{if(!menuOpen)return;if(event.key==='Escape'){event.preventDefault();closeMenu(true);return}if(event.key!=='Tab')return;const items=[...panel.querySelectorAll('a[href],button:not([disabled]),summary')].filter(el=>!el.closest('[hidden]')&&el.tabIndex!==-1&&(!el.closest('details:not([open])')||el===el.closest('details:not([open])').querySelector(':scope > summary'))),first=items[0],last=items.at(-1);if(!first)return;if(event.shiftKey&&(document.activeElement===first||!panel.contains(document.activeElement))){event.preventDefault();last.focus()}else if(!event.shiftKey&&(document.activeElement===last||!panel.contains(document.activeElement))){event.preventDefault();first.focus()}});
  document.addEventListener('click',event=>{const link=event.target.closest?.('a[href]');if(!link||!ordinaryLinkClick(event,link))return;if(link.getAttribute('href')==='/confidentialite.html'){event.preventDefault();go('privacy')}});
  small.addEventListener?.('change',()=>closeMenu(true));reduced.addEventListener?.('change',()=>{if(reduced.matches){animation?.cancel();animation=null}});closeMenu();
- return{run,toggleMenu,closeMenu};
+ // External providers require a document navigation. Keep the current frame
+ // visible until it happens, and clear the indicator if Back restores this tab.
+ function external(url){
+  if(url.protocol!=='https:'||url.port||url.username||url.password)throw Error('Adresse de redirection invalide.');
+  clearTimeout(loadingTimer);
+  if(progress)progress.hidden=false;
+  loadingTimer=setTimeout(()=>{if(progress)progress.hidden=true},10000);
+  location.assign(url.href);
+ }
+ window.addEventListener('pageshow',event=>{if(event.persisted&&progress)progress.hidden=true});
+ return{run,toggleMenu,closeMenu,external};
 })();

@@ -49,7 +49,7 @@ const MomentoAuth=(()=>{
    if(mode!=='signin'&&Date.now()<emailResendAt)throw Error('Patientez '+Math.ceil((emailResendAt-Date.now())/1000)+' secondes avant de demander un autre lien.');
    if(mode==='signup'&&form.elements.password.value!==form.elements.confirmation.value)throw Error('Les deux mots de passe doivent être identiques.');
    const result=await request('email/'+mode,{email:form.elements.email.value,...(mode==='signin'?{rememberMe:form.elements.rememberMe.checked}:{}),...(['recover','resend'].includes(mode)?{}:{password:form.elements.password.value})});if(!current())return;
-   if(mode==='signin'||result.authenticated===true){location.replace(accountSignInDestination());return}
+   if(mode==='signin'||result.authenticated===true){await resumeAccount();return}
    if(configuration.emailMode==='basic'){showStatus('Votre demande a été traitée. Si vous avez déjà un compte, utilisez Se connecter avec votre mot de passe.');return}
    emailResendAt=Date.now()+60000;
    showStatus(mode==='signup'||mode==='resend'?'Si l’inscription peut être finalisée, vous recevrez un lien de confirmation. Ouvrez-le dans ce navigateur dans les dix minutes. Si vous avez déjà un compte, utilisez Se connecter ou Mot de passe oublié.':'Si un compte correspond à cette adresse, vous recevrez un lien pour choisir un nouveau mot de passe. Ouvrez-le dans ce navigateur dans les dix minutes.');
@@ -61,10 +61,10 @@ const MomentoAuth=(()=>{
  function bind(){
   viewGeneration++;bindEmail();busy(pending);if(pending)showStatus('Une demande est encore en cours. Patientez avant de réessayer.');
   document.querySelectorAll('[data-auth-retry]').forEach(button=>button.onclick=()=>{if(button.isConnected&&!pending)initAccount()});
-  document.querySelectorAll('[data-provider]').forEach(button=>button.addEventListener('click',()=>run(async current=>{const data=await request('oauth',{provider:button.dataset.provider});if(!current())return;const target=new URL(data.url);if(target.protocol!=='https:')throw Error('Lien de connexion invalide.');location.assign(target.href)},button)));
+  document.querySelectorAll('[data-provider]').forEach(button=>button.addEventListener('click',()=>run(async current=>{const data=await request('oauth',{provider:button.dataset.provider});if(!current())return;const target=new URL(data.url);if(target.protocol!=='https:')throw Error('Lien de connexion invalide.');MomentoNavigation.external(target)},button)));
   const start=document.querySelector('#phoneStartForm'),verify=document.querySelector('#phoneVerifyForm');
   if(start)start.onsubmit=e=>{e.preventDefault();run(async current=>{if(Date.now()<resendAt)throw Error('Patientez une minute avant de demander un autre code.');const phone=start.elements.phone.value.replace(/[\s().-]/g,'');const data=await request('phone/start',{phone});if(!current())return;resendAt=Date.now()+60000;start.hidden=true;verify.hidden=false;document.querySelector('#authPhoneSent').textContent='Code envoyé au '+data.maskedPhone+'. Valable 5 minutes.';verify.elements.code.value='';verify.elements.code.focus()},start)};
-  if(verify)verify.onsubmit=e=>{e.preventDefault();run(async current=>{try{await request('phone/verify',{code:verify.elements.code.value});if(current())location.replace('/')}finally{verify.elements.code.value=''}},verify)};
+  if(verify)verify.onsubmit=e=>{e.preventDefault();run(async current=>{try{await request('phone/verify',{code:verify.elements.code.value});if(current())await resumeAccount()}finally{verify.elements.code.value=''}},verify)};
   const change=document.querySelector('#authChangePhone');if(change)change.onclick=()=>{verify.hidden=true;start.hidden=false;start.elements.phone.focus();showError('')};
   // A failed configuration read does not tell us whether the recovery link is still valid.
   if(recoveryReturn()&&!configuration.configured)return;

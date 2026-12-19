@@ -7,7 +7,7 @@ async function experience(member=false,authSettings={},administrator=false,initi
  const html=await readFile(new URL('index.html',root),'utf8'),dom=new JSDOM(html,{url:'https://momento.example/'+initialHash,runScripts:'outside-only',pretendToBeVisual:true}),{window}=dom,calls=[];
  window.scrollTo=()=>{};window.HTMLMediaElement.prototype.play=()=>Promise.resolve();window.HTMLMediaElement.prototype.pause=()=>{};window.HTMLDialogElement.prototype.showModal=function(){this.open=true};window.HTMLDialogElement.prototype.close=function(){this.open=false;this.onclose?.()};const media=new Map();window.matchMedia=query=>{if(!media.has(query))media.set(query,{matches:query.includes('reduced-motion')?preferences.reduced!==false:preferences.mobile===true,listeners:new Set(),listener(){for(const fn of [...this.listeners])fn()},addEventListener(type,listener){this.listeners.add(listener)},removeEventListener(type,listener){this.listeners.delete(listener)}});return media.get(query)};window.HTMLElement.prototype.scrollIntoView=()=>{};
  window.fetch=async(path,options={})=>{calls.push(path);const intercepted=preferences.intercept?.(path,options);if(intercepted)return intercepted;if(path==='/confidentialite.html')return new Response(await readFile(new URL('confidentialite.html',root),'utf8'));if(path==='/api/auth/config')return Response.json({mode:'supabase',configured:true,providers:[],sms:false,email:false,emailSignup:false,emailMode:'basic',emailRecovery:false,recovery:false,...authSettings});if(path==='/api/me')return member?Response.json({accountRef:'qa-only',persistence:'supabase',profile:member==='incomplete'?null:{name:'<img src=x onerror=alert(1)>',age:29,city:'Paris',gender:preferences.gender||'unspecified'}}):Response.json({error:'authentication_required'},{status:401});if(path.startsWith('/api/service/community/page'))return Response.json({items:[],hasMore:false,next:null});if(path==='/api/service/hosted/joined')return Response.json({items:[],hasMore:false,next:null});if(path==='/api/service/hosted')return Response.json({premium:false,includedAvailable:false,credits:0,publishingEnabled:false,rooms:[]});if(path==='/api/service/community/overview')return Response.json({memberId:'00000000-0000-4000-8000-000000000001',themes:[],rooms:[],friends:[],requests:[],invitations:[],presence:null,admissionsEnabled:false});if(path.startsWith('/api/service/admin?'))return Response.json({role:'admin',counts:{members:1,rooms:7,openReports:0,suspended:0},reports:[],audit:[],hasMore:false});if(path==='/api/service/admin/test-access')return administrator?Response.json({simulationOnly:true,unlimitedCredits:true,realSessions:false,paymentsEnabled:false}):Response.json({error:'admin_required'},{status:403});if(path==='/api/service/status')return Response.json({admin:administrator,moderator:administrator,premium:false,dailyLimit:1,used:0,bookingLimit:1,readiness:{enabled:false}});throw Error('Unexpected API call '+path)};
- const files=['domain.js','notices.js','room-format.js','app.js','navigation.js','auth.js','public-seo.js','home-motion.js','proximity.js','themes.js','home.js','account.js','security.js','palette.js','media.js','shop-model.js','conversation-model.js','salon-model.js','salon.js','call-ui.js','shop.js','salon-photos.js','room-seats.js','community.js','hosted-rooms.js','live.js','admin.js','call-moments.js','call-setup.js','call-session-ui.js','call-demo.js','roundtable.js'];
+ const files=['domain.js','notices.js','room-format.js','app.js','navigation.js','auth.js','public-seo.js','home-motion.js','proximity.js','themes.js','home.js','account.js','security.js','palette.js','media.js','shop-model.js','conversation-model.js','salon-model.js','salon.js','call-ui.js','shop.js','salon-photos.js','room-seats.js','community.js','hosted-rooms.js','live.js','admin.js','call-moments.js','call-setup.js','call-session-ui.js','call-demo.js','music-room.js','roundtable.js'];
  const scripts=await Promise.all(files.map(file=>readFile(new URL(file,root),'utf8')));
  window.ownAvatarMarkup=className=>'<span class="'+className+'">M</span>';window.refreshOwnAvatars=()=>{};window.setupInstall=()=>{};window.profileAppearanceMarkup=()=>'';window.eval(scripts.join("\n")+"\nwindow.openScheduledFixture=()=>{hostedInvitation={id:'scheduled',opensAt:new Date(Date.now()+600000).toISOString(),closesAt:new Date(Date.now()+4200000).toISOString(),capacity:20};tableDemoOpen('music','scheduled')};window.cleanState=()=>state;window.ready=()=>accountReady;window.setReady=(v)=>{accountReady=v};window.route=()=>page;window.navigation=MomentoNavigation;window.salonRehearsal=()=>salonState;window.callRehearsal=()=>callDemoFlow?.state;window.callWallet=()=>salonState?.shop;window.callPeerWallet=()=>callDemoFlow?.peerWallet;window.setCallCredit=(n)=>{salonState.shop.videoCredits=n};window.setCallPremium=(v)=>{salonState.premium=v};window.callVisits=()=>salonState?.visits;window.elapseCall=(seconds,pulse=true)=>{callDemoFlow.wallStart+=seconds*1000;if(pulse)callDemoPulse(callDemoFlow)};window.pauseCallClock=()=>clearInterval(callDemoFlow.clock);window.privateData=()=>({communityData,liveStatus,adminReports:adminReportCache.size});");
  const init=window.initAccount();preferences.inspectInitial?.(window.document);await init;return{dom,window,document:window.document,calls,media};
@@ -871,6 +871,17 @@ test('chosen Spotify song is visible directly in an active table call without op
   assert.equal(card.hidden,false);assert.equal(d.querySelector('.table-theme-moment').open,false);assert.equal(d.querySelector('.table-theme-moment audio, .table-theme-moment .vibe-track'),null);assert.equal(card.querySelectorAll('a').length,1);assert.equal(card.querySelector('.song-title strong').textContent,'Mon titre');assert.equal(card.querySelector('.song-title small').textContent,'Mon artiste');
   assert.match(d.querySelector('.table-theme-moment p').textContent,/Jazz \/ Soul/);
   const link=card.querySelector('a');assert.equal(link.href,'https://open.spotify.com/track/'+id);
+  const before=w.location.href,opened=[],popup={opener:w,location:{replace(href){opened.push(href)}}};
+  w.open=()=>popup;
+  const play=()=>link.dispatchEvent(new w.MouseEvent('click',{bubbles:true,cancelable:true}));
+  assert.equal(play(),false);assert.equal(popup.opener,null);
+  assert.deepEqual(opened,['https://open.spotify.com/embed/track/'+id]);
+  assert.equal(card.querySelector('[role=status] a').href,link.href);
+  assert.equal(card.querySelector('iframe,audio'),null);assert.equal(w.location.href,before);
+  assert.equal(w.callRehearsal().phase,'date');
+  w.open=()=>null;
+  link.addEventListener('click',e=>{assert.equal(e.defaultPrevented,false);e.preventDefault()},{once:true});
+  play();
   link.focus();w.elapseCall(2);assert.equal(d.activeElement,link);
  }finally{v.dom.window.close()}
 });
@@ -1545,4 +1556,125 @@ test('Spotify return restores the music picker without assuming library authoriz
    assert.match(picker.querySelector('[data-spotify-status]').textContent,hint==='return'?/titres aimés/:/annulée/);
   }finally{v.dom.window.close()}
  }
+});
+
+test('email sign-in resumes the requested theme without a home detour or early private content',async()=>{
+ let signedIn=false,finish;
+ const v=await experience(false,{email:true},false,'',{intercept(path){
+  if(path==='/api/auth/email/signin'){signedIn=true;return Response.json({authenticated:true})}
+  if(path==='/api/me'&&signedIn)return new Promise(resolve=>finish=resolve);
+ }}),{window:w,document:d}=v;
+ try{
+  w.themedAccountAction('signin','travel');
+  const shell=d.querySelector('#appWorkspace'),form=d.querySelector('#authEmailForm'),length=w.history.length;
+  form.elements.email.value='member@example.test';form.elements.password.value='isolated fixture';
+  form.requestSubmit();await new Promise(r=>setImmediate(r));
+  assert.ok(d.querySelector('.route-pending'));assert.equal(form.elements.password.value,'');
+  assert.equal(d.querySelector('.home-hero,.roundtable-demo'),null);assert.equal(w.ready(),false);
+  finish(Response.json({accountRef:'local-qa',persistence:'supabase',profile:{name:'Alice',city:'Paris',age:30}}));
+  await new Promise(r=>setImmediate(r));
+  assert.equal(d.querySelector('#appWorkspace'),shell);assert.equal(w.history.length,length);
+  assert.equal(w.location.hash,'#table-ronde');assert.equal(d.querySelector('.roundtable-demo')?.dataset.roomTheme,'travel');
+  assert.equal(v.calls.filter(path=>path==='/api/me').length,2);
+ }finally{w.close()}
+});
+
+test('Spotify popup targets the existing picker and ignores a late return after navigation',async()=>{
+ const v=await experience(true,{},false,'?salon=music#table-ronde'),{window:w,document:d}=v;
+ try{
+  let channel,popup,likes=0;
+  w.BroadcastChannel=class{
+   constructor(name){this.name=name;channel=this}
+   postMessage(data){this.reply=data}
+   close(){this.closed=true}
+  };
+  w.open=()=>popup={document:{body:{}},opener:w,location:{replace(url){this.url=url}},close(){this.closed=true}};
+  const original=w.fetch;
+  w.fetch=async(path,options)=>{
+   if(path==='/api/spotify/connect'){
+    assert.equal(popup.opener,null);
+    assert.equal(channel.name,'momento:spotify:'+options.headers['X-Momento-Spotify-Window']);
+    return Response.json({url:'https://accounts.spotify.com/authorize?fake=1'});
+   }
+   if(path==='/api/spotify/likes'){likes++;return Response.json({items:[]})}
+   return original(path,options);
+  };
+  const wait=()=>new Promise(r=>setImmediate(r));
+  const picker=d.querySelector('.vibe-spotify'),start=picker.querySelector('.song-account [data-spotify-connect]');
+  const url=w.location.href;picker.open=true;start.click();await wait();
+  assert.equal(popup.location.url,'https://accounts.spotify.com/authorize?fake=1');
+  channel.onmessage({data:'unexpected'});assert.equal(likes,0);
+  channel.onmessage({data:'return'});await wait();
+  assert.equal(channel.reply,'received');assert.ok(channel.closed);assert.equal(likes,1);
+  assert.equal(d.querySelector('.vibe-spotify'),picker);assert.equal(w.location.href,url);
+  picker.querySelector('[data-library-close]').click();
+  start.click();await wait();channel.onmessage({data:'cancelled'});await wait();
+  assert.match(picker.querySelector('[data-spotify-status]').textContent,/annulée/);
+  start.click();await wait();w.go('home');await wait();
+  assert.ok(channel.closed);channel.onmessage({data:'return'});await wait();
+  assert.equal(likes,1);assert.equal(w.route(),'home');
+ }finally{w.close()}
+});
+
+test('a blocked Spotify popup uses the normal redirect and no window identifier',async()=>{
+ const v=await experience(true,{},false,'?salon=music#table-ronde'),{window:w,document:d}=v;
+ try{
+  let external,headers;
+  w.BroadcastChannel=class{close(){}};w.open=()=>null;
+  w.navigation.external=url=>external=url;
+  w.fetch=async(path,options)=>{headers=options.headers;return Response.json({url:'https://accounts.spotify.com/authorize?fixture=1'})};
+  d.querySelector('.song-account [data-spotify-connect]').click();await new Promise(r=>setImmediate(r));
+  assert.equal(external.origin,'https://accounts.spotify.com');assert.equal(headers['X-Momento-Spotify-Window'],undefined);
+ }finally{w.close()}
+});
+
+test('Momento favorites prioritize shared titles before choosing audio and reserve names for Premium',async()=>{
+ const v=await experience(true,{},false,'?salon=music#table-ronde'),{window:w,document:d}=v;
+ try{
+  w.pauseCallClock();w.tableFilter('all');
+  d.querySelector('[data-pick-favorites]').click();
+  const options=d.querySelectorAll('.music-options input');
+  assert.equal(options.length,20);
+  for(const key of [1,4,8,13,17])options[key].click();
+  d.querySelector('.music-catalog .primary').click();
+  const result=d.querySelector('[data-music-result]');
+  assert.match(result.textContent,/5 titres en commun/);assert.doesNotMatch(result.textContent,/Alex/);
+  assert.equal(v.calls.some(path=>path.startsWith('/api/spotify/')),false);
+  result.querySelector('button').click();assert.ok(d.querySelector('#modal [data-formula]'));
+  d.querySelector('#modal').close();
+  w.setCallPremium(true);w.callDemoRefresh();
+  assert.match(result.querySelector('summary').textContent,/Alex · 5 titres en commun/);
+  w.callDemoStart();w.callSessionPeerArrived();
+  const state=w.callRehearsal();assert.equal(state.personId,'demo-1');
+  assert.match(d.querySelector('.music-current').textContent,/5 titres en commun/);
+  w.callDemoConfirmSwipe('pass');assert.notEqual(state.personId,'demo-1');
+  w.setCallPremium(false);w.callDemoRefresh();
+  assert.equal(d.querySelector('.music-current').textContent,'');
+  assert.equal(d.querySelector('.music-current').hidden,true);
+ }finally{w.close()}
+});
+
+test('a local music file is only attached during a duo and released after the exit review',async()=>{
+ const v=await experience(true,{},false,'?salon=music#table-ronde'),{window:w,document:d}=v;
+ try{
+  w.pauseCallClock();w.tableFilter('all');
+  const input=d.querySelector('[data-song-file]'),urls=[],paused=[];
+  const file=new w.File(['audio'],'<i>Son</i>.wav',{type:'audio/wav'});
+  w.URL.createObjectURL=value=>{assert.equal(value,file);return 'blob:music'};
+  w.URL.revokeObjectURL=value=>urls.push(value);
+  w.HTMLMediaElement.prototype.pause=function(){paused.push(this)};
+  w.HTMLMediaElement.prototype.load=()=>{};
+  Object.defineProperty(input,'files',{value:[file]});
+  input.dispatchEvent(new w.Event('change'));
+  const player=d.querySelector('.table-call-spotify');
+  assert.equal(player.querySelector('audio'),null);
+  w.callDemoStart();w.callSessionPeerArrived();
+  const audio=player.querySelector('audio');
+  assert.equal(audio.src,'blob:music');assert.equal(audio.autoplay,false);
+  assert.equal(player.querySelector('i'),null);
+  w.callDemoConfirmSwipe('pass');assert.ok(paused.includes(audio));
+  w.go('home');d.querySelector('[data-review-leave]').click();
+  assert.equal(audio.hasAttribute('src'),false);
+  assert.deepEqual(urls,['blob:music']);
+ }finally{w.close()}
 });

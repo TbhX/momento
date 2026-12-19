@@ -27,7 +27,7 @@ function setExperiencePage(p){
  if(!experienceHistory){const hash=experienceRoutes[p],publicPath=typeof MomentoPublicSEO!=='undefined'?MomentoPublicSEO.pages[p]?.path:null,target=publicPath?publicPath+location.search:'/'+location.search+(hash?'#'+hash:'');if(hash!==undefined&&location.pathname+location.search+location.hash!==target)history.pushState(null,'',target)}
 }
 function homeSection(id){go(({'le-concept':'concept','les-envies':'salon','les-offres':'plans','bientot-en-vrai':'dates'})[id]||'home')}
-// Keep only a public theme, never an identity, entitlement or external return URL.
+// Keep a known Momento destination, never an external return URL.
 function themedAccountAction(mode,slug){
  if(!MomentoThemes.catalog.some(theme=>theme.slug===slug))return;
  MomentoThemes.select(slug);
@@ -36,7 +36,13 @@ function themedAccountAction(mode,slug){
  return openAccount(mode);
 }
 function accountSignInDestination(){
- return pendingMemberPage==='table'?'/?salon='+encodeURIComponent(MomentoThemes.selected())+'#table-ronde':'/';
+ if(pendingMemberPage==='table')return '/?salon='+encodeURIComponent(MomentoThemes.selected())+'#table-ronde';
+ if(pendingMemberPage==='invite'){
+  const code=new URLSearchParams(location.search).get('salon');
+  if(/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(code))return '/?salon='+code+'#salon-invite';
+ }
+ const allowed=['hosted','callDemo','friends','videos','shop','profile','bookings','matches','admin'];
+ return allowed.includes(pendingMemberPage)?'/#'+experienceRoutes[pendingMemberPage]:'/';
 }
 function openAccount(mode='signin'){
  if(accountReady&&accountIdentity&&accountProfile&&!accountDeletionPending&&!MomentoAuth.recovering())return go('home');

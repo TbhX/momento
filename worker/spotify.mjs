@@ -21,26 +21,37 @@ export function spotifyCallbackFailure(error){
 export async function spotifyRoute(request,{env,context,user,session,origin,limit,claim,fetcher=fetch}){
  const url=new URL(request.url),path=url.pathname;const put=(name,value,age=600)=>context.put(name,value,{maxAge:age});const clear=()=>SPOTIFY_COOKIES.forEach(n=>put(n,'',0));
  const json=v=>Response.json(v,{headers:{'Cache-Control':'private, no-store'}});
- const redirect=(result='return')=>new Response(null,{status:303,headers:{Location:origin+'/?salon=music&spotify='+result+'#table-ronde','Cache-Control':'private, no-store'}});
+ const redirect=(flow,result='return')=>{
+  // The return target is fixed. Never relay OAuth state, code or tokens to a window.
+  const path=flow.channel?'/spotify-return#'+flow.channel+'.'+result:'/?salon=music&spotify='+result+'#table-ronde';
+  return new Response(null,{status:303,headers:{Location:origin+path,'Cache-Control':'private, no-store'}});
+ };
  if(!session||env.SUPABASE_DATA_ENABLED!=='true')throw fail('spotify_unavailable',503);
  if(path!=='/spotify'&&request.method==='POST'&&(request.headers.get('Origin')!==origin||request.headers.get('X-Momento-Request')!=='1'))throw fail('invalid_origin',403);
  if(path==='/api/spotify/disconnect'&&request.method==='POST'){clear();return json({disconnected:true})}
  await limit(user.id);
  const redirectURI=origin+'/spotify',clientId=env.SPOTIFY_CLIENT_ID||client;
  if(path==='/api/spotify/connect'&&request.method==='POST'){
+  const channel=request.headers.get('X-Momento-Spotify-Window');
+  if(channel!==null&&!/^[a-f0-9]{32}$/.test(channel))throw fail('spotify_invalid_window');
   const verifier=b64(crypto.getRandomValues(new Uint8Array(32))),state=b64(crypto.getRandomValues(new Uint8Array(32))),expires=Date.now()+600000;
-  put(SPOTIFY_COOKIES[0],await sealSpotify(env.AUTH_COOKIE_SECRET,{kind:'flow',user:user.id,session,verifier,state,expires}));put(SPOTIFY_COOKIES[1],'',0);
+  put(SPOTIFY_COOKIES[0],await sealSpotify(env.AUTH_COOKIE_SECRET,{kind:'flow',user:user.id,session,verifier,state,expires,channel}));put(SPOTIFY_COOKIES[1],'',0);
   const auth=new URL('https://accounts.spotify.com/authorize');auth.search=new URLSearchParams({client_id:clientId,response_type:'code',redirect_uri:redirectURI,scope:'user-library-read',state,code_challenge_method:'S256',code_challenge:b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)))}).toString();return json({url:auth.href});
  }
  if(path==='/spotify'&&request.method==='GET'){
   const flow=await readSpotify(env.AUTH_COOKIE_SECRET,context.jar.get(SPOTIFY_COOKIES[0]),user.id,session);put(SPOTIFY_COOKIES[0],'',0);
   if(flow.kind!=='flow'||!/^[A-Za-z0-9_-]{43}$/.test(flow.state)||!/^[A-Za-z0-9_-]{43}$/.test(flow.verifier))throw fail('spotify_invalid_state',400);
   if(url.searchParams.getAll('state').length!==1||url.searchParams.get('state')!==flow.state||!await claim('auth:recovery-use:spotify:'+flow.state,flow.expires))throw fail('spotify_invalid_state',400);
-  if(url.searchParams.has('error'))return redirect('cancelled');
+  if(url.searchParams.has('error'))return redirect(flow,'cancelled');
   const code=url.searchParams.get('code');if(url.searchParams.getAll('code').length!==1||!code||code.length>2048)throw fail('spotify_invalid_code',400);
-  const response=await spotifyFetch(fetcher,'https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'authorization_code',code,redirect_uri:redirectURI,client_id:clientId,code_verifier:flow.verifier})},'spotify_connection_failed');
-  if(!response.ok)throw fail('spotify_connection_failed',502);const token=await response.json().catch(()=>null);if(typeof token?.access_token!=='string'||!token.access_token||token.access_token.length>1500||!String(token.scope||'').split(' ').includes('user-library-read')||!Number.isFinite(Number(token.expires_in))||Number(token.expires_in)<1)throw fail('spotify_connection_failed',502);
-  const age=Math.min(600,Math.floor(Number(token.expires_in)));put(SPOTIFY_COOKIES[1],await sealSpotify(env.AUTH_COOKIE_SECRET,{kind:'access',user:user.id,session,token:token.access_token,expires:Date.now()+age*1000}),age);return redirect();
+  try{
+   const response=await spotifyFetch(fetcher,'https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'authorization_code',code,redirect_uri:redirectURI,client_id:clientId,code_verifier:flow.verifier})},'spotify_connection_failed');
+   if(!response.ok)throw fail('spotify_connection_failed',502);const token=await response.json().catch(()=>null);if(typeof token?.access_token!=='string'||!token.access_token||token.access_token.length>1500||!String(token.scope||'').split(' ').includes('user-library-read')||!Number.isFinite(Number(token.expires_in))||Number(token.expires_in)<1)throw fail('spotify_connection_failed',502);
+   const age=Math.min(600,Math.floor(Number(token.expires_in)));put(SPOTIFY_COOKIES[1],await sealSpotify(env.AUTH_COOKIE_SECRET,{kind:'access',user:user.id,session,token:token.access_token,expires:Date.now()+age*1000}),age);return redirect(flow);
+  }catch(error){
+   if(flow.channel&&error.message==='spotify_connection_failed')return redirect(flow,'failed');
+   throw error;
+  }
  }
  if(path==='/api/spotify/likes'&&request.method==='GET'){
   let record;try{record=await readSpotify(env.AUTH_COOKIE_SECRET,context.jar.get(SPOTIFY_COOKIES[1]),user.id,session);if(record.kind!=='access'||typeof record.token!=='string'||!record.token)throw 0}catch{clear();throw fail('spotify_reconnect',401)}

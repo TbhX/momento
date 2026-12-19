@@ -65,3 +65,20 @@ test('Spotify reads one page and never follows pagination beyond twenty likes',a
  assert.deepEqual(urls,['https://api.spotify.com/v1/me/tracks?limit=20&offset=0']);
  assert.equal(data.items.length,20);assert.equal(data.items.at(-1).name,'Titre 19');
 });
+
+test('Spotify popup returns only a one-attempt signal after validated OAuth state',async()=>{
+ const channel='b'.repeat(32);
+ for(const result of ['return','cancelled','failed']){
+  const f=fixture();
+  const response=await spotifyRoute(req('/api/spotify/connect','POST',{'X-Momento-Spotify-Window':channel}),f);
+  const target=new URL((await response.json()).url);
+  assert.equal(target.href.includes(channel),false);
+  if(result==='failed')f.fetcher=async()=>new Response(null,{status:500});
+  const state=target.searchParams.get('state'),query=result==='cancelled'?'error=access_denied':'code=test-only';
+  const callback=await spotifyRoute(req('/spotify?state='+state+'&'+query+'&channel=ignored'),f);
+  assert.equal(callback.headers.get('Location'),origin+'/spotify-return#'+channel+'.'+result);
+  assert.equal(callback.status,303);assert.match(callback.headers.get('Cache-Control'),/no-store/);
+  assert.equal(Boolean(f.context.jar.get(cookies[1])),result==='return');
+ }
+ await assert.rejects(spotifyRoute(req('/api/spotify/connect','POST',{'X-Momento-Spotify-Window':'https://elsewhere.invalid'}),fixture()),/spotify_invalid_window/);
+});

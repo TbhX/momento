@@ -1,5 +1,15 @@
 # Momento — travaux de production
 
+## 19 décembre 2026 — Rester dans le salon et découvrir les goûts communs
+
+- Retour Spotify dans une fenêtre isolée : la table, la sélection et les saisies restent en place. Signal de résultat limité à la tentative en cours ; nouvel accès aux titres par la session après autorisation. Repli vers le salon Musique si la fenêtre est bloquée. Reprise après connexion et MFA avec relecture du compte, transition discrète et historique sans étape Appel intermédiaire. Les animations respectent la réduction des mouvements.
+- « Écouter » ouvre le mini-lecteur officiel du morceau sélectionné, avant ou pendant le duo. Lecture à déclencher dans Spotify, selon disponibilité ; lien direct de secours. Aucun flux Spotify intégré à la vidéo ou partagé avec le partenaire. Un fichier audio local peut être lu sur cet appareil dans la démo, avec pause au changement de duo ou d’onglet et libération à la sortie.
+- « Mes favoris Momento » compare les titres cochés parmi 20 propositions aux goûts de démonstration, avant même le choix du morceau. Priorité au plus grand nombre de titres communs parmi les profils compatibles encore disponibles. En Gratuit, meilleur nombre anonyme ; en Premium d’essai, prénoms et détail des titres. Les choix restent en mémoire, sans analyse de la bibliothèque Spotify. Ce classement local ne donne aucun droit serveur.
+
+Preuves locales : 665 tests réussis, build Pages réussi, aucun avis connu signalé par `pnpm audit --prod`. Chromium à 320, 390 et 1 280 px avec retours Spotify simulés (accord, annulation et erreur), conservation du formulaire, affichage Gratuit/Premium et lecture d’un WAV de test, pause et sortie confirmée. Titre public et commande de lecture du mini-lecteur observés séparément dans Chromium avec ressources publiques chargées par le banc de test ; lecture Spotify avec compte et téléphones physiques à valider.
+
+Avant le réel : valider le retour Spotify sur appareils, définir le consentement au partage de favoris Momento et calculer côté serveur les affinités et la visibilité Premium, en respectant blocages et préférences réciproques. Aucun changement SQL distant, aucune ouverture de rencontre, de vente ni de diffusion entre membres.
+
 ## 18 décembre 2026 — Musique : choisir un titre aimé
 
 Le retour Spotify rouvre « Mon morceau » dans le salon Musique, même après annulation. « Mes titres aimés » ouvre une liste flottante sur demande : une seule page de 20 titres maximum, recherche locale par titre ou artiste et choix unique pour l’appel d’essai. Fermer sans choisir conserve le morceau précédent. La fermeture efface la liste, interrompt le chargement et ignore les réponses tardives. Le lien manuel reste disponible.

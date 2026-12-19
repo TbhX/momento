@@ -1,5 +1,13 @@
 # Momento — travaux de production
 
+## 19 décembre 2026 — Consentement musical et confidentialité du duo
+
+Dans le salon Musique de démonstration, les favoris se valident par « Terminé ». Fermer annule les modifications. Deux choix facultatifs et indépendants contrôlent la priorité musicale et la visibilité des affinités ; effacer retire les titres et les deux accords. Le lecteur Spotify officiel reste séparé et le morceau sélectionné reste accessible pendant le duo. Aucun accès aux titres aimés pour le classement.
+
+Dans le pilote isolé, le catalogue est versionné (1) ; un accord de classement seul ne révèle aucun titre. Le RPC membre de développement ne retourne que les positions communes du binôme courant si les deux membres ont autorisé la divulgation, avec Premium natif du lecteur et gardes de session, blocage et préparation. La révocation du Premium ou du consentement empêche la prochaine lecture. Aucun changement de migration hébergée ni de droit média.
+
+Contrôles locaux : 669 tests réussis, build Pages réussi ; refus pour membre gratuit, autre binôme, révocation de Premium ou de l’accord et catalogue incompatible sur les deux bases PGlite isolées. Chromium à 320, 390 et 1 280 px avec compte simulé : fenêtre, choix et retrait des badges à l’expiration Premium. Aucun avis connu signalé par pnpm audit --prod. Restent à valider les retraits concurrents, la purge d’expiration, la lecture Premium avant affectation et l’interface liée au vrai pilote, puis Spotify et les appels sur deux appareils en préproduction.
+
 ## 19 décembre 2026 — Titres communs à la table et rotations du pilote
 
 Dans la démo Musique, la table Premium indique le nombre de titres en commun sur les places des profils compatibles encore à rencontrer. Au retour en Gratuit, le prochain rafraîchissement du chrono retire ces repères, les prénoms du classement et les titres communs du duo, sans quitter la table. L’aperçu gratuit avant l’entrée garde le meilleur nombre anonyme. Ces indications concernent uniquement les choix Momento et des profils fictifs.

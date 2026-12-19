@@ -1,8 +1,8 @@
 // Server-only. The pilot catalog has 20 fixed Momento slots, not streaming service IDs.
 const catalogSize = 20;
 function picks(person) {
-  const {consented, slots} = person.musicAffinity ?? {};
-  if (consented !== true || !Array.isArray(slots) || slots.length > catalogSize) return new Set();
+  const {consented, version, slots} = person.musicAffinity ?? {};
+  if (consented !== true || version !== 1 || !Array.isArray(slots) || slots.length > catalogSize) return new Set();
   const unique = new Set(slots);
   if (unique.size !== slots.length) return new Set();
   for (const slot of unique) {

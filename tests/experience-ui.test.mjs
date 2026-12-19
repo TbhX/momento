@@ -1636,6 +1636,7 @@ test('Momento favorites prioritize shared titles before choosing audio and reser
   const options=d.querySelectorAll('.music-options input');
   assert.equal(options.length,20);
   for(const key of [1,4,8,13,17])options[key].click();
+  d.querySelector('[data-prioritize]').click();d.querySelector('[data-reveal]').click();
   d.querySelector('.music-catalog .primary').click();
   const result=d.querySelector('[data-music-result]');
   assert.match(result.textContent,/5 titres en commun/);assert.doesNotMatch(result.textContent,/Alex/);
@@ -1663,6 +1664,27 @@ test('Momento favorites prioritize shared titles before choosing audio and reser
   w.setCallPremium(false);w.callDemoRefresh();
   assert.equal(d.querySelector('.music-current').textContent,'');
   assert.equal(d.querySelector('.music-current').hidden,true);
+ }finally{w.close()}
+});
+
+test('music consent is independent, a cancelled edit is ignored and clearing removes all affinities',async()=>{
+ const v=await experience(true,{},false,'?salon=music#table-ronde'),{window:w,document:d}=v;
+ try{
+  w.pauseCallClock();w.tableFilter('all');w.setCallPremium(true);w.elapseCall(1);
+  const open=()=>d.querySelector('[data-pick-favorites]').click();
+  const save=()=>d.querySelector('.music-catalog .primary').click();
+  const result=d.querySelector('[data-music-result]');
+  open();assert.equal(d.querySelector('[data-prioritize]').checked,false);
+  assert.equal(d.querySelector('[data-reveal]').checked,false);
+  d.querySelectorAll('.music-options input')[1].click();d.querySelector('[data-reveal]').click();
+  d.querySelector('#modal').close();assert.equal(result.textContent,'');
+  open();for(const key of [1,4,8,13,17])d.querySelectorAll('.music-options input')[key].click();
+  d.querySelector('[data-prioritize]').click();save();
+  assert.match(result.textContent,/affinités privées/);assert.equal(d.querySelector('.music-seat-count'),null);
+  open();d.querySelector('[data-prioritize]').click();d.querySelector('[data-reveal]').click();save();
+  assert.match(result.textContent,/Alex · 5 titres en commun/);
+  open();d.querySelector('[data-clear-favorites]').click();save();
+  assert.equal(result.textContent,'');assert.equal(d.querySelector('.music-seat-count'),null);
  }finally{w.close()}
 });
 

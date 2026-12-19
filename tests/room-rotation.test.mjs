@@ -205,7 +205,7 @@ test('nearby requires both fresh opt-ins and both radii including position uncer
 test('music optimizes common titles without changing the roster on all 512 three-by-three graphs', () => {
   const slots = [[0,1,2,3,4],[0,1,2],[5,6],[0,1,2,3],[3,4],[5,6]];
   const participants = slots.map((list,i) => person(String(i), i<3?'woman':'man',
-    {musicAffinity:{consented:true,slots:list}}));
+    {musicAffinity:{consented:true,version:1,slots:list}}));
   const score = (a,b) => slots[a].filter(slot => slots[b].includes(slot)).length;
   for(let mask=0;mask<512;mask++){
     const blockedPairs=[];
@@ -236,7 +236,7 @@ test('music optimizes common titles without changing the roster on all 512 three
 });
 
 test('music ignores unilateral, invalid and out-of-room preferences and never overrides history',()=>{
-  const picks={consented:true,slots:[0,19]};
+  const picks={consented:true,version:1,slots:[0,19]};
   const participants=[person('a','woman',{musicAffinity:picks}),person('b','woman'),
     person('c','man',{musicAffinity:picks}),person('d','man')];
   const input=snapshot({participants,theme:'music'});
@@ -244,7 +244,7 @@ test('music ignores unilateral, invalid and out-of-room preferences and never ov
   assert.deepEqual(baseline.pairs.map(p=>p.members),[['a','d'],['b','c']]);
   assert.deepEqual(planRoomRound(input).pairs.map(p=>p.members),[['a','c'],['b','d']]);
   assert.deepEqual(planRoomRound({...input,seenPairs:[['c','a']]}),baseline);
-  for(const pref of [null,{slots:[0]},{consented:false,slots:[0]},...[[],[0,0],[0,20],[0,'1'],[0,-1],[0,null],Array(21).fill(0)].map(slots=>({consented:true,slots}))]){
+  for(const pref of [null,{consented:true,version:2,slots:[0,19]},{slots:[0]},{consented:false,slots:[0]},...[[],[0,0],[0,20],[0,'1'],[0,-1],[0,null],Array(21).fill(0)].map(slots=>({consented:true,version:1,slots}))]){
     participants[2].musicAffinity=pref;
     assert.deepEqual(planRoomRound(input),baseline);
   }
@@ -254,7 +254,7 @@ test('music keeps full rotations at 20, 50 and 100 seats, with no repeated pairs
   for(const capacity of [20,50,100]){
     const size=capacity/2, seenPairs=[];
     const participants=Array.from({length:size},(_,i)=>['woman','man'].map(gender=>
-      person(gender+i,gender,{musicAffinity:{consented:true,slots:[i%20, (i+1)%20]}}))).flat();
+      person(gender+i,gender,{musicAffinity:{consented:true,version:1,slots:[i%20, (i+1)%20]}}))).flat();
     for(let roundIndex=0;roundIndex<10;roundIndex++){
       const now=start+slot*roundIndex;
       for(const p of participants)p.checkedInAt=now;

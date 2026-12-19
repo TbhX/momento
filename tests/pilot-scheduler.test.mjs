@@ -41,12 +41,13 @@ for (const source of ['schemas','migrations']) test('isolated audio pilot: atomi
    await db.query("insert into public.room_presence(user_id,room_id,entry_id,expires_at) values($1,$2,$1,clock_timestamp()+interval '10 minutes')",[user,room]);
    assert.equal(await confirm(user),true);
   }
-  const optIn=(user,slots,use=true)=>db.transaction(async tx=>{
+  const optIn=(user,slots,use=true,reveal=true,version=1)=>db.transaction(async tx=>{
    await actor(tx,user);await own(tx);
-   return (await tx.query("select private.pilot_confirm_audio($1,array['woman','man'],array['love'],18,100,$2,$3) ok",[room,use,slots])).rows[0].ok;
+   return (await tx.query("select private.pilot_confirm_audio($1,array['woman','man'],array['love'],18,100,$2,$3,$4,$5) ok",[room,use,slots,version,reveal])).rows[0].ok;
   });
   assert.equal(await optIn(ids[0],[2]),false); // Not a music room.
   await db.query("update public.rooms set theme_slug='music' where id=$1",[room]);
+  assert.equal(await optIn(ids[0],[2],true,true,2),false);
   for(const invalid of [[0,0],[-1],[20],[null],[],Array(21).fill(2)])
    assert.equal(await optIn(ids[0],invalid),false);
   for(const [i,user] of ids.entries())assert.equal(await optIn(user,i%2?[19,6]:[0,2]),true);
@@ -76,7 +77,7 @@ for (const source of ['schemas','migrations']) test('isolated audio pilot: atomi
   assert.equal(first.encounterIds.length,2);
   assert.deepEqual((await db.query('select user_a,user_b from public.encounters where room_id=$1 order by user_a',[room])).rows,
    [{user_a:ids[0],user_b:ids[2]},{user_a:ids[1],user_b:ids[3]}]);
-  assert.equal(await optIn(ids[0],[0,2],false),true);
+  assert.equal(await optIn(ids[0],[0,2],false,false),true);
   assert.equal((await db.query('select music_slots from private.pilot_checkins where entry_id=$1',[ids[0]])).rows[0].music_slots,null);
   assert.deepEqual(await reservePilotRound(db,room,0),first);
   assert.equal((await reservePilotRound(db,room,1)).status,'not_started');
@@ -84,6 +85,21 @@ for (const source of ['schemas','migrations']) test('isolated audio pilot: atomi
   assert.deepEqual(await turnFor(ids[0]),hidden);
   await db.exec('update private.call_readiness_settings set enabled=true');
   const [a,b,c,d]=await Promise.all(ids.map(user=>turnFor(user)));
+  const common=(user,encounter)=>db.transaction(async tx=>{
+   await actor(tx,user);
+   return (await tx.query('select public.pilot_music_common($1,$2) result',[room,encounter])).rows[0].result;
+  });
+  assert.equal(await common(ids[1],b.encounterId),null);
+  await db.query("insert into public.entitlements(user_id,environment,kind,ends_at) values($1,'test','premium',now()+interval '1 hour')",[ids[1]]);
+  assert.deepEqual(await common(ids[1],b.encounterId),{catalogVersion:1,commonSlots:[6,19]});
+  assert.equal(await common(ids[1],a.encounterId),null);
+  assert.equal(await optIn(ids[3],[19,6],true,false),true);
+  assert.equal(await common(ids[1],b.encounterId),null);
+  assert.equal(await optIn(ids[3],[19,6],false,true),true);
+  assert.deepEqual(await common(ids[1],b.encounterId),{catalogVersion:1,commonSlots:[6,19]});
+  await db.query("update public.entitlements set revoked_at=clock_timestamp() where user_id=$1",[ids[1]]);
+  assert.equal(await common(ids[1],b.encounterId),null);
+  assert.equal((await db.query("select has_function_privilege('anon','public.pilot_music_common(uuid,uuid)','EXECUTE') ok")).rows[0].ok,false);
   assert.deepEqual(Object.keys(a).sort(),['bothReady','encounterId','endsAt','mediaEnabled','selfReady','state']);
   assert.notEqual(a.encounterId,b.encounterId);
   assert.ok(first.encounterIds.includes(a.encounterId));

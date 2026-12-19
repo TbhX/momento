@@ -9,11 +9,12 @@ function mountMusicRoom(f,preflight,player){
   ['Tombé pour elle','Pascal Obispo'],['Rolling in the Deep','Adele'],['Alors on danse','Stromae'],['September','Earth, Wind & Fire']
  ];
  const picks=new Set(),favorites=new Map();
+ let prioritize=false,reveal=false;
  for(const [index,person] of MomentoSalon.people.entries()){
   favorites.set(person.id,[0,3,7,12,16].map(offset=>(index+offset)%titles.length));
  }
  const common=id=>(favorites.get(id)||[]).filter(key=>picks.has(key));
- const rank=people=>people.slice().sort((a,b)=>common(b.id).length-common(a.id).length);
+ const rank=people=>prioritize?people.slice().sort((a,b)=>common(b.id).length-common(a.id).length):people.slice();
  const box=document.createElement('section'),current=document.createElement('p');
  box.className='music-matches';
  box.innerHTML='<button type="button" class="secondary" aria-haspopup="dialog" data-pick-favorites>♡ Mes favoris Momento</button><div role="status" data-music-result></div>';
@@ -23,22 +24,36 @@ function mountMusicRoom(f,preflight,player){
  const editable=()=>callDemoAlive(f)&&f.state.phase==='preview'&&!f.waitingPeer&&!f.table.waiting;
  edit.addEventListener('click',()=>{
   if(!editable())return;
-  modal('<section class="music-catalog"><h2 id="music-pick-title">Nos titres en commun</h2><p>Choisissez vos favoris Momento pour rencontrer en priorité les personnes qui les aiment aussi.</p><div class="music-options"></div><button type="button" class="primary wide">Terminé</button></section>');
+  modal('<section class="music-catalog"><h2 id="music-pick-title">Nos titres en commun</h2><p>Choisissez vos favoris pour cette visite.</p><div class="music-options"></div><div class="music-consent"><label><input type="checkbox" data-prioritize> Favoriser les goûts communs</label><label><input type="checkbox" data-reveal> Autoriser les affinités visibles avec Premium</label><small>Seuls les titres communs sont visibles. Vos titres Spotify restent privés.</small></div><div class="music-edit-actions"><button type="button" class="secondary" data-clear-favorites>Effacer</button><button type="button" class="primary">Terminé</button></div></section>');
   const dialog=$('#modal'),options=dialog.querySelector('.music-options');
+  dialog.onclose=()=>{if(!dialog.open&&dialog.contains(options))dialog.replaceChildren()};
   dialog.setAttribute('aria-labelledby','music-pick-title');
   const done=dialog.querySelector('.music-catalog .primary');
-  const count=()=>done.textContent=picks.size?'Terminé · '+picks.size+' / '+titles.length:'Terminé';
+  const draft=new Set(picks),rankOption=dialog.querySelector('[data-prioritize]'),revealOption=dialog.querySelector('[data-reveal]');
+  rankOption.checked=prioritize;revealOption.checked=reveal;
+  const count=()=>done.textContent=draft.size?'Terminé · '+draft.size+' / '+titles.length:'Terminé';
   titles.forEach(([name,artist],key)=>{
    const label=document.createElement('label'),input=document.createElement('input'),copy=document.createElement('span'),by=document.createElement('small');
-   input.type='checkbox';input.checked=picks.has(key);copy.textContent=name;by.textContent=artist;
+   input.type='checkbox';input.checked=draft.has(key);copy.textContent=name;by.textContent=artist;
    input.addEventListener('change',()=>{
     if(!editable()||!input.isConnected||!dialog.open)return;
-    if(input.checked)picks.add(key);else picks.delete(key);
-    count();refresh(false);tableRoomRender(f);
+    if(input.checked)draft.add(key);else draft.delete(key);
+    count();
    });
    copy.append(by);label.append(input,copy);options.append(label);
   });
-  count();done.onclick=()=>dialog.close();
+  count();
+  dialog.querySelector('[data-clear-favorites]').onclick=()=>{
+   draft.clear();rankOption.checked=false;revealOption.checked=false;
+   options.querySelectorAll('input').forEach(input=>input.checked=false);count();
+  };
+  done.onclick=()=>{
+   if(!editable()||!done.isConnected||!dialog.open)return;
+   picks.clear();
+   prioritize=rankOption.checked&&draft.size>0;reveal=revealOption.checked&&draft.size>0;
+   if(prioritize||reveal)for(const slot of draft)picks.add(slot);
+   dialog.close();refresh(false);tableRoomRender(f);
+  };
  });
  let signature='',lastTurn='',audio,source;
  const pause=()=>audio?.pause();
@@ -64,18 +79,19 @@ function mountMusicRoom(f,preflight,player){
   if(turn!==lastTurn){pause();lastTurn=turn}
   if(!file)release();
   else if(!audio)localPlayer(file);
-  const shared=turn&&premium?common(turn):[];
+  const shared=turn&&premium&&reveal?common(turn):[];
   current.hidden=!shared.length;
   const note=shared.length?'♫ '+shared.length+' titre'+(shared.length>1?'s':'')+' en commun · '+shared.map(i=>titles[i][0]).join(', '):'';
   if(current.textContent!==note)current.textContent=note;
   edit.disabled=!editable();
   if(f.state.phase!=='preview'){if(signature){signature='';result.replaceChildren()}return}
   const people=f.table.participants.filter(id=>!f.table.seen.has(id)&&!f.state.blocked.includes(id));
-  const key=JSON.stringify([premium,people,[...picks]]);
+  const key=JSON.stringify([premium,people,[...picks],prioritize,reveal]);
   if(key===signature)return;
   signature=key;result.replaceChildren();
   edit.textContent=picks.size?'♥ Mes favoris Momento · '+picks.size:'♡ Mes favoris Momento';
   if(!picks.size)return;
+  if(!reveal){result.textContent='Priorité musicale active · affinités privées';return}
   const matches=people.map(id=>({id,songs:common(id)})).filter(r=>r.songs.length).sort((a,b)=>b.songs.length-a.songs.length);
   if(!matches.length){result.textContent='Pas encore de titre en commun.';return}
   if(!premium){
@@ -98,13 +114,14 @@ function mountMusicRoom(f,preflight,player){
   result.append(group);
  }
  function seatCount(id){
-  if(!MomentoSalon.isPremium(salonState)||!f.table.participants.includes(id)||
+  if(!reveal||!MomentoSalon.isPremium(salonState)||!f.table.participants.includes(id)||
      f.table.seen.has(id)||f.state.blocked.includes(id))return 0;
   return common(id).length;
  }
- return {refresh,rank,seatCount,hasPicks:()=>picks.size>0,dispose(){
+ return {refresh,rank,seatCount,hasPicks:()=>prioritize&&picks.size>0,dispose(){
   document.removeEventListener('visibilitychange',onVisibility);
   window.removeEventListener('pagehide',pause);release();
-  if($('#modal .music-catalog'))$('#modal').close();
+  picks.clear();prioritize=false;reveal=false;
+  if($('#modal .music-catalog')){$('#modal').close();$('#modal').replaceChildren()}
  }};
 }

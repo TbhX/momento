@@ -20,6 +20,11 @@ create table private.pilot_checkins (
  music_slots int[] check (music_slots is null or
   (array_ndims(music_slots)=1 and cardinality(music_slots) between 1 and 20
    and 0<=all(music_slots) and 20>all(music_slots) and array_position(music_slots,null) is null)),
+ music_version int,
+ music_rank boolean not null default false,
+ music_reveal boolean not null default false,
+ check ((music_slots is null and music_version is null and not music_rank and not music_reveal)
+   or (music_slots is not null and music_version is not distinct from 1 and (music_rank or music_reveal))),
  confirmation_id uuid not null unique default gen_random_uuid()
 );
 alter table private.pilot_rounds enable row level security;
@@ -28,21 +33,23 @@ revoke all on private.pilot_rounds,private.pilot_checkins from public,anon,authe
 
 -- Internal, explicit audio confirmation. The caller supplies only room and preferences.
 create function private.pilot_confirm_audio(room uuid, genders text[], intentions text[], lo int, hi int,
- use_music boolean default false, slots int[] default null)
+ use_music boolean default false, slots int[] default null, catalog_version int default null, reveal_music boolean default false)
 returns boolean language plpgsql set search_path='' as $$
 declare
  selected_slots int[];
 begin
  if not private.has_active_session() then return false; end if;
- if use_music is true then
+ if use_music is true or reveal_music is true then
+  if catalog_version is distinct from 1 then return false; end if;
   if slots is null or cardinality(slots) not between 1 and 20 or array_ndims(slots)<>1 then return false; end if;
   select array_agg(distinct slot order by slot) into selected_slots from unnest(slots) slot where slot between 0 and 19;
   if cardinality(selected_slots) is distinct from cardinality(slots) then return false; end if;
  end if;
- insert into private.pilot_checkins(entry_id,session_id,assurance,checked_at,genders,intentions,min_age,max_age,music_slots)
+ insert into private.pilot_checkins(entry_id,session_id,assurance,checked_at,genders,intentions,min_age,max_age,music_slots,music_version,music_rank,music_reveal)
  select n.id,(auth.jwt()->>'session_id')::uuid,
   case when auth.jwt()->>'aal'='aal2' then 'aal2' else 'aal1' end,
-  clock_timestamp(),$2,$3,$4,$5,selected_slots
+  clock_timestamp(),$2,$3,$4,$5,selected_slots,case when selected_slots is not null then catalog_version end,
+  selected_slots is not null and use_music is true,selected_slots is not null and reveal_music is true
  from public.room_entries n join public.room_presence p on (p.entry_id,p.room_id,p.user_id)=(n.id,n.room_id,n.user_id)
  join public.profiles u on u.id=n.user_id and u.status='active'
  where n.room_id=$1 and n.user_id=auth.uid() and n.media_mode='audio' and n.admission_type='free'
@@ -52,6 +59,7 @@ begin
  on conflict(entry_id) do update set session_id=excluded.session_id,assurance=excluded.assurance,
  checked_at=excluded.checked_at,genders=excluded.genders,intentions=excluded.intentions,
  min_age=excluded.min_age,max_age=excluded.max_age,music_slots=excluded.music_slots,
+ music_version=excluded.music_version,music_rank=excluded.music_rank,music_reveal=excluded.music_reveal,
  confirmation_id=case when private.pilot_checkins.session_id=excluded.session_id
   and private.pilot_checkins.checked_at>excluded.checked_at-interval '45 seconds'
   and (private.pilot_checkins.genders,private.pilot_checkins.intentions,private.pilot_checkins.min_age,private.pilot_checkins.max_age)
@@ -59,7 +67,7 @@ begin
  then private.pilot_checkins.confirmation_id else excluded.confirmation_id end;
  return found;
 end $$;
-revoke all on function private.pilot_confirm_audio(uuid,text[],text[],int,int,boolean,int[]) from public,anon,authenticated,service_role;
+revoke all on function private.pilot_confirm_audio(uuid,text[],text[],int,int,boolean,int[],int,boolean) from public,anon,authenticated,service_role;
 
 -- A returning member must opt in again, even if the old 45-second lease is fresh.
 create function private.pilot_forget_checkin() returns trigger
@@ -139,3 +147,39 @@ returns jsonb language sql security invoker set search_path='' as $$
 $$;
 revoke all on function public.pilot_audio_turn(uuid,text,uuid) from public,anon,service_role;
 grant execute on function public.pilot_audio_turn(uuid,text,uuid) to authenticated;
+
+-- Isolated disclosure for the currently assigned pair only. No arbitrary peer
+-- or private list, no score on the generic readiness receipt.
+create function private.pilot_music_common(p_room uuid,p_expected uuid)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare receipt jsonb; shared int[];
+begin
+ if not private.is_active_member() then raise exception 'registration_required'; end if;
+ if not private.has_premium() or p_expected is null then
+  perform private.community_read_limit();return null;
+ end if;
+ receipt:=private.pilot_audio_turn(p_room,'state',p_expected);
+ if receipt->>'encounterId' is distinct from p_expected::text then return null; end if;
+ -- Read the latest grants, not a copy frozen at reservation. The readiness
+ -- read holds the existing profile, gate, room, encounter and presence locks.
+ select array(select distinct slot from unnest(a.music_slots) slot
+   where slot=any(b.music_slots) order by slot) into shared
+ from private.pilot_pair_confirmations pc
+ join public.encounters e on e.id=pc.encounter_id
+ join public.rooms r on r.id=e.room_id and r.theme_slug='music'
+ join private.pilot_checkins a on a.confirmation_id=pc.confirmation_a
+ join private.pilot_checkins b on b.confirmation_id=pc.confirmation_b
+ where e.id=p_expected and e.room_id=p_room and auth.uid() in(e.user_a,e.user_b)
+ and e.ends_at>clock_timestamp() and a.music_reveal and b.music_reveal
+ and a.music_version=1 and b.music_version=1 and private.has_premium();
+ if shared is null then return null; end if;
+ return jsonb_build_object('catalogVersion',1,'commonSlots',shared);
+end $$;
+revoke all on function private.pilot_music_common(uuid,uuid) from public,anon,authenticated,service_role;
+grant execute on function private.pilot_music_common(uuid,uuid) to authenticated;
+create function public.pilot_music_common(p_room uuid,p_expected uuid)
+returns jsonb language sql security invoker set search_path='' as $$
+ select private.pilot_music_common(p_room,p_expected);
+$$;
+revoke all on function public.pilot_music_common(uuid,uuid) from public,anon,service_role;
+grant execute on function public.pilot_music_common(uuid,uuid) to authenticated;

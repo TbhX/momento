@@ -27,7 +27,7 @@ test('call wishes precede a person, devices and the countdown, and only compatib
 });
 test('empty or invalid call criteria keep the neutral preparation visible without a fallback person',async()=>{
  const v=await experience(true),{window,document}=v;
- try{window.go('callDemo');window.callAudienceLocal();window.pauseCallClock();document.querySelector('#callChoiceGender').value='all';document.querySelector('#callChoiceMin').value='99';document.querySelector('#callChoiceMax').value='100';window.callDemoStart();window.callSessionPeerArrived();assert.match(document.querySelector('#callChoiceError').textContent,/Aucun profil fictif/);assert.equal(document.querySelector('.conversation-view').hidden,true);assert.equal(window.callRehearsal().phase,'preview');document.querySelector('#callChoiceMin').value='101';window.callDemoStart();window.callSessionPeerArrived();assert.match(document.querySelector('#callChoiceError').textContent,/tranche d’âge valide/)}finally{v.dom.window.close()}
+ try{window.go('callDemo');window.callAudienceLocal();window.pauseCallClock();document.querySelector('#callChoiceGender').value='all';document.querySelector('#callChoiceMin').value='99';document.querySelector('#callChoiceMax').value='100';window.callDemoStart();window.callSessionPeerArrived();assert.match(document.querySelector('#callChoiceError').textContent,/Aucun profil fictif/);assert.equal(document.querySelector('.conversation-view').hidden,true);assert.equal(window.callRehearsal().phase,'preview');document.querySelector('#callChoiceMin').value='100';document.querySelector('#callChoiceMax').value='99';window.callDemoStart();window.callSessionPeerArrived();assert.match(document.querySelector('#callChoiceError').textContent,/tranche d’âge valide/)}finally{v.dom.window.close()}
 });
 test('the eight discovery themes reach public round tables and native paged filters without consuming an entry',async()=>{
  const v=await experience(true),{window,document,calls}=v;
@@ -324,9 +324,13 @@ test('preferences and event departure precede any proposed person, entry, timer 
   window.tableFilter('man');assert.equal(document.querySelector('#tableGender').value,'woman');window.tableEditPreferences();document.querySelector('#tableMinAge').value='30';document.querySelector('#tableMaxAge').value='29';window.tablePreferencesChanged();window.callDemoStart();window.callSessionPeerArrived();assert.equal(window.callVisits(),0);
   const min=document.querySelector('#tableMinAge'),max=document.querySelector('#tableMaxAge'),confirm=document.querySelector('.table-preflight-footer .primary'),message=document.querySelector('#tablePreferenceError');
   assert.equal(confirm.disabled,true);assert.match(message.textContent,/minimum/);
-  max.value='100';
-  for(const invalid of ['', '17', '18.5']){min.value=invalid;window.tablePreferencesChanged();assert.equal(confirm.disabled,true);assert.match(message.textContent,/18 et 100/)}
-  min.value='18';window.tablePreferencesChanged();assert.equal(confirm.disabled,false);assert.equal(message.textContent,'');
+  min.dispatchEvent(new window.Event('change',{bubbles:true}));assert.equal(min.value,'29');
+  const rail=document.querySelector('[data-age-range] input[type=range]');
+  assert.equal(document.querySelectorAll('[data-age-range] input[type=range]').length,1);
+  document.querySelector('[data-bound="1"]').click();rail.value='40';rail.dispatchEvent(new window.Event('input'));rail.dispatchEvent(new window.Event('change'));
+  assert.equal(document.querySelector('[data-age-label]').textContent,'29 – 40 ans');
+  max.value='18';max.dispatchEvent(new window.Event('change',{bubbles:true}));assert.equal(max.value,'29');
+  document.querySelector('[data-age-reset]').click();assert.equal(min.value,'18');assert.equal(max.value,'100');assert.equal(confirm.disabled,false);assert.equal(message.textContent,'');
   document.querySelector('#tableMinAge').value='18';document.querySelector('#tableMaxAge').value='100';document.querySelector('#tableIntent').value='friendship';window.tablePreferencesChanged();window.callDemoStart();window.callSessionPeerArrived();window.elapseCall(900);window.callSessionPeerArrived();assert.equal(window.callRehearsal().phase,'date');assert.equal(window.callVisits(),1);assert.equal(document.querySelector('.conversation-view').hidden,false);const person=window.MomentoSalon.people.find(p=>p.id===window.callRehearsal().personId);assert.equal(person.gender,'woman');assert.ok(['friendship','both'].includes(person.intent));assert.doesNotMatch(document.querySelector('#callDemoPersonCopy').textContent,/\bans\b|Paris|Designer/);assert.equal(document.querySelector('#callDemoMic').getAttribute('aria-pressed'),'false');
  }finally{v.dom.window.close()}
 });
@@ -871,18 +875,16 @@ test('chosen Spotify song is visible directly in an active table call without op
   assert.equal(card.hidden,false);assert.equal(d.querySelector('.table-theme-moment').open,false);assert.equal(d.querySelector('.table-theme-moment audio, .table-theme-moment .vibe-track'),null);assert.equal(card.querySelectorAll('a').length,1);assert.equal(card.querySelector('.song-title strong').textContent,'Mon titre');assert.equal(card.querySelector('.song-title small').textContent,'Mon artiste');
   assert.match(d.querySelector('.table-theme-moment p').textContent,/Jazz \/ Soul/);
   const link=card.querySelector('a');assert.equal(link.href,'https://open.spotify.com/track/'+id);
-  const before=w.location.href,opened=[],popup={opener:w,location:{replace(href){opened.push(href)}}};
-  w.open=()=>popup;
-  const play=()=>link.dispatchEvent(new w.MouseEvent('click',{bubbles:true,cancelable:true}));
-  assert.equal(play(),false);assert.equal(popup.opener,null);
-  assert.deepEqual(opened,['https://open.spotify.com/embed/track/'+id]);
-  assert.equal(card.querySelector('[role=status] a').href,link.href);
-  assert.equal(card.querySelector('iframe,audio'),null);assert.equal(w.location.href,before);
-  assert.equal(w.callRehearsal().phase,'date');
-  w.open=()=>null;
-  link.addEventListener('click',e=>{assert.equal(e.defaultPrevented,false);e.preventDefault()},{once:true});
-  play();
-  link.focus();w.elapseCall(2);assert.equal(d.activeElement,link);
+  const before=w.location.href,share=card.querySelector('.spotify-share');
+  w.open=()=>{throw Error('unexpected popup')};
+  assert.ok(card.querySelector('iframe'));
+  const frame=card.querySelector('iframe');
+  assert.equal(frame.src,'https://open.spotify.com/embed/track/'+id);
+  assert.equal(frame.getAttribute('allow'),'encrypted-media');assert.equal(frame.getAttribute('referrerpolicy'),'no-referrer');
+  assert.equal(w.location.href,before);assert.equal(w.callRehearsal().phase,'date');
+  share.focus();w.elapseCall(2);assert.equal(d.activeElement,share);assert.equal(card.querySelector('iframe'),frame);
+  w.callDemoConfirmSwipe('pass');assert.equal(frame.isConnected,false);
+
  }finally{v.dom.window.close()}
 });
 

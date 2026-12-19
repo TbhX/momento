@@ -1,5 +1,15 @@
 # Momento — travaux de production
 
+## 20 décembre 2026 — Lecteur intégré, tranche d’âge et affinités du pilote
+
+Un seul curseur d’âge avec sélection du minimum ou du maximum et un bouton « Tout âge » remplace les deux saisies, dans les salons et le tête-à-tête. Les bornes restent entre 18 et 100 ans, utilisables au clavier comme au pointeur. Le lecteur Spotify officiel apparaît directement sous la vidéo du duo après sélection du morceau, sans fenêtre de lecture séparée, avec lien direct de secours. Un seul cadre à la fois ; fermeture, changement de duo, sortie et masquage de l’onglet le retirent. Spotify gère la disponibilité de la lecture ; aucun flux n’est injecté dans l’appel. L’autorisation OAuth conserve son retour isolé. La CSP n’autorise que le chemin d’intégration de morceau Spotify sur les pages de l’application, les médias de rencontre restent fermés.
+
+Pendant le duo dans un salon, la barre réunit micro, caméra, passer, aimer et Plus. Une seule sortie en haut. Prolonger apparaît lorsqu’il est disponible. Plus donne accès aux réglages, au blocage, au partage et aux outils de démonstration. Dans Chromium, avec lecteur simulé, aucun défilement nécessaire dans la vue initiale à 320 × 640, 390 × 844 et 1 280 × 850 ; ouverture et fermeture de Plus contrôlées. Le chargement complet des commandes du lecteur compact public n’a pas pu être confirmé dans le banc de test.
+
+Dans le pilote audio de développement, la route de consultation des titres communs est liée à la session et au binôme préparé. Le panneau présente uniquement les titres du catalogue commun autorisés pour un lecteur Premium, sans données en Gratuit. Il efface l’affichage aux rafraîchissements, à la sortie et lors des retraits ; une réponse tardive ne le rétablit pas. L’API et le RPC ont été exercés avec deux sessions simulées sur une base PGlite isolée, sans toucher à la production.
+
+672 tests réussis, build Pages réussi. Chromium local avec compte et lecteur simulés : 320, 390 et 1 280 px, rail de sélection, clavier, reset, ouverture et fermeture du cadre sans popup. Aucun avis connu signalé par pnpm audit --prod. La liste des projets accessibles ne contient qu’un projet Momento, celui de production. Aucun compte Spotify réel, écoute authentifiée, préproduction hébergée ni appel entre deux appareils physiques validés. Prochaines validations : lecteur avec compte Spotify autorisé, puis environnement de préproduction distinct et deux appareils (consentement, révocation, interruptions et rotations). Ne pas ouvrir les rencontres ni les ventes à cette étape.
+
 ## 19 décembre 2026 — Consentement musical et confidentialité du duo
 
 Dans le salon Musique de démonstration, les favoris se valident par « Terminé ». Fermer annule les modifications. Deux choix facultatifs et indépendants contrôlent la priorité musicale et la visibilité des affinités ; effacer retire les titres et les deux accords. Le lecteur Spotify officiel reste séparé et le morceau sélectionné reste accessible pendant le duo. Aucun accès aux titres aimés pour le classement.

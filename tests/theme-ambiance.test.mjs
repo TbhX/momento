@@ -162,7 +162,7 @@ test('Spotify import is explicit, shares only the single chosen song, and ignore
   rows[i].click();assert.equal(picker.open,false);assert.equal(dialog.open,false);
   assert.equal(picker.querySelector('[data-song-id]'),null);
  }
- assert.equal(copied,'');assert.equal(panel.querySelectorAll('.spotify-track-card a').length,1);const url='https://open.spotify.com/track/'+String(3).padStart(22,'0');assert.equal(panel.querySelector('.spotify-track-card a').href,url);panel.querySelector('.spotify-track-card button').click();await settle();assert.equal(copied,url);
+ assert.equal(copied,'');assert.equal(panel.querySelectorAll('.spotify-track-card a').length,1);const url='https://open.spotify.com/track/'+String(3).padStart(22,'0');assert.equal(panel.querySelector('.spotify-track-card a').href,url);panel.querySelector('.spotify-track-card .spotify-share').click();await settle();assert.equal(copied,url);
  load.click();const late=resolve;dialog.dispatchEvent(new w.Event('cancel',{cancelable:true}));
  assert.equal(dialog.open,false);assert.equal(load.disabled,false);
  load.click();late({ok:true,json:async()=>data});await settle();
@@ -238,5 +238,25 @@ test('Spotify reconnect prompt and keyboard selection work without per-key netwo
   assert.equal(w.document.activeElement.dataset.songId,items[1].id);
   key(w.document.activeElement,'ArrowUp');assert.equal(w.document.activeElement,search);
   key(search,'Enter');assert.equal(chosen.name,'Deux');assert.equal(calls,2);assert.equal(get('dialog').open,false);
+ }finally{w.close()}
+});
+
+test('Spotify playback is opt-in and remains in one isolated frame until closed or hidden',async()=>{
+ const dom=new JSDOM('<main></main>',{runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window;
+ try{
+  w.eval(await readFile('src/client/themes.js','utf8'));w.open=()=>{throw Error('Playback must not open a window')};
+  const host=w.document.querySelector('main'),card=id=>w.MomentoThemes.spotifyTrackCard({id,name:'Titre'});
+  const first=card('1'.repeat(22)),second=card('2'.repeat(22)),invalid=card('https://example.org/');
+  host.append(first,second,invalid);assert.equal(host.querySelector('iframe'),null);
+  assert.equal(invalid.querySelector('button'),null);
+  first.querySelector('.spotify-listen').click();
+  assert.equal(first.querySelector('iframe').src,'https://open.spotify.com/embed/track/'+'1'.repeat(22));
+  assert.equal(first.querySelector('iframe').getAttribute('allow'),'encrypted-media');
+  assert.equal(first.querySelector('iframe').getAttribute('referrerpolicy'),'no-referrer');
+  second.querySelector('.spotify-listen').click();
+  assert.equal(first.querySelector('iframe'),null);assert.equal(host.querySelectorAll('iframe').length,1);
+  Object.defineProperty(w.document,'hidden',{value:true});
+  w.document.dispatchEvent(new w.Event('visibilitychange'));assert.equal(host.querySelector('iframe'),null);
+  second.querySelector('.spotify-listen').click();assert.equal(host.querySelector('iframe'),null);
  }finally{w.close()}
 });

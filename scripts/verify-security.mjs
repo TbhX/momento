@@ -8,7 +8,7 @@ async function check(path,expected,options={}){
  for(const [header,part] of [['x-content-type-options','nosniff'],['x-frame-options','DENY'],['referrer-policy','no-referrer'],['cache-control','no-store']])if(!response.headers.get(header)?.includes(part))throw Error('Missing '+header+' on '+path);
  if(path==='/'){
   const csp=response.headers.get('content-security-policy')||'';
-  for(const directive of ["frame-ancestors 'none'","script-src-elem 'self'","base-uri 'none'","connect-src 'self'","frame-src 'none'","font-src 'self'","object-src 'none'"])if(!csp.includes(directive))throw Error('Missing CSP '+directive);
+  for(const directive of ["frame-ancestors 'none'","script-src-elem 'self'","base-uri 'none'","connect-src 'self'","frame-src https://open.spotify.com/embed/track/","font-src 'self'","object-src 'none'"])if(!csp.includes(directive))throw Error('Missing CSP '+directive);
   if(/fonts\.(?:googleapis|gstatic)\.com/.test(csp))throw Error('Unexpected third-party font origin');
   if(/\*\.livekit|\*\.daily/.test(csp))throw Error('Unexpected media wildcard');
  }

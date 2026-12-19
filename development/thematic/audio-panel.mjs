@@ -1,14 +1,19 @@
 // Isolated pilot only. The transport owns the authenticated session and room.
 // This panel never captures audio, displays a peer identity or joins a media room.
-export function mountAudioPanel(host, request) {
+import '../../src/client/music-room.js';
+const catalog=globalThis.MomentoMusicCatalog;
+export function mountAudioPanel(host, request, requestMusic) {
  const doc=host.ownerDocument, win=doc.defaultView;
+ const affinity=doc.createElement('p');affinity.hidden=true;affinity.setAttribute('role','status');
  const status=doc.createElement('p'), prepare=doc.createElement('button'), leave=doc.createElement('button');
  status.setAttribute('role','status');
  prepare.type=leave.type='button';
  leave.textContent='Quitter ce tour';
- host.replaceChildren(status,prepare,leave);
+ host.replaceChildren(status,prepare,leave,affinity);
  let id=null, version=0, timer, disposed=false, busy=false;
+ function eraseMusic(){affinity.hidden=true;affinity.textContent=''}
  function clear(message) {
+  eraseMusic();
   id=null;
   status.textContent=message;
   prepare.textContent='Actualiser';
@@ -19,7 +24,7 @@ export function mountAudioPanel(host, request) {
   if(disposed || !host.isConnected || doc.hidden || (busy && action!=='leave'))return;
   const seq=++version, expected=action==='state'?null:id;
   win.clearTimeout(timer);
-  busy=true;prepare.disabled=true;leave.disabled=action==='leave';
+  eraseMusic();busy=true;prepare.disabled=true;leave.disabled=action==='leave';
   try {
    const result=await request(action,expected);
    if(disposed || seq!==version || !host.isConnected)return;
@@ -34,7 +39,17 @@ export function mountAudioPanel(host, request) {
    leave.hidden=false;
    status.textContent=result.bothReady?'Vous êtes tous les deux prêts. Micro éteint.':
     result.selfReady?'En attente de votre partenaire. Micro éteint.':'Votre tour est disponible. Micro éteint.';
-   if(result.selfReady)timer=win.setTimeout(()=>run('heartbeat'),15000);
+   if(requestMusic&&result.bothReady){
+    try{
+     const common=await requestMusic(id);
+     if(disposed||seq!==version||!host.isConnected||doc.hidden||id!==result.encounterId)return;
+     const slots=common?.commonSlots;
+     if(common?.catalogVersion===catalog.version&&Array.isArray(slots)&&slots.length&&slots.length<=20&&new Set(slots).size===slots.length&&slots.every(n=>Number.isInteger(n)&&n>=0&&n<catalog.titles.length)){
+      affinity.textContent=slots.length+' titre'+(slots.length>1?'s':'')+' en commun · '+slots.map(n=>catalog.titles[n][0]).join(', ');affinity.hidden=false;
+     }
+    }catch{if(seq===version)eraseMusic()}
+   }
+   if(result.selfReady&&seq===version&&!disposed&&host.isConnected)timer=win.setTimeout(()=>run('heartbeat'),15000);
   } catch (error) {
    if(seq!==version || disposed)return;
    if(error?.status===401||error?.status===403){

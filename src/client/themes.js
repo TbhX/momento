@@ -145,6 +145,7 @@
   return `<details class="vibe-spotify">
    <summary><i class="song-vinyl" aria-hidden="true"></i><span class="song-title"><strong data-song-title>Mon morceau</strong><small data-song-by>Choisir sur Spotify · facultatif</small></span><span class="vibe-chevron" aria-hidden="true"></span></summary>
    <div class="song-picker">
+    <small>Le morceau choisi s’affichera dans le lecteur Spotify pendant le duo.</small>
     <div data-spotify-manual-card></div>
     <div class="song-sources"><button type="button" class="secondary" data-spotify-load aria-haspopup="dialog" aria-expanded="false">Mes titres aimés <span aria-hidden="true">⌄</span></button><button type="button" class="secondary" data-song-link aria-expanded="false">Coller un lien</button></div>
     <button type="button" class="text-button" data-song-device>Choisir un fichier audio sur cet appareil</button>
@@ -170,29 +171,38 @@
   copy.title=[track.name,track.artists].filter(Boolean).join(' — ');
   return copy;
  }
- function spotifyTrackCard(track){
+ function stopSpotifyPlayers(root=document){for(const card of root.querySelectorAll('.spotify-track-card'))card.dispatchEvent(new Event('momento:stop-spotify'))}
+ if(typeof document!=='undefined'){
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopSpotifyPlayers();else for(const card of document.querySelectorAll('.table-call-spotify .spotify-track-card'))card.dispatchEvent(new Event('momento:resume-spotify'))});
+  window.addEventListener('pagehide',()=>stopSpotifyPlayers());
+ }
+ function spotifyTrackCard(track,inCall=false){
   const card=document.createElement('div');card.className='spotify-track-card';if(!track||!/^[A-Za-z0-9]{22}$/.test(track.id))return card;
-  const url='https://open.spotify.com/track/'+track.id,title=songTitle(track),listen=document.createElement('a'),share=document.createElement('button'),status=document.createElement('small');
+  const url='https://open.spotify.com/track/'+track.id,title=songTitle(track),listen=document.createElement('button'),share=document.createElement('button'),status=document.createElement('small'),player=document.createElement('div'),fallback=document.createElement('a');
   const disc=document.createElement('i');disc.className='song-vinyl';disc.setAttribute('aria-hidden','true');
-  listen.href=url;listen.target='_blank';listen.rel='noopener noreferrer';listen.textContent='▶ Écouter';listen.setAttribute('aria-label','Écouter sur Spotify : '+title.title+' (nouvelle fenêtre)');
-  // Keep the room isolated. Spotify owns playback; never proxy or relay its audio.
-  listen.addEventListener('click',event=>{
-   if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
-   if(!card.isConnected){event.preventDefault();return}
-   let popup;
-   try{
-    popup=window.open('about:blank','_blank','popup,width=420,height=352');
-    if(!popup)return; // The canonical link still works without a popup.
-    popup.opener=null;
-    if(popup.opener)throw Error();
-    popup.location.replace('https://open.spotify.com/embed/track/'+track.id);
-    event.preventDefault();
-    const full=document.createElement('a');
-    full.href=url;full.target='_blank';full.rel='noopener noreferrer';full.textContent='Ouvrir dans Spotify ↗';
-    status.replaceChildren('Appuyez sur ▶ dans le lecteur. ',full);
-   }catch{popup?.close()}
+  player.className='spotify-inline-player';player.hidden=true;
+  listen.type='button';listen.className='spotify-listen';listen.textContent='▶ Écouter';listen.setAttribute('aria-expanded','false');
+  fallback.href=url;fallback.target='_blank';fallback.rel='noopener noreferrer';fallback.textContent='Spotify ↗';fallback.className='spotify-external';
+  // Load a single official player on explicit request; no SDK, OAuth token,
+  // audio relay, postMessage or autoplay. Removing the frame stops playback.
+  const close=()=>{player.replaceChildren();player.hidden=true;listen.textContent='▶ Écouter';listen.setAttribute('aria-expanded','false')};
+  card.addEventListener('momento:stop-spotify',close);
+  function show(){
+   if(document.hidden||!player.hidden)return;
+   stopSpotifyPlayers();
+   const frame=document.createElement('iframe');frame.src='https://open.spotify.com/embed/track/'+track.id;
+   frame.title='Lecteur Spotify · '+title.title;frame.setAttribute('allow','encrypted-media');frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox');frame.setAttribute('referrerpolicy','no-referrer');
+   frame.loading='eager';frame.width='100%';frame.height=inCall?'80':'152';
+   player.append(frame);player.hidden=false;listen.textContent='Fermer le lecteur';listen.setAttribute('aria-expanded','true');
+  }
+  if(inCall){
+   show();
+   card.addEventListener('momento:resume-spotify',()=>{if(card.isConnected&&!card.closest('[hidden],[inert]'))show()});
+  }else listen.addEventListener('click',()=>{
+   if(!card.isConnected||card.closest('[hidden],[inert]'))return;
+   if(player.hidden)show();else close();
   });
-  share.type='button';share.textContent='Partager';share.setAttribute('aria-label','Partager le lien de '+title.title);status.setAttribute('role','status');
+  share.type='button';share.className='spotify-share';share.textContent='Partager';share.setAttribute('aria-label','Partager le lien de '+title.title);status.setAttribute('role','status');
   share.addEventListener('click',async()=>{
    if(!card.isConnected||share.disabled)return;
    share.disabled=true;status.replaceChildren();
@@ -205,7 +215,7 @@
     const field=document.createElement('input');field.readOnly=true;field.value=url;field.setAttribute('aria-label','Lien du morceau à copier');status.append(field);field.select();
    }finally{share.disabled=false}
   });
-  card.append(disc,title,listen,share,status);return card;
+  card.append(disc,title,listen,share,player,fallback,status);return card;
  }
  // Open during the click, not after fetching the authorization URL. The provider
  // gets no opener. COOP may sever the window handle after leaving Momento.
@@ -238,6 +248,7 @@
   }return data
  }
  const picker=panel.querySelector('.vibe-spotify'),manual=picker.querySelector('[data-spotify-manual]'),manualCard=picker.querySelector('[data-spotify-manual-card]');
+ picker.addEventListener('toggle',()=>{if(!picker.open)stopSpotifyPlayers(picker)});
  const link=picker.querySelector('[data-song-link]'),entry=picker.querySelector('[data-song-entry]');
  const library=picker.querySelector('.song-library'),load=picker.querySelector('[data-spotify-load]');
  const notice=library.querySelector('[data-library-status]'),reconnect=library.querySelector('[data-spotify-connect]');
@@ -528,7 +539,7 @@
  const panel=document.createElement('details');panel.className='room-connections';panel.innerHTML=`<summary>${badge(t.slug)}<span>${escape(a.name)}<small>Un point commun, un premier bonjour</small></span></summary><div class="room-connections-body"><p>Le thème ouvre la conversation. Vos envies et votre accord restent essentiels ; aucune affinité amoureuse n’est garantie.</p><blockquote aria-live="polite"></blockquote><button type="button" class="secondary">${icon('refresh')} Une autre question</button><p class="room-date-idea">${escape(a.date)}</p>${a.link?`<a href="${a.link[1]}" target="_blank" rel="noopener noreferrer">${escape(a.link[0])} ↗<small>Site externe · nouvel onglet</small></a>`:''}<small>Questions à partager oralement, sans enregistrement ni envoi automatique.</small></div>`;
  let questions=shuffle(a.questions),index=0;const quote=panel.querySelector('blockquote');quote.textContent=questions[0];panel.querySelector('button').addEventListener('click',()=>{index=(index+1)%questions.length;quote.textContent=questions[index]});host.append(panel);anchorPanel(panel);return panel;
  }
- let selected='music';const api={spotifyTrackCard,landscape,badge,signatureHeading,astroAllows,themeMoment,catalog:Object.freeze(catalog),get,icon,hint,tiles,bindTiles,ambiance,mount,shuffle,cleanPreferences,mountPreferences,selected:()=>selected,select:slug=>{if(catalog.some(t=>t.slug===slug))selected=slug}};
+ let selected='music';const api={spotifyTrackCard,stopSpotifyPlayers,landscape,badge,signatureHeading,astroAllows,themeMoment,catalog:Object.freeze(catalog),get,icon,hint,tiles,bindTiles,ambiance,mount,shuffle,cleanPreferences,mountPreferences,selected:()=>selected,select:slug=>{if(catalog.some(t=>t.slug===slug))selected=slug}};
  if(typeof module!=='undefined'){module.exports=api;return}root.MomentoThemes=api;
  let tip,anchor;
  function hide(){if(tip)tip.hidden=true;anchor?.removeAttribute('aria-describedby');anchor=null}

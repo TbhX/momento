@@ -1,13 +1,15 @@
 // A local rehearsal: hand-picked Momento titles and synthetic preferences only.
 // The Spotify library and the audio file never participate in scoring.
-function mountMusicRoom(f,preflight,player){
- const titles=[
+const momentoMusicTitles=Object.freeze([
   ['One More Time','Daft Punk'],['Formidable','Stromae'],['No Scrubs','TLC'],['Dreams','Fleetwood Mac'],
   ['Djadja','Aya Nakamura'],['Blinding Lights','The Weeknd'],['Crazy in Love','Beyoncé'],['La Bohème','Charles Aznavour'],
   ['One Dance','Drake'],['Get Lucky','Daft Punk'],['Imagine','John Lennon'],['Désenchantée','Mylène Farmer'],
   ['Levitating','Dua Lipa'],['Temps mort','Booba'],['Kiss','Prince'],['Back to Black','Amy Winehouse'],
   ['Tombé pour elle','Pascal Obispo'],['Rolling in the Deep','Adele'],['Alors on danse','Stromae'],['September','Earth, Wind & Fire']
- ];
+ ].map(Object.freeze));
+globalThis.MomentoMusicCatalog=Object.freeze({version:1,titles:momentoMusicTitles});
+function mountMusicRoom(f,preflight,player){
+ const titles=momentoMusicTitles;
  const picks=new Set(),favorites=new Map();
  let prioritize=false,reveal=false;
  for(const [index,person] of MomentoSalon.people.entries()){

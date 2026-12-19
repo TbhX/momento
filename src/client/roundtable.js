@@ -2,7 +2,7 @@
 const tableGenderLabels={all:'Tous les genres',woman:'Femmes',man:'Hommes',nonbinary:'Personnes non binaires',other:'Autres genres'};
 const tableInterests=['Tous','Musique','Voyages','Cinéma','Cuisine','Sport'];
 function tableCompatible(gender='all',blocked=[],criteria={}){return MomentoSalon.people.slice(0,Object.hasOwn(criteria,'format')?(criteria.format?.capacity||20)-1:MomentoSalon.people.length).filter(p=>(criteria.theme!=='astrology'||MomentoThemes.astroAllows(p.id,criteria.themePreferences))&&(criteria.theme!=='nearby'||criteria.nearbyIds?.has(p.id))&&!blocked.includes(p.id)&&(!gender||gender==='all'||p.gender===gender)&&p.age>=(criteria.minAge??18)&&p.age<=(criteria.maxAge??100)&&(!criteria.interest||criteria.interest==='Tous'||p.theme===criteria.interest)&&(!criteria.intent||criteria.intent==='both'||p.intent==='both'||p.intent===criteria.intent))}
-function tablePreferenceFields(prefix='table'){const change='tablePreferencesChanged()';return `<div class="table-wish-grid"><label for="${prefix}Gender">Qui souhaitez-vous rencontrer ?<select id="${prefix}Gender" onchange="tableFilter(this.value)" required><option value="" disabled selected>Choisir le genre recherché</option>${Object.entries(tableGenderLabels).map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label><details class="wish-refine"><summary>Affiner mes envies</summary><div class="wish-options"><fieldset class="table-age-range"><legend>Tranche d’âge</legend><div class="table-age-fields"><label for="${prefix}MinAge">De<input id="${prefix}MinAge" type="number" min="18" max="100" value="18" onchange="${change}" required></label><label for="${prefix}MaxAge">À<input id="${prefix}MaxAge" type="number" min="18" max="100" value="100" onchange="${change}" required></label></div></fieldset><label for="${prefix}Interest">Un centre d’intérêt<select id="${prefix}Interest" onchange="${change}">${tableInterests.map(v=>`<option>${v}</option>`).join('')}</select></label><label for="${prefix}Intent">Mon envie aujourd’hui<select id="${prefix}Intent" onchange="${change}"><option value="both">Amitié ou amour</option><option value="friendship">Faire des amis</option><option value="love">Une rencontre amoureuse</option></select></label></div></details></div>`}
+function tablePreferenceFields(prefix='table'){const change='tablePreferencesChanged()';return `<div class="table-wish-grid"><label for="${prefix}Gender">Qui souhaitez-vous rencontrer ?<select id="${prefix}Gender" onchange="tableFilter(this.value)" required><option value="" disabled selected>Choisir le genre recherché</option>${Object.entries(tableGenderLabels).map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label><details class="wish-refine"><summary>Affiner mes envies</summary><div class="wish-options">${ageRangeFields(prefix+'MinAge',prefix+'MaxAge')}<label for="${prefix}Interest">Un centre d’intérêt<select id="${prefix}Interest" onchange="${change}">${tableInterests.map(v=>`<option>${v}</option>`).join('')}</select></label><label for="${prefix}Intent">Mon envie aujourd’hui<select id="${prefix}Intent" onchange="${change}"><option value="both">Amitié ou amour</option><option value="friendship">Faire des amis</option><option value="love">Une rencontre amoureuse</option></select></label></div></details></div>`}
 function tableReadPreferences(prefix){return{gender:$('#'+prefix+'Gender').value,minAge:$('#'+prefix+'MinAge').valueAsNumber,maxAge:$('#'+prefix+'MaxAge').valueAsNumber,interest:$('#'+prefix+'Interest').value,intent:$('#'+prefix+'Intent').value}}
 function tableAgeError({minAge,maxAge}){if(![minAge,maxAge].every(age=>Number.isInteger(age)&&age>=18&&age<=100))return 'Indiquez deux âges entiers entre 18 et 100 ans.';return minAge>maxAge?'L’âge minimum doit précéder l’âge maximum.':''}
 function tablePreferencesValid(p){return Object.hasOwn(tableGenderLabels,p.gender)&&!tableAgeError(p)&&tableInterests.includes(p.interest)&&['both','friendship','love'].includes(p.intent)}
@@ -232,6 +232,7 @@ function roundtableMount(f){
  room.append(aside);const preparation=document.createElement('details');preparation.className='table-preparation-panel';preparation.open=true;preparation.innerHTML='<summary><span>Préparer mon entrée</span><small>Envies, horaire & audio/vidéo</small></summary>';preparation.append(preflight);column.prepend(preparation,browse);layout.prepend(column);tableCallWindowBind(root,column);tableRecapBind(f,column);
  const swipe=interaction.querySelector('.conversation-swipe-bar');swipe.classList.add('table-quick-actions');swipe.hidden=true;view.querySelector('.call-controls').after(swipe);const extend=document.createElement('button');extend.id='tableExtend';extend.className='primary';extend.onclick=()=>callDemoRequest('continue');swipe.insertBefore(extend,swipe.querySelector('.text-button'));
  preflight.querySelector(':scope > div').classList.add('table-device-preparation');preflight.insertAdjacentHTML('afterbegin',`<div class="table-event-info"><h2>${tableAlwaysOpen(f.table.event)?'Ouvert 24 h/24':txt(when(f.table.event.opensAt))}</h2><p>${tableAlwaysOpen(f.table.event)?'Commencez à votre rythme.':'Fin à '+txt(new Date(f.table.event.closesAt).toLocaleTimeString('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit'}))+' · Paris.'}</p><b id="tableEventCountdown"></b>${liveStatus?.admin&&!tableAlwaysOpen(f.table.event)?'<button class="text-button" onclick="tableAdvanceStart()">Admin · avancer au départ dans cet essai</button>':''}</div><div class="table-preferences">${tablePreferenceFields()}<p id="tablePreferenceError" role="status"></p></div>`);preflight.querySelector('.table-device-preparation h2').textContent='Audio ou vidéo ?';preflight.querySelector('.table-device-preparation p').textContent='Vos appareils restent éteints jusqu’à votre accord.';preflight.querySelector('.secondary').hidden=true;
+ mountAgeRange(preflight.querySelector('[data-age-range]'),tablePreferencesChanged);
  preflight.querySelector(':scope > .primary').textContent='Confirmer mon entrée →';
  selectedRoomBar({title:f.table.title||MomentoThemes.get(f.table.theme).title,opensAt:f.table.event.opensAt,closesAt:f.table.event.closesAt},()=>{if(!callDemoAlive(f))return;const panel=document.querySelector('.table-preparation-panel');if(f.waitingPeer||f.state.phase!=='preview')return;if(panel)panel.open=true;if(f.table.waiting){$('#tableEditPreferences').focus();return}f.table.showWishStart?.();const field=document.querySelector('#tableGender');field?.focus({preventScroll:true});field?.scrollIntoView?.({block:'center',inline:'nearest'})},{demo:true,continuous:tableAlwaysOpen(f.table.event),returnTo:()=>{if(f.table.roomId)hostedOpenInvitation(f.table.roomId);else if(typeof callSessionShouldReview==='function'&&callSessionShouldReview())callSessionReview('table');else tableDemoOpen(f.table.theme)},now:()=>callDemoNow(f),participants:()=>tableCompatible('all',f.state.blocked,{format:f.table.format}).length});
  $('#callDemoPreflight').insertAdjacentHTML('beforeend','<button class="text-button" id="tableEditPreferences" hidden>Modifier mes envies avant le départ</button>');$('#callDemoPreflight').insertAdjacentHTML('beforeend','<p class="table-entry-note">Essai : une entrée fictive au départ, même si vous quittez le salon. Aucun crédit réel utilisé.</p>');
@@ -243,6 +244,16 @@ function roundtableMount(f){
  const affinityPanel=MomentoThemes.mountPreferences(preflight.querySelector('.table-preferences'),f.table.theme,{value:f.table.themePreferences,onTrack:track=>{if(callDemoAlive(f))f.table.spotifyTrack=track},onSave:value=>{f.table.themePreferences=value;if(f.table.theme==='astrology')tablePreferencesChanged()},isActive:()=>callDemoFlow===f&&salonOwner===f.owner&&accountReady});
  if(f.table.theme==='music')affinityPanel.before(affinityPanel.querySelector('.vibe-spotify'));
  if(f.table.theme==='nearby')tableBindProximity(f,affinityPanel);
+ const more=document.createElement('button');more.type='button';more.className='call-more';more.textContent='••• Plus';
+ more.setAttribute('aria-expanded','false');
+ const dock=document.createElement('div');dock.className='call-dock';
+ const controls=view.querySelector('.call-controls');controls.before(dock);dock.append(controls,swipe,more);
+ more.addEventListener('click',()=>{
+  const open=view.classList.toggle('show-call-options');
+  more.setAttribute('aria-expanded',String(open));more.textContent=open?'Réduire':'••• Plus';
+  if(open)swipe.querySelector('.text-button').scrollIntoView?.({block:'nearest'});
+  else view.closest('.table-call-column').scrollTop=0;
+ });
  const spotify=document.createElement('section');spotify.className='table-call-spotify';spotify.setAttribute('aria-label','Votre morceau');spotify.hidden=true;view.querySelector('.call-stage').after(spotify);
  if(f.table.theme==='music')f.music=mountMusicRoom(f,preflight,spotify);
  const moment=document.createElement('details');moment.className='table-theme-moment';moment.hidden=true;view.append(moment);
@@ -271,7 +282,7 @@ function roundtableRefresh(f){
  if(!f.table||!$('#tableSeats'))return;const table=f.table;for(const id of f.state.seen||[])table.seen.add(id);
  const people=tableCompatible(table.gender,f.state.blocked,table);table.participants=people.map(p=>p.id);if(table.lastPerson!==f.state.personId){table.lastPerson=f.state.personId;table.page=Math.max(0,Math.floor(people.findIndex(p=>p.id===f.state.personId)/8))}
  const premium=MomentoSalon.isPremium(salonState),unlimited=MomentoShop.isRehearsalUnlimited(salonState.shop),record=MomentoConversation.record(f.state);
- table.event=salonState.tableEvents[table.eventKey];for(const id of table.event.met)table.seen.add(id);tableRoomRender(f);$('#tableCompatibleCount').textContent=(Object.hasOwn(tableGenderLabels,table.gender)?people.length+' compatibles':'Envies à choisir');$('#tableCompatibleCount').title='Profils compatibles disponibles pour l’essai, pas des présences. Parmi '+Math.min((table.format?.capacity||20)-1,MomentoSalon.people.length)+' profils fictifs de cette table. Capacité totale : '+(table.format?.capacity||20)+' personnes, vous compris.';$('#tableGender').value=table.gender;for(const selector of ['#tableGender','#tableMinAge','#tableMaxAge','#tableInterest','#tableIntent'])$(selector).disabled=f.state.phase!=='preview'||table.waiting===true;
+ table.event=salonState.tableEvents[table.eventKey];for(const id of table.event.met)table.seen.add(id);tableRoomRender(f);$('#tableCompatibleCount').textContent=(Object.hasOwn(tableGenderLabels,table.gender)?people.length+' compatibles':'Envies à choisir');$('#tableCompatibleCount').title='Profils compatibles disponibles pour l’essai, pas des présences. Parmi '+Math.min((table.format?.capacity||20)-1,MomentoSalon.people.length)+' profils fictifs de cette table. Capacité totale : '+(table.format?.capacity||20)+' personnes, vous compris.';$('#tableGender').value=table.gender;for(const selector of ['#tableGender','#callDemoPreflight [data-age-range]','#tableMinAge','#tableMaxAge','#tableInterest','#tableIntent'])$(selector).disabled=f.state.phase!=='preview'||table.waiting===true;
  $('#tableRound').textContent=['private','continued'].includes(f.state.phase)?'En aparté':f.state.phase==='preview'?f.waitingPeer?'En attente à deux':table.waiting?'En attente du départ':'Mes envies · sans chrono':f.state.phase==='vote'?'Choix privé':'Rencontre '+f.state.round+'/'+f.state.roundLimit;
  $('#tableCredit').textContent=unlimited?'∞ Crédits admin':premium?'✧ Options Premium':MomentoShop.balance(salonState.shop,'videoCredits')+' crédit(s) privé(s)';
  const left=people.filter(p=>!table.seen.has(p.id)).length;$('#tableProgress').innerHTML=`${left===0&&table.hasStarted?'<section class="table-complete"><span aria-hidden="true">✧</span><h3>Vous avez vu tous les participants</h3><p>Vous avez découvert les personnes correspondant à vos envies dans ce salon. Un autre salon vous réserve de nouveaux bonjours.</p><button class="primary wide" onclick="go(\'salon\')">Découvrir un autre salon ↗</button><small>Regarder les salons ne consomme aucune entrée.</small></section>':''}<b>${table.seen.size} rencontre(s) commencée(s)</b><p>${left} profil(s) compatible(s) restant(s). Les changements de place sont gratuits.</p>${f.state.phase==='ended'?`<button class="primary wide" ${!left||callDemoNow(f)>=tableClosesAt(table.event)?'disabled':''} onclick="tableRestart()">${left?'Continuer avec les prénoms restants':'Tous les prénoms ont été rencontrés'} ↗</button>`:''}`;
@@ -394,17 +405,25 @@ function tableBindProximity(f,panel){
 function tableSyncThemeMoment(f){
  const panel=document.querySelector('.table-theme-moment');if(!panel)return;
  const visible=f.table.hasStarted&&!f.waitingPeer&&['date','vote','continued','private'].includes(f.state.phase);
+ const key=visible?f.state.personId+':'+f.state.round:'';
+ const view=panel.closest('.conversation-view');
+ view.classList.toggle('duo-active',visible);
+ if(panel.dataset.turn!==key){
+  view.classList.remove('show-call-options');
+  const more=view.querySelector('.call-more');more.setAttribute('aria-expanded','false');more.textContent='••• Plus';
+  if(visible)view.closest('.table-call-column').scrollTop=0;
+ }
+ if(panel.dataset.turn!==key)MomentoThemes.stopSpotifyPlayers();
  const spotify=document.querySelector('.table-call-spotify'),track=visible&&f.table.theme==='music'?f.table.spotifyTrack:null;
  if(spotify){
   const id=track?.file?'device':track?.id||'';
-  if(spotify.dataset.track!==id){
+  if(spotify.dataset.track!==id||(track?.id&&panel.dataset.turn!==key)){
    spotify.dataset.track=id;spotify.replaceChildren();
-   if(track?.id)spotify.append(MomentoThemes.spotifyTrackCard(track));
+   if(track?.id)spotify.append(MomentoThemes.spotifyTrackCard(track,true));
   }
   spotify.hidden=!id;
  }
  f.music?.refresh(visible);
- const key=visible?f.state.personId+':'+f.state.round:'';
  if(panel.dataset.turn===key)return;
  panel.dataset.turn=key;panel.hidden=!visible;panel.open=false;panel.replaceChildren();if(!visible)return;
  const slug=f.table.theme,info=MomentoThemes.themeMoment(slug,f.table.themePreferences,f.state.personId);

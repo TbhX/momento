@@ -18,8 +18,20 @@ function receipt(value,expected,action){
 export async function audioService(request,{supabase,origin,readJSON}){
  const url=new URL(request.url);
  if(!url.pathname.startsWith('/api/service/pilot-audio/'))return null;
- const room=url.pathname.slice('/api/service/pilot-audio/'.length);
- if(!uuid.test(room)||url.search)throw accountFailure('invalid_request',400);
+ const [room,kind,encounter,...rest]=url.pathname.slice('/api/service/pilot-audio/'.length).split('/');
+ if(!uuid.test(room)||url.search||rest.length||(kind!==undefined&&(kind!=='music'||!uuid.test(encounter||''))))throw accountFailure('invalid_request',400);
+ if(kind==='music'){
+  if(request.method!=='GET')throw accountFailure('method_not_allowed',405);
+  const {data,error}=await supabase.rpc('pilot_music_common',{p_room:room,p_expected:encounter});
+  if(error){if(error.message==='registration_required')throw accountFailure('registration_required',403);if(error.message==='rate_limit')throw accountFailure('rate_limit',429);return fail()}
+  let result=null;
+  if(data!==null){
+   const {catalogVersion,commonSlots}=data||{};
+   if(catalogVersion!==1||!Array.isArray(commonSlots)||commonSlots.length>20||new Set(commonSlots).size!==commonSlots.length||commonSlots.some(n=>!Number.isInteger(n)||n<0||n>19))return fail();
+   result={catalogVersion,commonSlots};
+  }
+  return Response.json(result,{headers:{'Cache-Control':'private, no-store'}});
+ }
  let action='state',expected=null;
  if(request.method==='POST'){
   if(request.headers.get('Origin')!==origin||request.headers.get('X-Momento-Request')!=='1'

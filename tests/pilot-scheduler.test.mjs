@@ -92,9 +92,22 @@ for (const source of ['schemas','migrations']) test('isolated audio pilot: atomi
   assert.equal(await common(ids[1],b.encounterId),null);
   await db.query("insert into public.entitlements(user_id,environment,kind,ends_at) values($1,'test','premium',now()+interval '1 hour')",[ids[1]]);
   assert.deepEqual(await common(ids[1],b.encounterId),{catalogVersion:1,commonSlots:[6,19]});
+  const transportFor=user=>audioTransport(room,async(path,init)=>{
+   const response=await audioService(new Request('https://pilot.example'+path,init),{
+    origin:'https://pilot.example',supabase:{rpc:async(name,args)=>{
+     assert.equal(name,'pilot_music_common');assert.equal(args.p_room,room);
+     return {data:await common(user,args.p_expected)};
+    }}});
+   assert.equal(response.headers.get('Cache-Control'),'private, no-store');return response;
+  });
+  const premiumDevice=transportFor(ids[1]),freeDevice=transportFor(ids[3]);
+  assert.deepEqual(await premiumDevice('music',b.encounterId),{catalogVersion:1,commonSlots:[6,19]});
+  assert.equal(await freeDevice('music',b.encounterId),null);
+  assert.equal(await premiumDevice('music',a.encounterId),null);
   assert.equal(await common(ids[1],a.encounterId),null);
   assert.equal(await optIn(ids[3],[19,6],true,false),true);
   assert.equal(await common(ids[1],b.encounterId),null);
+  assert.equal(await premiumDevice('music',b.encounterId),null);
   assert.equal(await optIn(ids[3],[19,6],false,true),true);
   assert.deepEqual(await common(ids[1],b.encounterId),{catalogVersion:1,commonSlots:[6,19]});
   await db.query("update public.entitlements set revoked_at=clock_timestamp() where user_id=$1",[ids[1]]);
@@ -234,4 +247,19 @@ test('the panel stops renewing when authentication expires and does not replay p
   host.querySelector('button').click();await new Promise(r=>setImmediate(r));
   assert.deepEqual(calls,['GET','POST','GET']);
  }finally{destroy();dom.window.close()}
+});
+
+test('pilot audio panel shows only returned common titles, clears while refreshing and ignores late responses',async()=>{
+ const dom=new JSDOM('<main></main>',{pretendToBeVisual:true});
+ const w=dom.window,d=w.document,host=d.querySelector('main');
+ let musicResolve,tick;
+ w.setTimeout=(fn)=>{tick=fn;return 1};w.clearTimeout=()=>{};
+ const destroy=mountAudioPanel(host,async(action)=>({state:action==='leave'?'closed':'waiting',encounterId:id(40),selfReady:true,bothReady:true,mediaEnabled:false}),()=>new Promise(resolve=>{musicResolve=resolve}));
+ try{
+  await new Promise(r=>setImmediate(r));musicResolve({catalogVersion:1,commonSlots:[0,19]});
+  await new Promise(r=>setImmediate(r));assert.match(host.textContent,/2 titres en commun · One More Time, September/);
+  const refreshing=tick();await new Promise(r=>setImmediate(r));assert.doesNotMatch(host.textContent,/One More Time/);
+  const late=musicResolve;host.querySelectorAll('button')[1].click();await new Promise(r=>setImmediate(r));late({catalogVersion:1,commonSlots:[0]});await refreshing;
+  assert.doesNotMatch(host.textContent,/One More Time/);assert.match(host.textContent,/quitté/);
+ }finally{destroy();w.close()}
 });

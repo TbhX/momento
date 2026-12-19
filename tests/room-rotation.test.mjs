@@ -201,3 +201,71 @@ test('nearby requires both fresh opt-ins and both radii including position uncer
  b.location.measuredAt-=PRESENCE_TTL_MS;assert.equal(count(),0);
  delete b.location;assert.equal(count(),0);assert.deepEqual(planRoomRound(s).waiting.map(p=>p.reason),['no_compatible_presence','no_compatible_presence']);s.theme='music';assert.equal(count(),1);
 });
+
+test('music optimizes common titles without changing the roster on all 512 three-by-three graphs', () => {
+  const slots = [[0,1,2,3,4],[0,1,2],[5,6],[0,1,2,3],[3,4],[5,6]];
+  const participants = slots.map((list,i) => person(String(i), i<3?'woman':'man',
+    {musicAffinity:{consented:true,slots:list}}));
+  const score = (a,b) => slots[a].filter(slot => slots[b].includes(slot)).length;
+  for(let mask=0;mask<512;mask++){
+    const blockedPairs=[];
+    for(let a=0;a<3;a++)for(let b=3;b<6;b++)
+      if(mask & (1 << (3*a+b-3)))blockedPairs.push([String(b),String(a)]);
+    const input=snapshot({participants,blockedPairs});
+    const roster=plan=>plan.pairs.flatMap(p=>p.members).sort();
+    const baseline=planRoomRound(input);
+    const plan=planRoomRound({...input,theme:'music'});
+    assert.deepEqual(roster(plan),roster(baseline));
+    assert.deepEqual(plan.waiting,baseline.waiting);
+    assert.deepEqual(plan,planRoomRound({...input,theme:'music',participants:participants.slice().reverse()}));
+    const left=roster(baseline).filter(id=>Number(id)<3);
+    const right=roster(baseline).filter(id=>Number(id)>=3);
+    function oracle(i,remaining) {
+      if(i===left.length)return 0;
+      return Math.max(...remaining.filter(b=>!blockedPairs.some(([x,y])=>b===x&&left[i]===y))
+        .map(b=>score(left[i],b)+oracle(i+1,remaining.filter(id=>id!==b))));
+    }
+    const sum=plan.pairs.reduce((total,{members:[a,b],mode})=>{
+      assert.ok(!blockedPairs.some(([x,y])=>x===b&&y===a));
+      assert.equal(mode,'audio');
+      return total+score(a,b);
+    },0);
+    assert.equal(sum,oracle(0,right),'graph '+mask);
+    assert.doesNotMatch(JSON.stringify(plan),/musicAffinity|slots|consented/);
+  }
+});
+
+test('music ignores unilateral, invalid and out-of-room preferences and never overrides history',()=>{
+  const picks={consented:true,slots:[0,19]};
+  const participants=[person('a','woman',{musicAffinity:picks}),person('b','woman'),
+    person('c','man',{musicAffinity:picks}),person('d','man')];
+  const input=snapshot({participants,theme:'music'});
+  const baseline=planRoomRound({...input,theme:'culture'});
+  assert.deepEqual(baseline.pairs.map(p=>p.members),[['a','d'],['b','c']]);
+  assert.deepEqual(planRoomRound(input).pairs.map(p=>p.members),[['a','c'],['b','d']]);
+  assert.deepEqual(planRoomRound({...input,seenPairs:[['c','a']]}),baseline);
+  for(const pref of [null,{slots:[0]},{consented:false,slots:[0]},...[[],[0,0],[0,20],[0,'1'],[0,-1],[0,null],Array(21).fill(0)].map(slots=>({consented:true,slots}))]){
+    participants[2].musicAffinity=pref;
+    assert.deepEqual(planRoomRound(input),baseline);
+  }
+});
+
+test('music keeps full rotations at 20, 50 and 100 seats, with no repeated pairs',()=>{
+  for(const capacity of [20,50,100]){
+    const size=capacity/2, seenPairs=[];
+    const participants=Array.from({length:size},(_,i)=>['woman','man'].map(gender=>
+      person(gender+i,gender,{musicAffinity:{consented:true,slots:[i%20, (i+1)%20]}}))).flat();
+    for(let roundIndex=0;roundIndex<10;roundIndex++){
+      const now=start+slot*roundIndex;
+      for(const p of participants)p.checkedInAt=now;
+      const plan=planRoomRound(snapshot({participants,theme:'music',roundIndex,capacity,now,seenPairs}));
+      assert.equal(plan.pairs.length,size);
+      assert.equal(new Set(plan.pairs.flatMap(p=>p.members)).size,capacity);
+      for(const {members} of plan.pairs){
+        if(roundIndex===0)assert.equal(Number(members[0].slice(3))%20,Number(members[1].slice(5))%20);
+        seenPairs.push(members);
+      }
+    }
+    assert.equal(new Set(seenPairs.map(key)).size,size*10);
+  }
+});

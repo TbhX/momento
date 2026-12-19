@@ -16,6 +16,10 @@ create table private.pilot_checkins (
  genders text[] not null, intentions text[] not null,
  min_age int not null check(min_age between 18 and 100),
  max_age int not null check(max_age between min_age and 100),
+ -- Null unless the member explicitly opted into this room's Momento catalog.
+ music_slots int[] check (music_slots is null or
+  (array_ndims(music_slots)=1 and cardinality(music_slots) between 1 and 20
+   and 0<=all(music_slots) and 20>all(music_slots) and array_position(music_slots,null) is null)),
  confirmation_id uuid not null unique default gen_random_uuid()
 );
 alter table private.pilot_rounds enable row level security;
@@ -23,22 +27,31 @@ alter table private.pilot_checkins enable row level security;
 revoke all on private.pilot_rounds,private.pilot_checkins from public,anon,authenticated,service_role;
 
 -- Internal, explicit audio confirmation. The caller supplies only room and preferences.
-create function private.pilot_confirm_audio(room uuid, genders text[], intentions text[], lo int, hi int)
+create function private.pilot_confirm_audio(room uuid, genders text[], intentions text[], lo int, hi int,
+ use_music boolean default false, slots int[] default null)
 returns boolean language plpgsql set search_path='' as $$
+declare
+ selected_slots int[];
 begin
  if not private.has_active_session() then return false; end if;
- insert into private.pilot_checkins(entry_id,session_id,assurance,checked_at,genders,intentions,min_age,max_age)
+ if use_music is true then
+  if slots is null or cardinality(slots) not between 1 and 20 or array_ndims(slots)<>1 then return false; end if;
+  select array_agg(distinct slot order by slot) into selected_slots from unnest(slots) slot where slot between 0 and 19;
+  if cardinality(selected_slots) is distinct from cardinality(slots) then return false; end if;
+ end if;
+ insert into private.pilot_checkins(entry_id,session_id,assurance,checked_at,genders,intentions,min_age,max_age,music_slots)
  select n.id,(auth.jwt()->>'session_id')::uuid,
   case when auth.jwt()->>'aal'='aal2' then 'aal2' else 'aal1' end,
-  clock_timestamp(),$2,$3,$4,$5
+  clock_timestamp(),$2,$3,$4,$5,selected_slots
  from public.room_entries n join public.room_presence p on (p.entry_id,p.room_id,p.user_id)=(n.id,n.room_id,n.user_id)
  join public.profiles u on u.id=n.user_id and u.status='active'
  where n.room_id=$1 and n.user_id=auth.uid() and n.media_mode='audio' and n.admission_type='free'
+ and (selected_slots is null or exists(select 1 from public.rooms where id=$1 and theme_slug='music'))
  and p.active and p.expires_at>clock_timestamp()
  and exists(select 1 from private.runtime_settings where singleton and admissions_enabled and billing_environment='test')
  on conflict(entry_id) do update set session_id=excluded.session_id,assurance=excluded.assurance,
  checked_at=excluded.checked_at,genders=excluded.genders,intentions=excluded.intentions,
- min_age=excluded.min_age,max_age=excluded.max_age,
+ min_age=excluded.min_age,max_age=excluded.max_age,music_slots=excluded.music_slots,
  confirmation_id=case when private.pilot_checkins.session_id=excluded.session_id
   and private.pilot_checkins.checked_at>excluded.checked_at-interval '45 seconds'
   and (private.pilot_checkins.genders,private.pilot_checkins.intentions,private.pilot_checkins.min_age,private.pilot_checkins.max_age)
@@ -46,7 +59,7 @@ begin
  then private.pilot_checkins.confirmation_id else excluded.confirmation_id end;
  return found;
 end $$;
-revoke all on function private.pilot_confirm_audio(uuid,text[],text[],int,int) from public,anon,authenticated,service_role;
+revoke all on function private.pilot_confirm_audio(uuid,text[],text[],int,int,boolean,int[]) from public,anon,authenticated,service_role;
 
 -- A returning member must opt in again, even if the old 45-second lease is fresh.
 create function private.pilot_forget_checkin() returns trigger

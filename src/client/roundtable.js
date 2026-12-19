@@ -49,7 +49,9 @@ function memberTableMarkup(){
 }
 function memberTableRender(t,plan){
  const premium=MomentoSalon.isPremium(salonState),preview=callDemoFlow.state.phase==='preview';
- const seats=$('#memberSeats'),signature=JSON.stringify([premium,preview,t.waitSeat,plan.map(s=>s.person?.id)]);
+ const music=callDemoFlow.music;
+ const counts=premium&&music?plan.map(s=>s.person?music.seatCount(s.person.id):0):[];
+ const seats=$('#memberSeats'),signature=JSON.stringify([premium,preview,t.waitSeat,plan.map(s=>s.person?.id),counts]);
  if(seats.dataset.signature===signature)return;
  seats.dataset.signature=signature;
  const people=plan.filter(s=>s.person).map(s=>s.person);
@@ -82,7 +84,15 @@ function memberTableRender(t,plan){
     const portrait=document.createElement('img');portrait.alt='';portrait.src=photo.querySelector('img').getAttribute('src');
     portrait.onerror=()=>{portrait.onerror=null;portrait.src='/profile-locked.svg'};
     seat.append(portrait);
-    seat.setAttribute('aria-label',label+' · '+(premium?p.name:'Photo floutée · Premium'));
+    const shared=counts[slot.index];
+    const hint=shared?' · '+shared+' titre'+(shared>1?'s':'')+' en commun':'';
+    if(shared){
+     const badge=document.createElement('span');
+     badge.className='music-seat-count';badge.setAttribute('aria-hidden','true');
+     badge.textContent='♪ '+shared;seat.append(badge);
+     seat.title=p.name+hint;
+    }
+    seat.setAttribute('aria-label',label+' · '+(premium?p.name+hint:'Photo floutée · Premium'));
     seat.setAttribute('aria-haspopup','dialog');
     seat.addEventListener('click',()=>{
      if(!seat.isConnected||!photo.isConnected||callDemoFlow?.table!==t)return;

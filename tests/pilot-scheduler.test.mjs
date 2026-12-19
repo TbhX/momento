@@ -41,6 +41,16 @@ for (const source of ['schemas','migrations']) test('isolated audio pilot: atomi
    await db.query("insert into public.room_presence(user_id,room_id,entry_id,expires_at) values($1,$2,$1,clock_timestamp()+interval '10 minutes')",[user,room]);
    assert.equal(await confirm(user),true);
   }
+  const optIn=(user,slots,use=true)=>db.transaction(async tx=>{
+   await actor(tx,user);await own(tx);
+   return (await tx.query("select private.pilot_confirm_audio($1,array['woman','man'],array['love'],18,100,$2,$3) ok",[room,use,slots])).rows[0].ok;
+  });
+  assert.equal(await optIn(ids[0],[2]),false); // Not a music room.
+  await db.query("update public.rooms set theme_slug='music' where id=$1",[room]);
+  for(const invalid of [[0,0],[-1],[20],[null],[],Array(21).fill(2)])
+   assert.equal(await optIn(ids[0],invalid),false);
+  for(const [i,user] of ids.entries())assert.equal(await optIn(user,i%2?[19,6]:[0,2]),true);
+  assert.equal((await db.query("select has_table_privilege('authenticated','private.pilot_checkins','SELECT') ok")).rows[0].ok,false);
   await db.exec("alter table private.pilot_rounds add constraint fixture_reject check(cardinality(encounter_ids)=0)");
   await assert.rejects(reservePilotRound(db,room,0),/fixture_reject/);
   for(const table of ['public.encounters','private.pilot_rounds','private.round_assignments'])
@@ -64,6 +74,10 @@ for (const source of ['schemas','migrations']) test('isolated audio pilot: atomi
   assert.deepEqual(replay,first);
   await db.exec('update private.runtime_settings set admissions_enabled=true');
   assert.equal(first.encounterIds.length,2);
+  assert.deepEqual((await db.query('select user_a,user_b from public.encounters where room_id=$1 order by user_a',[room])).rows,
+   [{user_a:ids[0],user_b:ids[2]},{user_a:ids[1],user_b:ids[3]}]);
+  assert.equal(await optIn(ids[0],[0,2],false),true);
+  assert.equal((await db.query('select music_slots from private.pilot_checkins where entry_id=$1',[ids[0]])).rows[0].music_slots,null);
   assert.deepEqual(await reservePilotRound(db,room,0),first);
   assert.equal((await reservePilotRound(db,room,1)).status,'not_started');
   const hidden={state:'unavailable',mediaEnabled:false};

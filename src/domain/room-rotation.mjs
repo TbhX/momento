@@ -1,5 +1,6 @@
 import Proximity from '../client/proximity.js';
 import RoomFormat from '../client/room-format.js';
+import {preferSharedMusic} from './music-pairing.mjs';
 // Pure, server-only planning kernel. A proposal is NOT an admission or media grant.
 // See ROTATION_ENGINE.md for the transactional integration still required.
 export const ROUND_MS = 300_000;
@@ -103,7 +104,8 @@ export function planRoomRound(snapshot) {
   }
   left.forEach((_, i) => augment(i, new Set()));
   const matched = new Set();
-  for (const [j, i] of [...owner].sort((a, b) => a[1] - b[1])) {
+  const assignment = snapshot.theme === 'music' ? preferSharedMusic(left, right, graph, owner) : owner;
+  for (const [j, i] of [...assignment].sort((a, b) => a[1] - b[1])) {
     const a = left[i], b = right[j];
     matched.add(a.id); matched.add(b.id);
     base.pairs.push({members: [a.id, b.id].sort(), mode: mutualMode(a, b, now)});

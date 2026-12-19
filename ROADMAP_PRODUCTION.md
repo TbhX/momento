@@ -1,5 +1,15 @@
 # Momento — travaux de production
 
+## 19 décembre 2026 — Titres communs à la table et rotations du pilote
+
+Dans la démo Musique, la table Premium indique le nombre de titres en commun sur les places des profils compatibles encore à rencontrer. Au retour en Gratuit, le prochain rafraîchissement du chrono retire ces repères, les prénoms du classement et les titres communs du duo, sans quitter la table. L’aperçu gratuit avant l’entrée garde le meilleur nombre anonyme. Ces indications concernent uniquement les choix Momento et des profils fictifs.
+
+Dans le pilote audio isolé, le planificateur conserve la liste des personnes retenues par le couplage maximal. Il cherche ensuite, parmi les binômes permis, la répartition qui donne le plus de titres communs avec accord des deux personnes. Une confirmation sans accord efface les choix. Aucune liste ni aucun score ne sort dans le reçu. Voir [le contrat de rotation](ROTATION_ENGINE.md). Ce pilote n’est ni exécuté sur Pages ni installé sur la base hébergée.
+
+Preuves : 668 tests locaux réussis et build Pages réussi. Comparaison à un calcul exhaustif sur les 512 graphes à trois contre trois ; dix tours à 20, 50 et 100 personnes sans répétition ni double affectation. Confirmations, retrait et rejeu sur deux bases PGlite isolées (déclarations et migrations). Chromium à 320, 390 et 1 280 px avec compte simulé : pastilles et retrait à la perte de Premium. Aucun avis connu signalé par `pnpm audit --prod`.
+
+Avant le réel : versionner les identifiants de titres, séparer consentement au classement et autorisation de révéler les affinités, contrôler les droits côté serveur et tester les retraits concurrents. Restent les essais sur deux appareils, la validation de l’audio et la charge en préproduction. Aucune opération SQL distante ni ouverture des rencontres ou des ventes.
+
 ## 19 décembre 2026 — Rester dans le salon et découvrir les goûts communs
 
 - Retour Spotify dans une fenêtre isolée : la table, la sélection et les saisies restent en place. Signal de résultat limité à la tentative en cours ; nouvel accès aux titres par la session après autorisation. Repli vers le salon Musique si la fenêtre est bloquée. Reprise après connexion et MFA avec relecture du compte, transition discrète et historique sans étape Appel intermédiaire. Les animations respectent la réduction des mouvements.

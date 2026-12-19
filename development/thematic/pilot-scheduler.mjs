@@ -20,7 +20,7 @@ export async function reservePilotRound(db, roomId, roundIndex) {
    throw Error('pilot_round_conflict');
 
   const {rows:[{now}]} = await tx.query('select clock_timestamp() as now');
-  const {rows} = await tx.query(`select u.id,u.gender,u.age,c.confirmation_id,c.checked_at,c.genders,c.intentions,c.min_age,c.max_age,
+  const {rows} = await tx.query(`select u.id,u.gender,u.age,c.confirmation_id,c.checked_at,c.genders,c.intentions,c.min_age,c.max_age,c.music_slots,
    coalesce((select max(round_number) from private.round_assignments where room_id=$1 and user_id=u.id and round_number<$3),-1) last_round
    from public.room_presence p join public.profiles u on u.id=p.user_id and u.status='active'
    join public.room_entries n on (n.id,n.user_id,n.room_id)=(p.entry_id,p.user_id,p.room_id)
@@ -35,7 +35,8 @@ export async function reservePilotRound(db, roomId, roundIndex) {
   const participants = rows.map(p=>({
    id:p.id,gender:p.gender,age:p.age,lastMatchedRound:p.last_round,checkedInAt:p.checked_at.getTime(),
    active:true,confirmed:true,sessionActive:true,preferencesConfirmed:true,unavailableUntil:0,
-   preferences:{genders:p.genders,intentions:p.intentions,minAge:p.min_age,maxAge:p.max_age,modes:['audio']}
+   preferences:{genders:p.genders,intentions:p.intentions,minAge:p.min_age,maxAge:p.max_age,modes:['audio']},
+   musicAffinity:p.music_slots ? {consented:true,slots:p.music_slots} : undefined
   }));
   const ids = participants.map(p=>p.id);
   const blocks = await tx.query('select actor_id,target_id from public.blocks where actor_id=any($1::uuid[]) and target_id=any($1::uuid[])',[ids]);

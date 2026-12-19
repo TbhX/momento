@@ -18,6 +18,14 @@ Un couplage biparti par chemins augmentants maximise le nombre de binômes possi
 
 La sortie contient les identifiants des binômes et leur mode, les horaires immuables, les exclus et les personnes en attente. `all_met` signifie que toutes les personnes actuellement présentes, compatibles et non bloquées ont déjà été rencontrées. `no_compatible_presence` et `waiting_for_pair` restent distincts : une absence ne doit pas annoncer à tort que tout le salon a été rencontré. Aucune photo, préférence, session, clé, crédit ou jeton média ne fait partie de la sortie. Celle-ci reste interne au serveur et ne doit jamais être envoyée intégralement à un membre.
 
+## Affinités du pilote Musique (développement isolé)
+
+À la confirmation audio, le pilote accepte en option un accord pour le classement et les positions des titres choisis dans la sélection Momento (0 à 19, sans doublon). Ces positions désignent le catalogue fixe de la démo, pas des identifiants Spotify. Une confirmation sans accord efface le choix précédent. La même présence et la même session sont requises ; le classement utilise uniquement les confirmations encore valides. Les goûts ne sont pas un critère d'admission et ne changent pas la validité d'un binôme déjà réservé.
+
+Le planificateur construit d'abord le couplage habituel, puis fige la liste des personnes retenues. Pour le seul thème `music`, il cherche parmi elles l'affectation qui maximise la somme des titres communs. Exemple : deux duos avec trois titres communs chacun l'emportent sur deux duos avec quatre et zéro titres. Les arêtes interdites ne peuvent pas être retenues : leur coût dépasse celui de toute affectation valide et le couplage initial en garantit une. En cas d'égalité avec la solution initiale, celle-ci est conservée.
+
+Le champ interne `musicAffinity: {consented: true, slots: [...]}` doit venir du pointage privé. Une liste absente, invalide ou sans accord ne contribue pas au classement. Ni les listes ni les scores ne figurent dans le reçu ou dans la réponse de préparation. Le classement n'accorde aucun droit de consulter un profil. Avant tout raccordement, versionner le catalogue, distinguer l'accord au calcul de l'accord à la divulgation, prévoir retrait et purge, contrôler les droits sur le serveur et tester la concurrence. Aucun changement du schéma hébergé.
+
 ## Avant raccordement réel
 
 1. Lire un instantané cohérent et borné depuis Auth et les données privées ; vérifier aussi l’accès au salon, son environnement et toutes les autorisations de service.

@@ -34,7 +34,7 @@ function mountMusicRoom(f,preflight,player){
    input.addEventListener('change',()=>{
     if(!editable()||!input.isConnected||!dialog.open)return;
     if(input.checked)picks.add(key);else picks.delete(key);
-    count();refresh(false);
+    count();refresh(false);tableRoomRender(f);
    });
    copy.append(by);label.append(input,copy);options.append(label);
   });
@@ -97,7 +97,12 @@ function mountMusicRoom(f,preflight,player){
   }
   result.append(group);
  }
- return {refresh,rank,hasPicks:()=>picks.size>0,dispose(){
+ function seatCount(id){
+  if(!MomentoSalon.isPremium(salonState)||!f.table.participants.includes(id)||
+     f.table.seen.has(id)||f.state.blocked.includes(id))return 0;
+  return common(id).length;
+ }
+ return {refresh,rank,seatCount,hasPicks:()=>picks.size>0,dispose(){
   document.removeEventListener('visibilitychange',onVisibility);
   window.removeEventListener('pagehide',pause);release();
   if($('#modal .music-catalog'))$('#modal').close();

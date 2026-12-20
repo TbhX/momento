@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 20 décembre 2026 — Micro et caméra en répétition
+
+Étape 06 : après activation explicite, niveau local sur le bouton Micro et choix des entrées disponibles sous Plus dans le salon. Une seule source est remplacée à la fois ; arrêt avant changement, aucun retour automatique après refus. Liste rafraîchie sur changement matériel si pris en charge. Aucun enregistrement ni stockage des identifiants. Arrêt au changement de duo, à la fermeture ou au masquage.
+
+683 tests réussis, build Pages réussi, aucun avis connu avec pnpm audit --prod. Chromium local à 320, 390 et 1280 px : signal synthétique, changement de micro et coupure avec caméra simulée maintenue. Tests unitaires : repli avant/arrière, refus de caméra et permission tardive. Aucun changement SQL ou média distant. Reste à valider sur matériel physique (casque, webcam USB, Android, iOS) puis en appel à deux sur préproduction isolée.
+
 ## 20 décembre 2026 — Retrouver son salon et préparer la suite
 
 Étape 03 de [la feuille de route UX](ROADMAP_UX.md) : l’accueil retrouve la prochaine réservation confirmée sur la première page et permet de consulter les demandes à la demande. Favoris de visite, aperçu du profil et reprise d’invitation après avoir complété son profil. Avant entrée : mode et quota. Export calendrier ponctuel après nouvelle vérification de la confirmation, sans lien privé.

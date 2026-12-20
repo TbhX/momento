@@ -326,3 +326,27 @@ body.momento-shell[data-palette] select option {background:var(--surface);color:
 .member-preview span{background:white;border-radius:50%;display:grid;place-items:center;flex:none;width:42px;height:42px;color:#842949}
 #app .hosted-joined-section nav[hidden]{display:none}
 @media(max-width:480px){.member-welcome .welcome-card{padding:16px}.member-welcome .home-actions>button,.welcome-activity button{width:100%}.member-welcome .welcome-card h1{font-size:26px}}
+
+/* Device controls stay out of the five-action dock. */
+#callDemoMic.has-input-level {position:relative}
+#callDemoMic.has-input-level::after {
+ content:"";position:absolute;inset:auto 16% 3px;height:4px;border-radius:4px;
+ background:linear-gradient(to right,#64efcf var(--mic-level,0%),#49384f66 0);
+ box-shadow:0 0 0 1px #20182d44;pointer-events:none
+}
+.conversation-view .call-inputs {
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));
+ gap:10px;padding:12px;margin:8px 0;background:#ffffff10;border-radius:16px;
+ color:#fbeefa;text-align:left;font-size:13px
+}
+.call-inputs[hidden],.call-inputs > [hidden],
+#tableCallWindow .duo-active:not(.show-call-options) .call-inputs {display:none!important}
+.conversation-view .call-inputs label {min-width:0;color:inherit;margin:0;font:inherit}
+.conversation-view .call-inputs select {
+ display:block;width:100%;min-width:0;max-width:100%;min-height:44px;margin:4px 0 0;
+ padding:6px 12px;color:#33243f;background:#fff7fc;border:1px solid #eacfe4;
+ border-radius:12px;font-size:16px;text-overflow:ellipsis;appearance:auto
+}
+.call-inputs select:focus-visible {outline:3px solid #9ed5ff;outline-offset:2px}
+.call-inputs .call-signal {grid-column:1/-1;display:flex;align-items:center;gap:12px}
+.call-signal meter {flex:1;min-width:0;height:14px;accent-color:#64efcf}

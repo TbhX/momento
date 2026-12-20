@@ -4,7 +4,7 @@ const callDemoLabels={continue:'Prolonger 3 minutes',friend:'Ajouter en ami',dat
 function callDemoAlive(f){return callDemoFlow===f&&accountReady&&salonOwner===f.owner}
 function callDemoNow(f){return f.wallStart+Math.max(0,performance.now()-f.monotonicStart)}
 function callDemoSave(f){if(!callDemoAlive(f))return;if(['date','vote','private','continued'].includes(f.state.phase)){f.summarySeen??=new Set();f.summarySeen.add(f.state.personId)}if(f.table&&f.state.phase!=='preview')for(const id of f.state.seen||[])MomentoSalon.markTableMet(salonState,f.table.eventKey,id);salonState.conversation=f.state;salonSave()}
-function callDemoReleaseDevice(f,kind){f.deviceGeneration[kind]++;f.pending[kind]=false;clearTimeout(f.deviceTimers[kind]);const prepared=f.devices[kind];delete f.devices[kind];if(prepared){for(const track of prepared.rawStream.getTracks())track.onended=null;MomentoMedia.release(prepared)}}
+function callDemoReleaseDevice(f,kind){f.deviceGeneration[kind]++;f.pending[kind]=false;clearTimeout(f.deviceTimers[kind]);const prepared=f.devices[kind];delete f.devices[kind];if(prepared){prepared.disposeControls?.();for(const track of prepared.rawStream.getTracks())track.onended=null;MomentoMedia.release(prepared)}}
 function callDemoSaveOnCleanup(f){if(salonState&&accountReady&&salonOwner===f.owner){salonState.conversation=f.state;salonSave()}}
 function callDemoCleanup(){const f=callDemoFlow;MomentoThemes.stopSpotifyPlayers();f?.music?.dispose();if(f?.table)MomentoNotices.leaveRoom();callDemoFlow=null;if(typeof callSessionClear==='function')callSessionClear(f);if(typeof callMomentDetach==='function')callMomentDetach(true);document.body.classList.remove('roundtable-mode');if(!f)return;const pendingRecord=f.state.records[f.state.personId];if(pendingRecord)for(const q of Object.values(pendingRecord.requests||{}))if(['pending','accepted'].includes(q.status))q.status='cancelled';callDemoSaveOnCleanup(f);if(f.table&&salonState?.started&&salonOwner===f.owner){MomentoSalon.leave(salonState);salonSave()}clearInterval(f.clock);if($('#modal')?.querySelector('[data-call-dialog]'))$('#modal').close();for(const kind of ['audio','video'])callDemoReleaseDevice(f,kind);if(typeof callCleanupLayout==='function')callCleanupLayout();document.body.classList.remove('call-page')}
 function callDemoOpen(personId,tableOptions=null){
@@ -14,7 +14,11 @@ function callDemoOpen(personId,tableOptions=null){
  document.body.classList.add('call-page');page=tableOptions?'table':'callDemo';publicView='member';syncExperienceShell('member');if(!tableOptions)setExperiencePage(page);
  app.innerHTML=`<section class="conversation-demo"><div class="conversation-heading"><div><span class="home-eyebrow">UN PREMIER BONJOUR, À VOTRE RYTHME</span><h1>Un moment à deux.</h1></div><span class="conversation-demo-badge">DÉMONSTRATION · PROFILS FICTIFS</span></div><p class="conversation-intro">Essayez le format sans autre participant. Vos appareils restent éteints jusqu’à votre accord. Aucun appel réel ni entrée de salon consommée.</p>
  <section class="call-view conversation-view" data-layout="auto" data-fit="contain" data-self="visible" aria-label="Aperçu d’un tête-à-tête"><div class="conversation-call-top"><span id="callDemoPhase">Aperçu avant d’entrer</span><div class="call-moment-top-actions"><button type="button" id="callDemoMomentButton" onclick="callDemoMomentOpen()" hidden>Mes choix</button><span class="conversation-clock" id="callDemoClock" role="timer" aria-live="off" aria-label="Temps restant">05:00</span></div></div><progress class="call-moment-progress" id="callDemoProgress" max="1" value="1" aria-label="Temps de la rencontre restant"></progress><div id="callDemoMomentBanner" class="call-moment-banner" hidden><span id="callDemoMomentLabel"></span><span id="callDemoMomentRemaining" aria-hidden="true"></span><button type="button" onclick="callDemoMomentOpen()">Voir mes choix</button></div><p class="call-visually-hidden" id="callDemoMomentAnnounce" role="status" aria-live="polite"></p><div class="call-stage" id="callDemoStage" tabindex="0" aria-label="Rencontre de démonstration. Flèche gauche pour passer, flèche droite pour aimer et passer."><div class="call-peer"><div class="call-empty"><span class="call-demo-avatar" id="callDemoAvatar"></span><div class="encounter-deck" id="encounterDeck" hidden></div><h2 id="callDemoName"></h2><p id="callDemoPersonCopy"></p><span class="call-audio-pill">Profil fictif · aucune vidéo distante</span></div><span class="call-name" id="callDemoPeerLabel"></span></div><div class="call-self"><div class="call-empty">${ownAvatarMarkup('call-demo-avatar')}<span id="callDemoOwnLabel">Vos appareils sont éteints</span></div><video id="callDemoLocalVideo" autoplay playsinline muted aria-label="Votre aperçu local privé"></video><span class="call-name">Vous · aperçu privé</span></div></div>
- <div class="call-controls">${callDeviceMarkup('audio','callDemoMic',"callDemoToggleDevice('audio')")}${callDeviceMarkup('video','callDemoCam',"callDemoToggleDevice('video')")}<button class="secondary call-end" onclick="callDemoExit()">${callIcon('end')}<span>Quitter le salon</span></button></div>${callViewTools()}<p id="callDemoDeviceStatus" role="status">Aucun appareil n’est demandé automatiquement.</p></section>
+ <div class="call-controls">${callDeviceMarkup('audio','callDemoMic',"callDemoToggleDevice('audio')")}${callDeviceMarkup('video','callDemoCam',"callDemoToggleDevice('video')")}<button class="secondary call-end" onclick="callDemoExit()">${callIcon('end')}<span>Quitter le salon</span></button></div><div class="call-inputs" hidden>
+ <label hidden>Micro<select data-input="audio"></select></label>
+ <label hidden>Caméra<select data-input="video"></select></label>
+ <div hidden class="call-signal">Niveau du micro <meter aria-label="Niveau du micro" min="0" max="100" value="0"></meter></div>
+ </div>${callViewTools()}<p id="callDemoDeviceStatus" role="status">Aucun appareil n’est demandé automatiquement.</p></section>
  <section id="callDemoPreflight" class="conversation-preflight"><div><h2>On se voit ? On s’entend ?</h2><p>Choisissez votre mode puis testez les appareils, ou lancez l’essai sans caméra ni micro.</p></div><p id="callAccessNote" hidden>Votre formule gratuite permet de discuter au micro. Vous pouvez passer après 15 secondes avec chaque personne. Pour activer votre caméra, la formule Premium est nécessaire.</p><label>Mode souhaité<select id="callDemoMode"><option value="av">Vidéo + audio</option><option value="audio">Audio seul</option><option value="video">Vidéo seule</option></select></label><button class="secondary" onclick="callDemoEnableSelected()">Autoriser et tester</button><button class="primary" onclick="callDemoStart()">Commencer la démonstration ↗</button></section>
  <section id="callDemoInteraction" class="conversation-interaction" hidden><div class="conversation-swipe-bar"><button class="conversation-pass" onclick="callDemoSwipe('pass')">${callIcon('next')}<span>Passer</span></button><button class="conversation-like" id="callDemoLike" aria-pressed="false" onclick="callDemoLike()">${callIcon('heart')}<span>J’aime</span></button><button class="text-button" onclick="callDemoBlock()">Bloquer ce profil fictif</button></div><p class="conversation-swipe-help">« J’aime » reste privé, sauf si l’autre personne fait le même choix. « Passer » permet de continuer sans attendre la fin du chrono.</p><details class="conversation-demo-tools"><summary>Contrôles de démonstration</summary><div class="conversation-response"><div><b>La réponse de l’autre personne</b><p>Contrôle de démonstration : simulez son choix pour tester un vrai accord des deux côtés.</p></div><button class="secondary" onclick="callDemoPeerLike(true)">Simuler son like</button><button class="text-button" onclick="callDemoPeerLike(false)">Simuler son refus</button></div><div class="call-demo-clock-tools"><button class="secondary" onclick="callDemoIncomingExtension()">Simuler une demande reçue</button><button class="secondary" onclick="callDemoSimulateExtensionAnswer(true)">Simuler son acceptation</button><button class="text-button" onclick="callDemoSimulateExtensionAnswer(false)">Simuler son refus de prolonger</button><button class="secondary" onclick="callDemoPreviewEnding()">Voir l’alerte 30 s avant la fin</button><button class="text-button" onclick="callDemoSkipClock()">Voir la fin du chrono</button></div></details><div id="callDemoMatch" aria-live="polite"></div><div class="conversation-next-actions" id="callDemoNextActions"></div><p class="conversation-cost" id="callDemoCost"></p></section></section>`;
  if(f.table)roundtableMount(f);else callSetupMount(f);callAdminToolsMount(f);callDemoRefresh(f);callDemoBindSwipe(f);f.clock=setInterval(()=>callDemoPulse(f),250);
@@ -151,16 +155,19 @@ async function callDemoEnableSelected(){
   }
  }
 }
-async function callDemoToggleDevice(kind){const f=callDemoFlow;if(callDemoHidden()||!callDemoCheck(f)||!f.table&&!f.choicesConfirmed||!['audio','video'].includes(kind)||kind==='video'&&callAudioOnly()||f.pending[kind]||['vote','ended'].includes(f.state.phase))return;if(f.devices[kind]){callDemoReleaseDevice(f,kind);callDemoRefresh(f);$('#callDemoDeviceStatus').textContent=kind==='video'?'Caméra arrêtée. Vous pouvez la réactiver.':'Micro arrêté. Vous pouvez le réactiver.';return}
+async function callDemoToggleDevice(kind,source=null){const f=callDemoFlow;if(callDemoHidden()||!callDemoCheck(f)||!f.table&&!f.choicesConfirmed||!['audio','video'].includes(kind)||kind==='video'&&callAudioOnly()||f.pending[kind]||['vote','ended'].includes(f.state.phase))return;if(source&&!f.devices[kind])return;
+ if(f.devices[kind]){callDemoReleaseDevice(f,kind);if(!source){callDemoRefresh(f);$('#callDemoDeviceStatus').textContent=kind==='video'?'Caméra arrêtée. Vous pouvez la réactiver.':'Micro arrêté. Vous pouvez le réactiver.';return}}
  const generation=++f.deviceGeneration[kind];f.pending[kind]=true;callDemoRefresh(f);$('#callDemoDeviceStatus').textContent='Autorisez '+(kind==='video'?'la caméra':'le micro')+' dans votre navigateur.';
  const current=()=>callDemoAlive(f)&&generation===f.deviceGeneration[kind];
  const allowed=()=>current()&&!callDemoHidden()&&(kind!=='video'||!callAudioOnly());
  let prepared;
  try{
-  prepared=await MomentoMedia.prepare(kind,kind==='video'?accountProfile?.videoBackground||'none':'none',allowed);
+  prepared=await MomentoMedia.prepare(kind,kind==='video'?accountProfile?.videoBackground||'none':'none',allowed,source);
   // The clock may have advanced while the browser was showing its permission prompt.
   if(!allowed()||!callDemoCheck(f)||!allowed()){MomentoMedia.release(prepared);return}
-  f.devices[kind]=prepared;for(const track of prepared.rawStream.getTracks())track.onended=()=>{if(callDemoAlive(f)&&f.devices[kind]===prepared){callDemoReleaseDevice(f,kind);callDemoRefresh(f);$('#callDemoDeviceStatus').textContent='Appareil déconnecté. Vous pouvez le réactiver.'}};f.deviceTimers[kind]=setTimeout(()=>{if(callDemoAlive(f)&&f.devices[kind]===prepared){callDemoReleaseDevice(f,kind);callDemoRefresh(f);$('#callDemoDeviceStatus').textContent='Aperçu local arrêté après 2 minutes. Réactivez-le si nécessaire.'}},120000);$('#callDemoDeviceStatus').textContent='Appareil actif uniquement sur votre écran. Aucun envoi à un autre membre.';
+  f.devices[kind]=prepared;
+  prepared.disposeControls=callInputControls(kind,prepared,current);
+  for(const track of prepared.rawStream.getTracks())track.onended=()=>{if(callDemoAlive(f)&&f.devices[kind]===prepared){callDemoReleaseDevice(f,kind);callDemoRefresh(f);$('#callDemoDeviceStatus').textContent='Appareil déconnecté. Vous pouvez le réactiver.'}};f.deviceTimers[kind]=setTimeout(()=>{if(callDemoAlive(f)&&f.devices[kind]===prepared){callDemoReleaseDevice(f,kind);callDemoRefresh(f);$('#callDemoDeviceStatus').textContent='Aperçu local arrêté après 2 minutes. Réactivez-le si nécessaire.'}},120000);$('#callDemoDeviceStatus').textContent='Appareil actif uniquement sur votre écran. Aucun envoi à un autre membre.';
  }catch(error){
   MomentoMedia.release(prepared);
   if(current())$('#callDemoDeviceStatus').textContent=MomentoMedia.error(error);
@@ -235,3 +242,85 @@ function callDemoSkipClock(){const f=callDemoFlow;if(!callDemoAlive(f)||f.state.
 function callDemoBlock(){const f=callDemoFlow;if(!callDemoAlive(f))return;const id=f.state.personId;MomentoConversation.block(f.state,id,callDemoNow(f));MomentoSalon.block(salonState,id);callDemoSave(f);callDemoRefresh(f);toast('Profil fictif bloqué dans cet essai. Aucun signalement réel transmis.')}
 function callDemoExit(){go('salon')}
 window.addEventListener('pagehide',callDemoCleanup);
+
+// Keep device names and identifiers only for this active local preview.
+function callInputControls(kind,prepared,current){
+ const panel=document.querySelector('.call-inputs');
+ if(!panel)return;
+ const select=panel.querySelector('[data-input="'+kind+'"]'),label=select.parentElement;
+ const devices=navigator.mediaDevices,video=kind==='video';
+ const signal=panel.querySelector('.call-signal'),mic=$('#callDemoMic');
+ const sync=()=>{panel.hidden=!panel.querySelector(':scope > :not([hidden])')};
+ let revision=0;
+ async function refresh(){
+  const rev=++revision;
+  let inputs=[];
+  try{inputs=(await devices.enumerateDevices()).filter(d=>d.kind===kind+'input'&&d.deviceId)}catch{}
+  if(!current()||rev!==revision)return;
+  const track=prepared.rawStream.getTracks().find(t=>t.kind===kind);
+  const settings=track?.getSettings?.()||{};
+  const items=inputs.map((d,i)=>({name:d.label||(video?'Caméra ':'Micro ')+(i+1),source:{deviceId:d.deviceId},active:d.deviceId===settings.deviceId}));
+  if(video&&inputs.length<2&&['user','environment'].includes(settings.facingMode)){
+   const back=settings.facingMode==='environment';
+   items.push({name:back?'Caméra avant':'Caméra arrière',source:{facingMode:back?'user':'environment'}});
+  }
+  if(!items.some(x=>x.active))items.unshift({name:track?.label||'Source actuelle',active:true});
+  const options=items.map(({name,active},i)=>{
+   const option=document.createElement('option');
+   option.textContent=name;option.value=String(i);option.selected=!!active;return option;
+  });
+  select.replaceChildren(...options);
+  select.disabled=items.length<2;
+  select.onchange=()=>{
+   const item=items[select.selectedIndex];
+   if(current()&&item?.source)callDemoToggleDevice(kind,item.source);
+  };
+  label.hidden=false;sync();
+ }
+ const stopMeter=video?null:callInputMeter(prepared.rawStream,mic,signal,current);
+ sync();refresh();
+ devices?.addEventListener?.('devicechange',refresh);
+ return ()=>{
+  ++revision;devices?.removeEventListener?.('devicechange',refresh);
+  stopMeter?.();select.onchange=null;select.replaceChildren();label.hidden=true;sync();
+ };
+}
+
+function callInputMeter(stream,button,signal,current){
+ const Audio=window.AudioContext||window.webkitAudioContext;
+ if(!Audio)return;
+ const meter=signal.querySelector('meter');
+ let context,input,frame,last=-Infinity,level=0;
+ function stop(){
+  if(frame!=null)cancelAnimationFrame(frame);
+  try{input?.disconnect();context?.close()?.catch(()=>{})}catch{}
+  input=context=null;signal.hidden=true;meter.value=0;
+  button.style.removeProperty('--mic-level');button.classList.remove('has-input-level');
+ }
+ try{
+  context=new Audio();
+  const analyser=context.createAnalyser();
+  analyser.fftSize=1024;
+  const samples=new Float32Array(analyser.fftSize);
+  input=context.createMediaStreamSource(stream);
+  input.connect(analyser); // Never route the microphone to the speakers.
+  function sample(time){
+   if(!context||!current())return;
+   if(time-last>=70){
+    last=time;
+    analyser.getFloatTimeDomainData(samples);
+    let sum=0;
+    for(const n of samples)sum+=n*n;
+    const db=10*Math.log10(Math.max(1e-6,sum/samples.length));
+    level=Math.max(level*.72,(db+60)*100/60);
+    meter.value=Math.round(level);
+    button.style.setProperty('--mic-level',meter.value+'%');
+   }
+   frame=requestAnimationFrame(sample);
+  }
+  signal.hidden=false;button.classList.add('has-input-level');
+  frame=requestAnimationFrame(sample);
+  if(context.state==='suspended')context.resume().catch(()=>{if(context&&current())stop()});
+ }catch{stop()}
+ return stop;
+}

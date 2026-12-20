@@ -1823,3 +1823,56 @@ test('calendar checks the server again before exporting a previously confirmed s
   assert.match(d.querySelector('.hosted-invitation-page').textContent,/liste d’attente/);
  }finally{w.close()}
 });
+
+test('input picker switches one track, meters locally and discards a late switch after a swipe',async()=>{
+ const {window:w,document:d}=await experience(true);
+ try{
+  const prompts=localDevicePrompts(w),devices=w.navigator.mediaDevices,requests=[];
+  const request=devices.getUserMedia;
+  devices.getUserMedia=c=>{requests.push(c);return request(c)};
+  devices.enumerateDevices=async()=>['audio','video'].flatMap(kind=>['a','b'].map(id=>({kind:kind+'input',deviceId:id,label:'<b>'+kind+id+'</b>'})));
+  let closed=0,frame;
+  w.AudioContext=class{
+   createAnalyser(){return{getFloatTimeDomainData(a){a.fill(.1)}}}
+   createMediaStreamSource(){return{connect(){},disconnect(){}}}
+   close(){closed++;return Promise.resolve()}
+  };
+  await openThemedTable(w);w.pauseCallClock();w.tableFilter('all');w.callDemoStart();w.callSessionPeerArrived();
+  w.requestAnimationFrame=cb=>{frame=cb;return 30};
+  const picker=k=>d.querySelector('[data-input="'+k+'"]');
+  for(const kind of ['video','audio']){
+   const start=w.callDemoToggleDevice(kind);prompts.at(-1).track.getSettings=()=>({deviceId:'a'});
+   prompts.at(-1).grant();await start;await new Promise(r=>setTimeout(r,0));
+   assert.equal(picker(kind).options.length,2);assert.equal(picker(kind).querySelector('b'),null);
+  }
+  frame(100);assert.ok(d.querySelector('.call-signal meter').value>0);
+  const switchToNext=kind=>{picker(kind).selectedIndex=1;picker(kind).dispatchEvent(new w.Event('change'))};
+  switchToNext('video');
+  assert.equal(requests[2].video.deviceId.exact,'b');assert.equal(requests[2].audio,false);
+  assert.equal(prompts[0].track.readyState,'ended');assert.equal(prompts[1].track.readyState,'live');
+  prompts[2].grant();await new Promise(r=>setTimeout(r,0));
+  switchToNext('audio');assert.equal(requests[3].audio.deviceId.exact,'b');assert.equal(closed,1);
+  assert.equal(d.querySelector('.call-signal meter').value,0);
+  w.callDemoSwipe('pass');prompts[3].grant();await new Promise(r=>setTimeout(r,0));
+  assert.ok(prompts.every(p=>p.track.readyState==='ended'));assert.ok(d.querySelector('.call-inputs').hidden);
+  assert.equal(picker('audio').options.length,0);
+ }finally{w.close()}
+});
+
+test('front camera fallback requests rear only and stays off on refusal',async()=>{
+ const {window:w,document:d}=await experience(true);
+ try{
+  const prompts=localDevicePrompts(w);
+  await openThemedTable(w);w.pauseCallClock();w.tableFilter('all');w.callDemoStart();w.callSessionPeerArrived();
+  const start=w.callDemoToggleDevice('video');prompts[0].track.getSettings=()=>({facingMode:'user'});
+  prompts[0].grant();await start;
+  let constraints;
+  w.navigator.mediaDevices.getUserMedia=async c=>{constraints=c;throw new w.DOMException('Denied','NotAllowedError')};
+  const camera=d.querySelector('[data-input="video"]');
+  assert.match(camera.options[1].textContent,/arrière/);camera.selectedIndex=1;
+  camera.dispatchEvent(new w.Event('change'));await new Promise(r=>setTimeout(r,0));
+  assert.equal(constraints.video.facingMode.exact,'environment');assert.equal(constraints.audio,false);
+  assert.equal(prompts[0].track.readyState,'ended');assert.equal(d.querySelector('#callDemoCam').getAttribute('aria-pressed'),'false');
+  assert.match(d.querySelector('#callDemoDeviceStatus').textContent,/refusé/);
+ }finally{w.close()}
+});

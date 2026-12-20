@@ -1,5 +1,13 @@
 # Momento — travaux de production
 
+## 20 décembre 2026 — Retrouver son salon et préparer la suite
+
+Étape 03 de [la feuille de route UX](ROADMAP_UX.md) : l’accueil retrouve la prochaine réservation confirmée sur la première page et permet de consulter les demandes à la demande. Favoris de visite, aperçu du profil et reprise d’invitation après avoir complété son profil. Avant entrée : mode et quota. Export calendrier ponctuel après nouvelle vérification de la confirmation, sans lien privé.
+
+Preuves locales : 681 tests réussis, build Pages réussi, aucun avis connu signalé par pnpm audit --prod. Chromium à 320, 390 et 1280 px sur neuf parcours visiteur, gratuit et Premium avec API simulée ; clavier et téléchargement calendrier contrôlés. Le pilote isolé coupe le lecteur à échéance et refuse les réponses tardives. Contrat de messages après double accord testé sous PGlite sur déclarations et historique, avec retrait, blocage, signalement, export et effacement. Aucun fichier du pilote livré par Pages.
+
+Historique distant relu (17 migrations), aucune modification SQL hébergée. Pas de validation Spotify connectée, de téléphone physique ni de rencontre réelle. Suite : étape 04, coordonnées publiques et expéditeur validé ; en parallèle, modération du pilote isolé (08). Préproduction à deux appareils requise avant ouverture. Rencontres et ventes restent fermées.
+
 ## 20 décembre 2026 — Parcours visiteur et membre
 
 Ordre de travail : [feuille de route UX](ROADMAP_UX.md). Étapes 01 et 02 réalisées pour l’interface. Prochaine priorité 03 : relier le Bar et les réservations à la reprise de visite, en distinguant démo et événement daté. Les étapes 04 à 09 restent soumises à leurs prérequis, notamment expéditeur, identités de contact validées, médias, Spotify et deux appareils en préproduction.

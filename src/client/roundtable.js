@@ -316,7 +316,7 @@ function renderRoundtablePreview(){
  const t=MomentoThemes.get(MomentoThemes.selected());
  app.innerHTML=`<section class="roundtable-public table-public-teaser theme-discovery" data-room-theme="${t.slug}"><div class="table-public-heading"><span class="home-eyebrow">LE BAR MOMENTO · SPEED DATING</span><h1>À quelle table <em>vous installer ?</em></h1><p>${accountReady?'Rencontres réelles à venir':'Démo disponible · rencontres réelles à venir'}</p>${publicTourActions()}<p>Salons thématiques accessibles 24 h/24 · en démo</p></div><div class="lounge-board round-board">
  <button class="tour-coaster" type="button" data-open-theme aria-haspopup="dialog" aria-label="Découvrir le salon ${escapeHTML(t.label)}">${escapeHTML(t.label)}<small>Découvrir →</small></button>
- ${MomentoThemes.tiles('tablePreviewTheme',t.slug)}</div><dialog class="lounge-window" aria-labelledby="themeSelectionTitle"><form method="dialog" class="lounge-window-bar"><span>Bar Momento</span><button aria-label="Fermer la fiche du salon" autofocus>Fermer ×</button></form><section class="theme-selection theme-${t.slug}" aria-labelledby="themeSelectionTitle"><div class="theme-selection-symbol">${MomentoThemes.badge(t.slug)}</div><div><span class="home-eyebrow">${t.label}</span><h2 id="themeSelectionTitle">${t.title}</h2>${t.slug==='nearby'?'<p>Radar simulé · sans géolocalisation</p>':''}<div class="vibe-invitation"><strong>${MomentoThemes.ambiance(t.slug).name}</strong><q>${escapeHTML(tourConversation(t.slug)[0])}</q></div></div></section><footer class="theme-selection-actions">${accountReady?'<button type="button" class="primary" data-lounge-join>Préparer mes envies ↗</button>':'<button type="button" class="primary" data-public-tour>Essayer un tour →</button>'}</footer></dialog></section>`;
+ ${MomentoThemes.tiles('tablePreviewTheme',t.slug)}</div><dialog class="lounge-window" aria-labelledby="themeSelectionTitle"><form method="dialog" class="lounge-window-bar"><span>Bar Momento</span><button aria-label="Fermer la fiche du salon" autofocus>Fermer ×</button></form><section class="theme-selection theme-${t.slug}" aria-labelledby="themeSelectionTitle"><div class="theme-selection-symbol">${MomentoThemes.badge(t.slug)}</div><div><span class="home-eyebrow">${t.label}</span><h2 id="themeSelectionTitle">${t.title}</h2>${t.slug==='nearby'?'<p>Radar simulé · sans géolocalisation</p>':''}<p>Démo 24 h/24 · Audio ou vidéo</p><p>${accountReady?'Aperçu gratuit. Une entrée d’essai par jour en Gratuit, sans plafond en Premium.':'Sans micro ni caméra. Aucun compte nécessaire.'}</p><div class="vibe-invitation"><strong>${MomentoThemes.ambiance(t.slug).name}</strong><q>${escapeHTML(tourConversation(t.slug)[0])}</q></div></div></section><footer class="theme-selection-actions">${accountReady?'<button type="button" class="primary" data-lounge-join>Préparer mes envies ↗</button><button type="button" class="secondary" data-theme-favorite aria-pressed="false">♡ Favori</button>':'<button type="button" class="primary" data-public-tour>Essayer un tour →</button>'}</footer></dialog></section>`;
  bindPublicTour();MomentoThemes.bindTiles(app,tablePreviewTheme);
  const board=app.querySelector('.round-board');
  const tiles=board.querySelectorAll('[data-theme]');
@@ -325,11 +325,28 @@ function renderRoundtablePreview(){
   if(board.isConnected&&app.contains(board))tablePreviewTheme(t.slug);
  });
  app.querySelector('[data-lounge-join]')?.addEventListener('click',tablePublicJoin);
+ const favorite=app.querySelector('[data-theme-favorite]');
+ if(favorite){
+  const favorites=visitThemes();
+  function refresh(){
+   const selected=favorites.has(t.slug);
+   favorite.setAttribute('aria-pressed',String(selected));
+   favorite.textContent=selected?'♥ Retirer des favoris':'♡ Favori pour cette visite';
+  }
+  refresh();
+  favorite.addEventListener('click',()=>{
+   if(!favorite.isConnected||!accountReady||visitThemes()!==favorites)return;
+   if(favorites.has(t.slug))favorites.delete(t.slug);else favorites.add(t.slug);
+   refresh();
+  });
+ }
  app.querySelectorAll('.lounge-board [data-theme]').forEach(button=>button.setAttribute('aria-haspopup','dialog'));
 }
 function tablePreviewTheme(slug){
- MomentoThemes.select(slug);renderRoundtablePreview();
+ MomentoThemes.select(slug);
+ if(app.querySelector('[data-room-theme]')?.dataset.roomTheme!==slug)renderRoundtablePreview();
  const tile=app.querySelector('.theme-tile[aria-pressed="true"]'),dialog=app.querySelector('.lounge-window');
+ if(!dialog||dialog.open)return;
  dialog.addEventListener('close',()=>{if(tile?.isConnected)tile.focus({preventScroll:true})},{once:true});
  dialog.showModal();
 }

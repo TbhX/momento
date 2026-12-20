@@ -313,3 +313,16 @@ body.momento-shell[data-palette] select option {background:var(--surface);color:
 #app .section-picker button:focus-visible{outline:2px solid #832754;outline-offset:1px}
 #app .profile-compact{grid-template-columns:1fr}
 #app .profile-compact:has(> [hidden] + [hidden]),#app .profile-compact>[hidden],#app .section-picker~[hidden]{display:none!important}
+
+.member-welcome [data-welcome-booking]{line-height:1.55;margin-bottom:16px;max-width:56ch}
+.welcome-booking{display:grid;justify-items:start;gap:4px;padding:14px 18px;border-radius:20px;background:#ffffffb8}
+.welcome-booking strong{font-size:1.2rem}
+.welcome-booking button{margin-top:8px}
+.welcome-activity{margin-top:1rem}
+.welcome-activity summary{cursor:pointer;min-height:44px;line-height:1.4;padding-block:.7rem;font-weight:600}
+.welcome-favorites:not(:empty),[data-activity-list]{display:flex;flex-wrap:wrap;gap:8px}
+.welcome-favorites:empty{display:none}
+.member-preview{display:flex;align-items:center;gap:12px;padding:14px;border-radius:20px;background:linear-gradient(115deg,#fcf0f5,#eef4ff);margin:0 0 16px;color:#42283b;overflow-wrap:anywhere;min-width:0}
+.member-preview span{background:white;border-radius:50%;display:grid;place-items:center;flex:none;width:42px;height:42px;color:#842949}
+#app .hosted-joined-section nav[hidden]{display:none}
+@media(max-width:480px){.member-welcome .welcome-card{padding:16px}.member-welcome .home-actions>button,.welcome-activity button{width:100%}.member-welcome .welcome-card h1{font-size:26px}}

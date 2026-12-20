@@ -200,7 +200,7 @@ test('a late preparation cannot revive an audio panel after leave or teardown',a
  const host=dom.window.document.querySelector('main'), calls=[];
  const destroy=mountAudioPanel(host,(action,expected)=>new Promise(resolve=>calls.push({action,expected,resolve})));
  try{
-  const state={state:'waiting',encounterId:id(40),selfReady:false,bothReady:false,mediaEnabled:false};
+  const state={state:'waiting',endsAt:new Date(Date.now()+90000).toISOString(),encounterId:id(40),selfReady:false,bothReady:false,mediaEnabled:false};
   calls[0].resolve(state);await new Promise(r=>setImmediate(r));
   const [prepare,leave]=host.querySelectorAll('button');
   prepare.click();leave.click();
@@ -216,11 +216,11 @@ test('only a visible prepared member renews; returning checks the new assignment
  const w=dom.window,d=w.document,host=d.querySelector('main'),calls=[];
  let tick,hidden=false;
  Object.defineProperty(d,'hidden',{get:()=>hidden});
- w.setTimeout=(fn,ms)=>{assert.equal(ms,15000);tick=fn;return 1};
+ w.setTimeout=(fn,ms)=>{if(ms>15000)return 2;assert.equal(ms,15000);tick=fn;return 1};
  w.clearTimeout=()=>{tick=null};
  const destroy=mountAudioPanel(host,async(action,expected)=>{
   calls.push([action,expected]);
-  return {state:'waiting',encounterId:id(50),selfReady:true,bothReady:true,mediaEnabled:false};
+  return {state:'waiting',endsAt:new Date(Date.now()+90000).toISOString(),encounterId:id(50),selfReady:true,bothReady:true,mediaEnabled:false};
  });
  try{
   await new Promise(r=>setImmediate(r));await tick();
@@ -237,7 +237,7 @@ test('the panel stops renewing when authentication expires and does not replay p
  const host=dom.window.document.querySelector('main'),calls=[];
  const send=audioTransport(id(70),async(url,options)=>{
   calls.push(options.method);
-  return options.method==='GET'?Response.json({state:'waiting',encounterId:id(50),selfReady:false,bothReady:false,mediaEnabled:false}):new Response(null,{status:401});
+  return options.method==='GET'?Response.json({state:'waiting',endsAt:new Date(Date.now()+90000).toISOString(),encounterId:id(50),selfReady:false,bothReady:false,mediaEnabled:false}):new Response(null,{status:401});
  });
  const destroy=mountAudioPanel(host,send);
  try{
@@ -254,7 +254,7 @@ test('pilot audio panel shows only returned common titles, clears while refreshi
  const w=dom.window,d=w.document,host=d.querySelector('main');
  let musicResolve,tick;
  w.setTimeout=(fn)=>{tick=fn;return 1};w.clearTimeout=()=>{};
- const destroy=mountAudioPanel(host,async(action)=>({state:action==='leave'?'closed':'waiting',encounterId:id(40),selfReady:true,bothReady:true,mediaEnabled:false}),()=>new Promise(resolve=>{musicResolve=resolve}));
+ const destroy=mountAudioPanel(host,async(action)=>({state:action==='leave'?'closed':'waiting',endsAt:new Date(Date.now()+90000).toISOString(),encounterId:id(40),selfReady:true,bothReady:true,mediaEnabled:false}),()=>new Promise(resolve=>{musicResolve=resolve}));
  try{
   await new Promise(r=>setImmediate(r));musicResolve({catalogVersion:1,commonSlots:[0,19]});
   await new Promise(r=>setImmediate(r));assert.match(host.textContent,/2 titres en commun · One More Time, September/);
@@ -262,4 +262,22 @@ test('pilot audio panel shows only returned common titles, clears while refreshi
   const late=musicResolve;host.querySelectorAll('button')[1].click();await new Promise(r=>setImmediate(r));late({catalogVersion:1,commonSlots:[0]});await refreshing;
   assert.doesNotMatch(host.textContent,/One More Time/);assert.match(host.textContent,/quitté/);
  }finally{destroy();w.close()}
+});
+
+test('expiry discards an in-flight music response and clears already displayed titles',async()=>{
+ for(const late of [false,true]){
+  const dom=new JSDOM('<main></main>',{pretendToBeVisual:true});
+  const w=dom.window,host=w.document.querySelector('main');
+  let expire,resolveMusic;
+  w.setTimeout=(fn,ms)=>{if(ms<15000)expire=fn;return 1};w.clearTimeout=()=>{};
+  const destroy=mountAudioPanel(host,async()=>({state:'waiting',endsAt:new Date(Date.now()+8000).toISOString(),encounterId:id(40),selfReady:true,bothReady:true,mediaEnabled:false}),()=>new Promise(resolve=>resolveMusic=resolve));
+  try{
+   await new Promise(r=>setImmediate(r));
+   if(late)expire();
+   resolveMusic({catalogVersion:1,commonSlots:[0]});await new Promise(r=>setImmediate(r));
+   if(!late){assert.match(host.textContent,/One More Time/);expire()}
+   assert.doesNotMatch(host.textContent,/One More Time/);
+   assert.match(host.textContent,/Tour terminé/);assert.equal(host.querySelector('button').disabled,false);
+  }finally{destroy();w.close()}
+ }
 });

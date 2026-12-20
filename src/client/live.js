@@ -4,7 +4,7 @@ const errors={mfa_required:'Confirmez votre application d’authentification.',m
 /* Deduplicate only pending GETs. No completed response is cached. */
 const pendingServiceReads=new Map();let serviceEpoch=0;
 function invalidateServiceReads(){serviceEpoch++;for(const entry of pendingServiceReads.values())entry.controller.abort();pendingServiceReads.clear()}
-function resetPrivateServiceState(){if(typeof selectedRoomBarClear==='function')selectedRoomBarClear();if(typeof adminSandboxReset==='function')adminSandboxReset();invalidateServiceReads();liveStatus=null;liveEvents=[];if(typeof communityData!=='undefined')communityData=null;if(typeof communityCleanup==='function')communityCleanup();if(typeof hostedCleanup==='function')hostedCleanup();if(typeof adminReportCache!=='undefined')adminReportCache.clear()}
+function resetPrivateServiceState(){if(typeof favoriteVisit!=='undefined')favoriteVisit=null;if(typeof selectedRoomBarClear==='function')selectedRoomBarClear();if(typeof adminSandboxReset==='function')adminSandboxReset();invalidateServiceReads();liveStatus=null;liveEvents=[];if(typeof communityData!=='undefined')communityData=null;if(typeof communityCleanup==='function')communityCleanup();if(typeof hostedCleanup==='function')hostedCleanup();if(typeof adminReportCache!=='undefined')adminReportCache.clear()}
 function api(path,body){
  const reading=body===undefined;if(reading&&pendingServiceReads.has(path))return pendingServiceReads.get(path).promise;
  if(!reading)invalidateServiceReads();const epoch=serviceEpoch,controller=new AbortController();

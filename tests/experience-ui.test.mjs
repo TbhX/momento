@@ -578,7 +578,9 @@ test('account replies after logout cannot restore a profile or mutate a new auth
  const read=window.accountRequest();window.clearLocalBeforeLogout();finish(Response.json({profile:{name:'Old fixture'}}));await assert.rejects(read,{name:'AbortError'});assert.equal(window.ready(),false);v.dom.window.close();
 });
 test('profile editing serializes submissions and leaves the current page after a late save',async()=>{
- const v=await experience(true),{window,document}=v;await window.go('profile');let finish,writes=0;window.fetch=()=>{writes++;return new Promise(resolve=>finish=resolve)};
+ const v=await experience(true),{window,document}=v;await window.go('profile');let finish,writes=0;
+ const read=window.fetch;
+ window.fetch=(path,options)=>{if(path!=='/api/me')return read(path,options);writes++;return new Promise(resolve=>finish=resolve)};
  const form=document.querySelector('#profileForm');const a=form.onsubmit({preventDefault(){},currentTarget:form});await form.onsubmit({preventDefault(){},currentTarget:form});assert.equal(writes,1);await window.go('home');const before=document.querySelector('#app').innerHTML;finish(Response.json({profile:{name:'Saved fixture',age:29,city:'Paris'}}));await a;assert.equal(document.querySelector('#app').innerHTML,before);v.dom.window.close();
 });
 test('leaving the sign-in page clears a revealed password before the form detaches',async()=>{
@@ -1733,5 +1735,91 @@ test('match offers a direct next guest and returns signup to the selected table'
   click('[data-tour-end]');click('[data-tour-like]');assert.match(d.querySelector('[data-match-next]').textContent,/Inès/);
   click('[data-match-account]');assert.equal(w.route(),'signup');
   assert.equal(w.accountSignInDestination(),'/?salon=travel#table-ronde');
+ }finally{w.close()}
+});
+
+test('welcome resumes a confirmed room only, rechecks it, and drops calendar access on cancellation',async()=>{
+ const room={id:'00000000-0000-4000-8000-000000000003',title:'<img src=x onerror=alert(1)>',registration:'confirmed',opensAt:'2099-06-02T18:00:00+02:00',closesAt:'2099-06-02T19:00:00+02:00',modes:['audio'],capacity:20,city:'Paris',description:'',minAge:18,maxAge:70,color:'duo'};
+ const actions=[];
+ const v=await experience(true,{},false,'',{intercept(path,options){
+  if(path==='/api/service/hosted/joined')return Response.json({items:[{...room,title:'Attente',registration:'waiting'},room]});
+  if(path==='/api/service/hosted/registration'){
+   const body=JSON.parse(options.body);actions.push(body.action);
+   return Response.json({...room,registration:body.action==='cancel'?'cancelled':'confirmed'});
+  }
+ }}),{document:d,window:w}=v;
+ try{
+  await new Promise(r=>setImmediate(r));
+  assert.match(d.querySelector('[data-welcome-booking]').textContent,/img src/);
+  assert.equal(d.querySelector('img[onerror]'),null);assert.deepEqual(actions,[]);
+  d.querySelector('[data-resume-booking]').click();await new Promise(r=>setImmediate(r));
+  assert.deepEqual(actions,['inspect']);assert.ok(d.querySelector('[data-calendar]'));
+  assert.match(d.querySelector('.hosted-invite-card').textContent,/Audio/);
+  const ics=w.hostedCalendar(room);
+  assert.match(ics,/DTSTART:20990602T160000Z\r\nDTEND:20990602T170000Z/);
+  assert.doesNotMatch(ics,/onerror|VALARM|https:|00000000-0000/);
+  assert.equal(w.hostedCalendar({...room,registration:'waiting'}),null);
+  assert.equal(w.hostedCalendar(room,Date.parse(room.closesAt)),null);
+  await w.hostedReserve('cancel');assert.deepEqual(actions,['inspect','cancel']);
+  assert.equal(d.querySelector('[data-calendar]'),null);
+ }finally{w.close()}
+});
+
+test('a late booking read cannot replace another page or initiate an invitation',async()=>{
+ let finish;
+ const v=await experience(true,{},false,'',{intercept(path){
+  if(path==='/api/service/hosted/joined')return new Promise(resolve=>finish=resolve);
+ }}),{window:w,document:d}=v;
+ try{
+  await w.go('profile');finish(Response.json({items:[{title:'Stale',registration:'confirmed',closesAt:'2099-02-01'}]}));
+  await new Promise(r=>setImmediate(r));
+  assert.equal(d.querySelector('[data-resume-booking]'),null);assert.ok(d.querySelector('#profileForm'));
+  assert.ok(!v.calls.includes('/api/service/hosted/registration'));
+ }finally{w.close()}
+});
+
+test('activity is read on demand; theme favorites stay within the current session',async()=>{
+ const v=await experience(true,{},false,'',{intercept(path){
+  if(path.includes('direction=incoming'))return Response.json({items:[{outgoing:false,status:'pending',expires_at:'2099-01-01'},{outgoing:true},{outgoing:false,status:'accepted'}]});
+ }}),{window:w,document:d}=v;
+ try{
+  assert.ok(!v.calls.some(x=>x.includes('direction=incoming')));
+  d.querySelector('.welcome-activity').open=true;await new Promise(r=>setTimeout(r,25));
+  assert.match(d.querySelector('[data-activity-list]').textContent,/Invitations à deux · 1/);
+  await w.homeThemeOpen('travel');d.querySelector('[data-theme-favorite]').click();
+  d.querySelector('dialog[open]').close();await w.go('home');
+  assert.match(d.querySelector('.welcome-favorites').textContent,/Voyages/);
+  d.querySelector('.welcome-favorites button').click();await new Promise(r=>setImmediate(r));
+  assert.equal(d.querySelector('dialog[open] h2').textContent,'La prochaine escale');
+  w.resetPrivateServiceState();await w.go('home');assert.equal(d.querySelector('.welcome-favorites button'),null);
+ }finally{w.close()}
+});
+
+test('incomplete profile previews plain text and keeps its invitation without opening the room',async()=>{
+ const v=await experience('incomplete',{},false,'?salon=00000000-0000-4000-8000-000000000003#salon-invite'),{window:w,document:d}=v;
+ try{
+  const input=d.querySelector('#enrollName');input.value='<img src=x>';input.dispatchEvent(new w.Event('input',{bubbles:true}));
+  assert.match(d.querySelector('.member-preview').textContent,/img src/);assert.equal(d.querySelector('.member-preview img'),null);
+  assert.equal(w.accountSignInDestination(),'/?salon=00000000-0000-4000-8000-000000000003#salon-invite');
+  assert.ok(!v.calls.some(path=>path.startsWith('/api/service/')));
+ }finally{w.close()}
+});
+
+test('calendar checks the server again before exporting a previously confirmed slot',async()=>{
+ const v=await experience(true),{window:w,document:d}=v;
+ const room={id:'00000000-0000-4000-8000-000000000003',title:'Visite',opensAt:'2099-01-02T18:00Z',closesAt:'2099-01-02T19:00Z',capacity:20,modes:['video'],city:'Paris',color:'duo'};
+ let reads=0,downloads=0;
+ try{
+  const fallback=w.fetch;
+  w.fetch=(path,options)=>{
+   if(path!=='/api/service/hosted/registration')return fallback(path,options);
+   assert.equal(JSON.parse(options.body).action,'inspect');
+   return Response.json({...room,registration:++reads===1?'confirmed':'waiting'});
+  };
+  w.URL.createObjectURL=()=>{downloads++;return 'blob:test'};
+  w.hostedOpenInvitation(room.id);await new Promise(r=>setImmediate(r));
+  d.querySelector('[data-calendar]').click();await new Promise(r=>setImmediate(r));
+  assert.equal(reads,2);assert.equal(downloads,0);assert.equal(d.querySelector('[data-calendar]'),null);
+  assert.match(d.querySelector('.hosted-invitation-page').textContent,/liste d’attente/);
  }finally{w.close()}
 });

@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {createSupabaseFixture} from './helpers/supabase-fixture.mjs';
+import {id,A,B,C,CALL,scalar,actor,rpc,denied,fixture,own} from './helpers/readiness-pair.mjs';
+
+for(const source of ['schemas','migrations'])test('isolated match notes require mutual consent, active sessions and an unblocked pair · '+source,async()=>{
+ const db=await createSupabaseFixture(source),match=id(41);
+ const notes=(action,key=null,text=null,before=null)=>rpc(db,'pilot_match_notes',[match,action,key,text,before]);
+ try{
+  await db.exec(await readFile('development/thematic/match-notes.sql','utf8'));
+  await fixture(db);await own(db);
+  await db.exec(`update public.encounters set status='ended', starts_at=now()-interval '6 minutes',ends_at=now()-interval '1 minute';
+    insert into public.matches(id,encounter_id,user_a,user_b) values('${match}','${CALL}','${A}','${B}');
+    insert into public.encounter_votes(encounter_id,user_id,interested) values('${CALL}','${A}',true);`);
+  assert.equal(await scalar(db,"select has_function_privilege('anon','public.pilot_match_notes(uuid,text,uuid,text,uuid)','execute')"),false);
+  assert.equal(await scalar(db,"select has_table_privilege('authenticated','private.pilot_notes','select')"),false);
+  await actor(db,A);await denied(db,()=>notes('allow'),/unavailable/);
+  await own(db);await db.exec(`insert into public.encounter_votes(encounter_id,user_id,interested) values('${CALL}','${B}',true)`);
+  await actor(db,C);await denied(db,()=>notes('read'),/unavailable/);
+  await actor(db,A);assert.deepEqual(await notes('allow'),{enabled:false});
+  assert.deepEqual(await notes('send',id(100),'salut'),{enabled:false});
+  await actor(db,B);assert.deepEqual(await notes('allow'),{enabled:true});
+  assert.deepEqual((await notes('read')).items,[]);
+  for(const body of ['   ','\n','a'.repeat(501)])await denied(db,()=>notes('send',id(99),body),/invalid_request/);
+  const first=await notes('send',id(100),'bonjour');
+  assert.deepEqual(await notes('send',id(100),'bonjour'),first);
+  await denied(db,()=>notes('send',id(100),'autre'),/request_conflict/);
+  for(let i=1;i<=12;i++)await notes('send',id(100+i),'B'+i);
+  await actor(db,A);const {items}=await notes('read');
+  assert.equal(items.length,12);assert.ok(items.every(x=>!x.mine&&!x.sender&&!x.request_id));
+  assert.equal((await notes('read',null,null,items.at(-1).id)).items[0].id,first.id);
+  await actor(db,B);await notes('erase',items[0].id);
+  await denied(db,()=>notes('send',id(112),'B12'),/request_conflict/);
+  await actor(db,A);await notes('withdraw');await actor(db,B);assert.deepEqual(await notes('read'),{enabled:false});
+  await actor(db,A);await notes('allow');
+  await own(db);await db.exec("update private.runtime_settings set billing_environment='live'");
+  await actor(db,A);await denied(db,()=>notes('read'),/unavailable/);
+  await own(db);await db.exec("update private.runtime_settings set billing_environment='test'");
+  await actor(db,B);
+  await denied(db,()=>notes('report',first.id),/unavailable/);
+  await actor(db,A);await denied(db,()=>notes('erase',first.id),/unavailable/);
+  assert.deepEqual((await notes('export')).items,[]);
+  for(let i=0;i<2;i++)assert.deepEqual(await notes('report',first.id),{blocked:true,reported:true});
+  await own(db);assert.equal(await scalar(db,"select count(*)::int from public.reports where encounter_id=$1 and reporter_id=$2 and target_id=$3 and reason not like '%bonjour%'",[CALL,A,B]),1);
+  await actor(db,B);assert.equal((await notes('export')).items.length,12);
+  assert.deepEqual(await notes('erase',first.id),{erased:true});
+  await own(db);assert.equal(await scalar(db,'select content from private.pilot_notes where id=$1',[first.id]),null);
+  await actor(db,B);
+  await denied(db,()=>notes('send',id(120),'test'),/unavailable/);
+  await actor(db,A);await denied(db,()=>notes('read'),/unavailable/);
+  await own(db);await db.exec(`delete from auth.sessions where user_id='${A}'`);
+  await actor(db,A);await denied(db,()=>notes('read'),/registration_required/);
+ }finally{await db.exec('rollback');await db.close()}
+});

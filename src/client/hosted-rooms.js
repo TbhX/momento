@@ -91,8 +91,19 @@ async function hostedLoadInvitation(generation){
  if(generation!==liveGeneration||!accountReady)return;hostedInvitation=data;hostedRenderInvitation();
 }
 function hostedRenderInvitation(){
+ const modes=Array.isArray(hostedInvitation.modes)?['audio','video'].filter(m=>hostedInvitation.modes.includes(m)).map(m=>m==='audio'?'Audio':'Vidéo').join(' ou '):'';
  const r=hostedInvitation,registered=['waiting','confirmed'].includes(r.registration);
- app.innerHTML=`<section class="hosted-invitation-page"><span class="home-eyebrow">${r.isTest?'SALON DE TEST':'VOTRE INVITATION MOMENTO'}</span><h1>${txt(r.title)}</h1><p>${txt(r.description)}</p><p>${txt(when(r.opensAt))} · ${txt(r.city)} · ${r.minAge}–${r.maxAge} ans</p><div class="hosted-invite-card" data-ambiance="${txt(r.color)}"><h2>${r.capacity} places, de belles possibilités.</h2>${MomentoRoomSeats.markup(r.id)}<p>${Number(r.rounds||10)} tête-à-tête possibles · ${Math.floor((r.roundSeconds||300)/60)} min ${String((r.roundSeconds||300)%60).padStart(2,'0')} par échange · ${Number(r.breakSeconds??30)} s pour choisir après chaque échange · ${Math.round((Date.parse(r.closesAt)-Date.parse(r.opensAt))/60000)} minutes au total.</p></div><p role="status">${r.registration==='confirmed'?'Votre place est confirmée.':r.registration==='waiting'?'Vous êtes en liste d’attente. Les places sont confirmées par paires, dans l’ordre d’inscription.':'Réservez sans consommer votre entrée quotidienne.'}</p><div class="home-actions"><button class="primary" onclick="hostedReserve('${registered?'cancel':'reserve'}')">${registered?'Annuler ma réservation':'Réserver ma place'}</button><button class="secondary" onclick="hostedRefreshInvitation()">Actualiser</button></div>${r.isTest?`<button class="secondary" onclick="tableDemoOpen('${r.theme||'music'}','${r.id}')">Essayer la table ronde · profils fictifs</button>`:''}<div class="hosted-notice">${r.isTest?'Salon de test : les réservations servent uniquement à vérifier l’organisation. Aucun accès à un appel réel. ':''}La réservation et l’entrée sont distinctes. Votre quota ou votre abonnement sera vérifié à l’entrée. Les appels réels sont encore en préparation.</div></section>`;
+ app.innerHTML=`<section class="hosted-invitation-page"><span class="home-eyebrow">${r.isTest?'SALON DE TEST':'VOTRE INVITATION MOMENTO'}</span><h1>${txt(r.title)}</h1><p>${txt(r.description)}</p><p>${txt(when(r.opensAt))} · ${txt(r.city)} · ${r.minAge}–${r.maxAge} ans</p><div class="hosted-invite-card" data-ambiance="${txt(r.color)}"><h2>${r.capacity} places${modes?' · '+modes:''}</h2><p>${liveStatus?.premium===true?'Premium · entrées sans plafond quotidien selon les places disponibles.':'Gratuit · une entrée par jour, heure de Paris.'} Une réservation ne consomme aucune entrée.</p>${MomentoRoomSeats.markup(r.id)}<p>${Number(r.rounds||10)} tête-à-tête possibles · ${Math.floor((r.roundSeconds||300)/60)} min ${String((r.roundSeconds||300)%60).padStart(2,'0')} par échange · ${Number(r.breakSeconds??30)} s pour choisir après chaque échange · ${Math.round((Date.parse(r.closesAt)-Date.parse(r.opensAt))/60000)} minutes au total.</p></div><p role="status">${r.registration==='confirmed'?'Votre place est confirmée.':r.registration==='waiting'?'Vous êtes en liste d’attente. Les places sont confirmées par paires, dans l’ordre d’inscription.':'Réservez sans consommer votre entrée quotidienne.'}</p><div class="home-actions">${r.registration==='confirmed'&&Date.parse(r.closesAt)>Date.now()?'<button class="primary" type="button" data-calendar>Ajouter au calendrier</button>':''}<button class="${registered?'secondary':'primary'}" onclick="hostedReserve('${registered?'cancel':'reserve'}')">${registered?'Annuler ma réservation':'Réserver ma place'}</button><button class="secondary" onclick="hostedRefreshInvitation()">Actualiser</button></div>${r.isTest?`<button type="button" class="secondary" data-hosted-rehearsal>Essayer la table ronde · profils fictifs</button>`:''}<div class="hosted-notice">${r.isTest?'Salon de test : les réservations servent uniquement à vérifier l’organisation. Aucun accès à un appel réel. ':''}La réservation et l’entrée sont distinctes. Votre quota ou votre abonnement sera vérifié à l’entrée. Les appels réels sont encore en préparation.</div></section>`;
+ const rehearsal=app.querySelector('[data-hosted-rehearsal]');
+ rehearsal?.addEventListener('click',()=>{
+  if(accountReady&&rehearsal.isConnected&&r===hostedInvitation&&r.isTest)tableDemoOpen(MomentoThemes.get(r.theme).slug,r.id);
+ });
+ const calendar=app.querySelector('[data-calendar]');
+ if(calendar){
+  calendar.addEventListener('click',()=>hostedDownloadCalendar(r,calendar));
+  const note=document.createElement('small');note.textContent='Fichier .ics personnel, sans lien privé. Les changements et annulations ne sont pas synchronisés.';
+  calendar.parentElement.after(note);
+ }
  selectedRoomBar(r,()=>hostedOpenInvitation(r.id));MomentoRoomSeats.mount(document.querySelector('#appWorkspace'));
 }
 async function hostedReserve(action){if(hostedBusy||!hostedInvitation)return;hostedBusy=true;const gen=liveGeneration;app.querySelectorAll('button').forEach(b=>b.disabled=true);try{const r=await api('/hosted/registration',{room:hostedInvitation.id,action});if(gen!==liveGeneration)return;hostedInvitation=r;hostedRenderInvitation()}catch(e){if(gen===liveGeneration)toast(e.message)}finally{if(gen===liveGeneration){hostedBusy=false;app.querySelectorAll('button').forEach(b=>b.disabled=false)}}}
@@ -114,9 +125,41 @@ function hostedMountJoined(generation){
    list.querySelector('[data-joined-discover]')?.addEventListener('click',()=>{if(current())go('salon')});
    list.querySelectorAll('[data-joined-open]').forEach(button=>{const id=button.dataset.joinedOpen;button.addEventListener('click',()=>{if(current())hostedOpenInvitation(id)})});
    pager.innerHTML='<button class="secondary" data-joined-prev>← Précédent</button><span>Page '+cursors.length+'</span><button class="secondary" data-joined-next>Suivant →</button>';
-   const prev=pager.querySelector('[data-joined-prev]'),next=pager.querySelector('[data-joined-next]');prev.disabled=cursors.length===1;next.disabled=!data.hasMore||!data.next;
+   const prev=pager.querySelector('[data-joined-prev]'),next=pager.querySelector('[data-joined-next]');pager.hidden=cursors.length===1&&!data.hasMore;prev.disabled=cursors.length===1;next.disabled=!data.hasMore||!data.next;
    prev.addEventListener('click',()=>{if(current()&&cursors.length>1){cursors.pop();load()}});next.addEventListener('click',()=>{if(current()&&data.hasMore&&data.next){cursors.push(data.next);load()}});MomentoRoomSeats.mount(section);
   }catch(error){if(!current())return;list.textContent='Vos réservations ne peuvent pas être chargées. '+error.message;const retry=document.createElement('button');retry.className='secondary';retry.textContent='Réessayer';retry.addEventListener('click',()=>{if(current())load()});list.append(retry)}
  }
  load();
+}
+
+// A local calendar copy: no participant, room identifier, invitation URL or alarm.
+function hostedCalendar(room,now=Date.now()){
+ const start=Date.parse(room.opensAt),end=Date.parse(room.closesAt);
+ if(room.registration!=='confirmed'||!(start<end&&end>now))return null;
+ const utc=value=>new Date(value).toISOString().replace(/[-:]|\.\d{3}/g,'');
+ return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Momento//Salons//FR','BEGIN:VEVENT',
+  'UID:'+crypto.randomUUID()+'@momento.invalid','DTSTAMP:'+utc(now),'DTSTART:'+utc(start),'DTEND:'+utc(end),
+  'SUMMARY:Momento - '+(room.isTest?'Salon de test':'Rendez-vous en ligne'),
+  'CLASS:PRIVATE','END:VEVENT','END:VCALENDAR',''].join('\r\n');
+}
+async function hostedDownloadCalendar(room,button){
+ if(!accountReady||room!==hostedInvitation||!button.isConnected||hostedBusy)return;
+ const generation=liveGeneration,epoch=accountEpoch;
+ if(button.disabled)return;
+ button.disabled=true;
+ const current=()=>accountReady&&epoch===accountEpoch&&generation===liveGeneration&&button.isConnected&&room===hostedInvitation;
+ let fresh;
+ try{fresh=await api('/hosted/registration',{room:room.id,action:'inspect'})}
+ catch{if(current())toast('Confirmation indisponible. Actualisez votre réservation.');return}
+ finally{if(current()&&!hostedBusy)button.disabled=false}
+ if(!current()||hostedBusy||fresh?.id!==room.id)return;
+ const ics=hostedCalendar(fresh);
+ if(!ics||fresh.opensAt!==room.opensAt||fresh.closesAt!==room.closesAt){
+  hostedInvitation=fresh;hostedRenderInvitation();toast('Réservation modifiée. Vérifiez le nouveau statut.');return;
+ }
+ const link=document.createElement('a');
+ link.download='momento.ics';
+ link.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar;charset=utf-8'}));
+ document.body.append(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(link.href),30000);
 }

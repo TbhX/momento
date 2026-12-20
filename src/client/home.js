@@ -404,17 +404,35 @@ function openPublicTour(button,pilot){
  dialog.showModal();
  if(!pilot)startTour();
 }
+let favoriteVisit=null;
+function visitThemes(){
+ if(!favoriteVisit||favoriteVisit.owner!==accountReference||favoriteVisit.epoch!==accountEpoch)
+  favoriteVisit={owner:accountReference,epoch:accountEpoch,slugs:new Set()};
+ return favoriteVisit.slugs;
+}
 function memberWelcome(){
  const name=escapeHTML(accountProfile?.name||'');
  app.innerHTML=`<div class="discover-page member-welcome">
   <section class="welcome-card"><span class="home-eyebrow">MON ESPACE</span>
    <h1>Bonjour${name?' '+name:''} !</h1>
-   <p>Les rencontres entre membres se préparent. Explorez les salons ou retrouvez vos invitations.</p>
-   <div class="home-actions"><button class="primary" data-discovery-action="account">Voir les salons →</button><button class="secondary" data-discovery-page="hosted">Mes rendez-vous</button><button class="home-text-action" data-discovery-page="videos">Mes invitations</button></div>
+   <div data-welcome-booking aria-live="polite">Les rencontres entre membres se préparent. Découvrez les ambiances du Bar.</div>
+   <div class="home-actions"><button class="primary" data-discovery-action="account">Voir les salons →</button><button class="secondary" data-discovery-page="hosted">Mes rendez-vous</button></div>
+   ${accountPersistence==='supabase'?'<details class="welcome-activity"><summary>Demandes et invitations du compte</summary><div data-activity-list aria-live="polite"></div></details>':'<button class="home-text-action" data-discovery-page="videos">Mes invitations</button>'}
   </section>
+  <nav class="welcome-favorites" aria-label="Thèmes favoris de cette visite"></nav>
   <section class="home-envies" aria-labelledby="homeEnvies"><div class="home-envies-heading"><span>Bar Momento · Démonstration</span><h2 id="homeEnvies">Quelle ambiance <em>aujourd’hui ?</em></h2></div>${MomentoThemes.tiles('homeThemeOpen')}</section>
  </div>`;
  bindDiscoveryActions();MomentoThemes.bindTiles(app,homeThemeOpen);
+ const saved=app.querySelector('.welcome-favorites');
+ for(const slug of visitThemes()){
+  const button=document.createElement('button');
+  button.type='button';button.className='secondary';button.textContent='♥ '+MomentoThemes.get(slug).label;
+  button.addEventListener('click',()=>{if(button.isConnected&&accountReady&&visitThemes().has(slug))homeThemeOpen(slug)});
+  saved.append(button);
+ }
+ welcomeBooking(app.querySelector('[data-welcome-booking]'));
+ const activity=app.querySelector('.welcome-activity');
+ if(activity)welcomeActivity(activity);
 }
 function renderHome(connectionError=''){return MomentoNavigation.run('home',()=>{
  prepareDiscovery('home');if(accountReady)return memberWelcome();
@@ -494,6 +512,7 @@ function sectionPicker(anchor,label,groups){
 }
 function profileSections(){
  const form=app.querySelector('#profileForm');
+ if(form)bindProfilePreview(form);
  const photo=app.querySelector('.profile-photo-card'),background=app.querySelector('.profile-background-card');
  const appearance=app.querySelector('.profile-appearance');
  const palette=app.querySelector('.palette-settings'),account=app.querySelector('.account-controls');
@@ -502,4 +521,68 @@ function profileSections(){
  sectionPicker(palette||appearance,'Mon profil',[
   ['Profil et envies',[photo,form]],['Apparence',[background,palette]],['Sécurité et compte',[account]]
  ]);
+}
+
+// No background polling or persisted reservation data. The invitation is re-read on open.
+async function welcomeBooking(node){
+ const owner=accountReference,epoch=accountEpoch,generation=liveGeneration;
+ const current=()=>node.isConnected&&page==='home'&&accountReady&&owner===accountReference&&epoch===accountEpoch&&generation===liveGeneration;
+ if(!current()||accountPersistence!=='supabase')return;
+ try{
+  const data=await api('/hosted/joined');
+  if(!current())return;
+  const room=data.items.find(r=>r.registration==='confirmed'&&Date.parse(r.opensAt)<Date.parse(r.closesAt)&&Date.parse(r.closesAt)>Date.now());
+  if(!room){
+   if(data.hasMore)node.textContent='Retrouvez toutes vos réservations dans Mes rendez-vous.';
+   else if(data.items.some(r=>r.registration==='waiting'))node.textContent='En liste d’attente · aucune place confirmée pour le moment.';
+   return;
+  }
+  const link=document.createElement('button');
+  link.type='button';link.className='secondary';link.dataset.resumeBooking='';
+  link.textContent='Retrouver ce salon →';
+  link.addEventListener('click',()=>{
+   if(!current()||!link.isConnected)return;
+   if(Date.parse(room.closesAt)<=Date.now())go('hosted');
+   else hostedOpenInvitation(room.id);
+  });
+  const title=document.createElement('strong');
+  title.textContent=room.title;
+  node.className='welcome-booking';
+  node.replaceChildren(room.isTest?'Salon de test · place confirmée':'Place confirmée',title,when(room.opensAt),link);
+ }catch{
+  if(current())node.textContent='Agenda indisponible. Consultez Mes rendez-vous pour réessayer.';
+ }
+}
+
+function welcomeActivity(panel){
+ const epoch=accountEpoch,owner=accountReference,generation=liveGeneration;
+ let sequence=0;
+ const current=()=>panel.isConnected&&page==='home'&&accountReady&&owner===accountReference&&epoch===accountEpoch&&generation===liveGeneration;
+ panel.addEventListener('toggle',async()=>{
+  const ticket=++sequence,body=panel.querySelector('[data-activity-list]');
+  body.replaceChildren();
+  if(!panel.open||!current())return;
+  const entries=[['requests','Demandes d’amitié','friends'],['invitations','Invitations à deux','videos']];
+  body.textContent='Actualisation…';
+  const results=await Promise.allSettled(entries.map(([kind])=>api('/community/page?kind='+kind+'&direction=incoming')));
+  if(!current()||ticket!==sequence||!panel.open)return;
+  body.replaceChildren();
+  if(results.some(r=>r.reason?.status===401||r.reason?.status===403)){body.textContent='Reconnectez-vous pour voir vos demandes.';return}
+  entries.forEach(([kind,label,route],i)=>{
+   const data=results[i].value,button=document.createElement('button');
+   const count=Array.isArray(data?.items)?data.items.filter(row=>row.outgoing===false&&(kind==='requests'||row.status==='pending'&&Date.parse(row.expires_at)>Date.now())).length:null;
+   button.textContent=label+' · '+(count===null?'indisponible':data.hasMore?'voir la liste':count);
+   button.className='secondary';button.type='button';
+   button.addEventListener('click',async()=>{
+    if(!current()||!button.isConnected)return;
+    await go(route);
+    if(epoch!==accountEpoch||owner!==accountReference||page!==route)return;
+    if(kind==='invitations'){
+     const direction=app.querySelector('#communityFilters select[name="direction"]');
+     if(direction){direction.value='incoming';direction.dispatchEvent(new Event('input',{bubbles:true}))}
+    }else app.querySelector('[data-kind="requests"][data-direction="incoming"]')?.click();
+   });
+   body.append(button);
+  });
+ });
 }

@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 20 décembre 2026 — Test avant entrée dans une table
+
+Étape 06 : « Mon entrée » propose de tester séparément le micro et le cadrage, selon le mode et les droits. Aucun quota consommé par le test. Retour aux envies, changement de mode, fermeture de la préparation et confirmation coupent le test. Un périphérique choisi reste en mémoire pour cette visite du salon ; l’activation pendant le duo reste manuelle. Si le choix échoue, il est oublié.
+
+685 tests réussis, build Pages réussi, aucun avis connu avec pnpm audit --prod. Chromium local à 320, 390 et 1280 px avec API et matériel simulés : niveau, vidéo, changement de micro, confirmation, réactivation explicite avec le micro choisi. Permissions tardives après retour et confirmation testées. Aucune intervention sur SQL distant, MFA ou admissions. Reste à vérifier sur appareils physiques et en préproduction entre deux comptes autorisés.
+
 ## 20 décembre 2026 — Micro et caméra en répétition
 
 Étape 06 : après activation explicite, niveau local sur le bouton Micro et choix des entrées disponibles sous Plus dans le salon. Une seule source est remplacée à la fois ; arrêt avant changement, aucun retour automatique après refus. Liste rafraîchie sur changement matériel si pris en charge. Aucun enregistrement ni stockage des identifiants. Arrêt au changement de duo, à la fermeture ou au masquage.

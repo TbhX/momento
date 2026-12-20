@@ -1876,3 +1876,41 @@ test('front camera fallback requests rear only and stays off on refusal',async()
   assert.match(d.querySelector('#callDemoDeviceStatus').textContent,/refusé/);
  }finally{w.close()}
 });
+
+test('table check is optional, stops on mode change or back and ignores late grants',async()=>{
+ const {window:w,document:d}=await experience(true);
+ try{
+  const prompts=localDevicePrompts(w);
+  await openThemedTable(w);w.pauseCallClock();w.tableFilter('all');
+  d.querySelector('[data-wish-next]').click();
+  const mode=d.querySelector('#callDemoMode'),mic=d.querySelector('[data-check=audio]'),cam=d.querySelector('[data-check=video]');
+  assert.equal(prompts.length,0);
+  cam.click();assert.equal(prompts[0].track.kind,'video');
+  prompts[0].grant();await new Promise(r=>setTimeout(r,0));
+  assert.ok(d.querySelector('.table-input-result video').srcObject);
+  mode.value='audio';mode.dispatchEvent(new w.Event('change'));
+  assert.ok(cam.hidden);assert.equal(prompts[0].track.readyState,'ended');
+  mic.click();assert.equal(prompts[1].track.kind,'audio');
+  d.querySelector('[data-wish-back]').click();prompts[1].grant();await new Promise(r=>setTimeout(r,0));
+  assert.equal(prompts[1].track.readyState,'ended');assert.equal(w.callVisits(),0);
+  assert.ok(d.querySelector('.conversation-view .call-inputs').hidden);
+ }finally{w.close()}
+});
+
+test('confirming a table stops active and pending checks before the first duo',async()=>{
+ const {window:w,document:d}=await experience(true);
+ try{
+  const prompts=localDevicePrompts(w);
+  await openThemedTable(w);w.pauseCallClock();w.tableFilter('all');
+  d.querySelector('[data-wish-next]').click();
+  d.querySelector('[data-check=audio]').click();prompts[0].grant();await new Promise(r=>setTimeout(r,0));
+  d.querySelector('[data-check=video]').click();
+  assert.equal(w.callVisits(),0);
+  w.callDemoStart();w.callSessionPeerArrived();
+  prompts[1].grant();await new Promise(r=>setTimeout(r,0));
+  assert.equal(w.callRehearsal().phase,'date');assert.equal(prompts.length,2);
+  assert.ok(prompts.every(p=>p.track.readyState==='ended'));
+  assert.ok(d.querySelector('.call-self #callDemoLocalVideo'));
+  assert.equal(d.querySelector('#callDemoMic').getAttribute('aria-pressed'),'false');
+ }finally{w.close()}
+});

@@ -139,7 +139,7 @@ function syncEncounterDeck(f){
  hint.textContent=idleHint;deck.append(hint);deck.title='Glissez la carte centrale : à gauche pour passer, à droite pour aimer et passer.';
 }
 function callDemoClock(f){syncSalonPhotoAccess();if(f.table&&$('#memberSeats')){const premium=MomentoSalon.isPremium(salonState);if(f.table.photoPremium!==premium){f.table.photoPremium=premium;tableRoomRender(f);if(f.music)tableSyncThemeMoment(f)}}syncEncounterDeck(f);const clock=$('#callDemoClock');if(!clock)return;callAccessControls(f);const remaining=f.state.phase==='preview'?MomentoConversation.roundDuration(f.state)/1000:f.state.phase==='ended'?0:Math.max(0,Math.ceil(((f.state.phase==='vote'?f.state.decideUntil:f.state.endsAt)-callDemoNow(f))/1000));clock.setAttribute('aria-label',f.state.phase==='vote'?'Temps restant pour choisir':'Temps restant');clock.textContent=f.waitingPeer?'En attente':f.table&&f.state.phase==='preview'?'À votre signal':Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0');if(f.table&&$('#tableClock'))$('#tableClock').textContent=clock.textContent}
-function callDemoStart(){const f=callDemoFlow;if(f&&!f.table&&f.audience==='members')return callMemberSearch(f);if(!callDemoAlive(f)||f.table?.empty)return;if(!f.table&&!callSetupConfirm(f))return;if(f.table&&!tableConfirmPreferences(f))return;if(f.table&&callDemoNow(f)>=tableClosesAt(f.table.event)){$('#tablePreferenceError').textContent='Cet événement est terminé.';return}if(f.table&&callDemoNow(f)<tableOpensAt(f.table.event)){f.table.waiting=true;callDemoRefresh(f);return}if(!f.peerReady){callSessionWait(f);return}if(f.table&&!salonState.started&&!MomentoSalon.enter(salonState)){toast('Votre entrée gratuite est déjà utilisée. Choisissez un accès supplémentaire ou le mode admin de test.');callDemoRefresh(f);return}MomentoConversation.start(f.state,callDemoNow(f));if(f.table)f.table.hasStarted=true;callDemoSave(f);callDemoRefresh(f)}
+function callDemoStart(){const f=callDemoFlow;if(f&&!f.table&&f.audience==='members')return callMemberSearch(f);if(!callDemoAlive(f)||f.table?.empty)return;if(!f.table&&!callSetupConfirm(f))return;if(f.table&&!tableConfirmPreferences(f))return;f.table?.stopCheck?.();if(f.table&&callDemoNow(f)>=tableClosesAt(f.table.event)){$('#tablePreferenceError').textContent='Cet événement est terminé.';return}if(f.table&&callDemoNow(f)<tableOpensAt(f.table.event)){f.table.waiting=true;callDemoRefresh(f);return}if(!f.peerReady){callSessionWait(f);return}if(f.table&&!salonState.started&&!MomentoSalon.enter(salonState)){toast('Votre entrée gratuite est déjà utilisée. Choisissez un accès supplémentaire ou le mode admin de test.');callDemoRefresh(f);return}MomentoConversation.start(f.state,callDemoNow(f));if(f.table)f.table.hasStarted=true;callDemoSave(f);callDemoRefresh(f)}
 async function callDemoEnableSelected(){
  if(callDemoHidden())return;
  const f=callDemoFlow;if(!callDemoAlive(f)||!f.table&&!callSetupConfirm(f))return;
@@ -162,15 +162,16 @@ async function callDemoToggleDevice(kind,source=null){const f=callDemoFlow;if(ca
  const allowed=()=>current()&&!callDemoHidden()&&(kind!=='video'||!callAudioOnly());
  let prepared;
  try{
-  prepared=await MomentoMedia.prepare(kind,kind==='video'?accountProfile?.videoBackground||'none':'none',allowed,source);
+  prepared=await MomentoMedia.prepare(kind,kind==='video'?accountProfile?.videoBackground||'none':'none',allowed,source||f.inputChoice?.[kind]);
   // The clock may have advanced while the browser was showing its permission prompt.
   if(!allowed()||!callDemoCheck(f)||!allowed()){MomentoMedia.release(prepared);return}
+  if(source)(f.inputChoice??={})[kind]=source;
   f.devices[kind]=prepared;
   prepared.disposeControls=callInputControls(kind,prepared,current);
   for(const track of prepared.rawStream.getTracks())track.onended=()=>{if(callDemoAlive(f)&&f.devices[kind]===prepared){callDemoReleaseDevice(f,kind);callDemoRefresh(f);$('#callDemoDeviceStatus').textContent='Appareil déconnecté. Vous pouvez le réactiver.'}};f.deviceTimers[kind]=setTimeout(()=>{if(callDemoAlive(f)&&f.devices[kind]===prepared){callDemoReleaseDevice(f,kind);callDemoRefresh(f);$('#callDemoDeviceStatus').textContent='Aperçu local arrêté après 2 minutes. Réactivez-le si nécessaire.'}},120000);$('#callDemoDeviceStatus').textContent='Appareil actif uniquement sur votre écran. Aucun envoi à un autre membre.';
  }catch(error){
   MomentoMedia.release(prepared);
-  if(current())$('#callDemoDeviceStatus').textContent=MomentoMedia.error(error);
+  if(current()){if(f.inputChoice)delete f.inputChoice[kind];$('#callDemoDeviceStatus').textContent=MomentoMedia.error(error)}
  }finally{
   if(current()){f.pending[kind]=false;callDemoRefresh(f)}
  }

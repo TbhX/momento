@@ -350,3 +350,21 @@ body.momento-shell[data-palette] select option {background:var(--surface);color:
 .call-inputs select:focus-visible {outline:3px solid #9ed5ff;outline-offset:2px}
 .call-inputs .call-signal {grid-column:1/-1;display:flex;align-items:center;gap:12px}
 .call-signal meter {flex:1;min-width:0;height:14px;accent-color:#64efcf}
+
+.table-input-test > div:first-child {display:flex;gap:8px;flex-wrap:wrap}
+.table-input-test button.secondary {flex:1 1 144px;min-height:44px;font-size:14px;padding:8px}
+.table-input-result:not([hidden]) {display:grid;gap:10px;margin-top:12px;min-width:0}
+.table-input-result video:not([hidden]) {width:100%;max-height:24dvh;object-fit:contain;background:#292333;border-radius:16px}
+.table-input-result .call-inputs:not([hidden]) {display:grid;gap:10px;min-width:0}
+.table-input-result .call-inputs label {min-width:0}
+.table-input-result .call-inputs select {width:100%;text-overflow:ellipsis}
+.table-input-result #callDemoDeviceStatus {font-size:13px;margin:0}
+.table-call-column .table-device-preparation:has(.table-input-result:not([hidden])) {position:static;min-width:0}
+.table-input-result .call-signal {grid-row:1;font-size:13px}
+.table-input-test .table-input-result .call-inputs select {min-height:44px}
+.table-call-column .table-device-preparation :is(h2,p) {margin:0}
+@media (max-width:480px) {
+ .table-call-column .table-device-preparation {gap:8px}
+ .table-input-test button.secondary {flex:1 1 0;min-width:0;font-size:13px;line-height:1.25}
+ .table-input-result video:not([hidden]) {max-height:18dvh}
+}

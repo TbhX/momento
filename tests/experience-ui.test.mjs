@@ -142,7 +142,7 @@ test('public information pages remain accessible and changing to home never expo
  const v=await experience(),{window,document}=v;window.go('audit');assert.match(document.querySelector('h1').textContent,/Des étapes claires/);assert.match(document.body.textContent,/inscription.*e-mail/);window.go('dates');assert.match(document.querySelector('h1').textContent,/Un dîner à deux/);assert.match(document.querySelector('.home-soon').textContent,/Réservations fermées/);window.go('home');assert.equal(window.ready(),false);assert.equal(document.querySelector('[data-member-action]').hidden,true);v.dom.window.close();
 });
 test('signed-in navigation preserves the profile gate, escapes names and replaces closed service routes with honest preparation pages',async()=>{
- const v=await experience(true),{window,document,calls}=v;assert.equal(window.ready(),true);assert.match(document.querySelector('.home-account-note').textContent,/<img src=x/);assert.equal(document.querySelector('img[onerror]'),null);
+ const v=await experience(true),{window,document,calls}=v;assert.equal(window.ready(),true);assert.match(document.querySelector('.welcome-card h1').textContent,/<img src=x/);assert.equal(document.querySelector('img[onerror]'),null);
  for(const route of ['bookings','matches','events']){window.go(route);await new Promise(r=>setImmediate(r));assert.ok(document.querySelector('.prepared-page'));assert.equal(calls.includes('/api/service/'+({bookings:'bookings',matches:'matches',events:'events',admin:'admin'})[route]),false);}
  window.go('admin');await new Promise(r=>setImmediate(r));assert.match(document.querySelector('h1').textContent,/Accès réservé/);assert.equal(calls.some(path=>path.startsWith('/api/service/admin?')),false);
  window.go('profile');assert.ok(document.querySelector('#profileForm'));assert.equal(document.querySelector('[data-member-nav]').hidden,false);assert.equal(document.querySelector('[data-page="profile"]').getAttribute('aria-current'),'page');assert.equal(window.location.hash,'#profil');window.go('home');assert.equal(document.querySelector('[data-member-nav]').hidden,false);assert.equal(document.querySelector('[data-member-action]').hidden,false);v.dom.window.close();
@@ -185,7 +185,7 @@ test('public concept, plans and privacy deep links stay inside the frame without
 });
 test('rapid member navigation shares pending reads, keeps the old view while loading and renders only the last destination',async()=>{
  const v=await experience(true),{window,document}=v;const reads=[];window.fetch=(path,options)=>path.startsWith('/api/service/community/page')?Promise.resolve(Response.json({items:[],hasMore:false,next:null})):new Promise(resolve=>reads.push({path,options,resolve}));
- const first=window.go('salon'),second=window.go('friends');assert.deepEqual(reads.map(r=>r.path),['/api/service/status','/api/service/community/overview']);assert.match(document.querySelector('h1').textContent,/De vraies conversations/);assert.equal(document.querySelector('#app').getAttribute('aria-busy'),'true');assert.equal(document.querySelector('#app').inert,true);assert.notEqual(document.querySelector('[data-shell-home]').getAttribute('aria-disabled'),'true');
+ const first=window.go('salon'),second=window.go('friends');assert.deepEqual(reads.map(r=>r.path),['/api/service/status','/api/service/community/overview']);assert.match(document.querySelector('h1').textContent,/Bonjour/);assert.equal(document.querySelector('#app').getAttribute('aria-busy'),'true');assert.equal(document.querySelector('#app').inert,true);assert.notEqual(document.querySelector('[data-shell-home]').getAttribute('aria-disabled'),'true');
  reads[0].resolve(Response.json(memberStatus()));reads[1].resolve(Response.json(communitySnapshot()));await Promise.all([first,second]);assert.equal(document.body.dataset.page,'friends');assert.match(document.querySelector('#communityContent').textContent,/Mes amis · 0/);assert.ok(document.querySelector('#communityFilters'));assert.equal(document.querySelector('#app').getAttribute('aria-busy'),null);assert.equal(document.querySelector('#app').inert,false);v.dom.window.close();
 });
 test('a late private response cannot replace a later public page or keep the frame busy',async()=>{
@@ -230,7 +230,7 @@ test('a declined simulated friend request consumes nothing; accepted link and ex
  window.callDemoRequest('continue');assert.equal(window.callRehearsal().records['demo-0'].requests.continue,undefined);const end=window.callRehearsal().endsAt;window.callDemoSendExtension();assert.equal(window.callRehearsal().endsAt,end);window.callDemoSimulateExtensionAnswer(true);assert.equal(window.callRehearsal().phase,'continued');assert.ok(window.callRehearsal().endsAt<end);assert.equal(window.callWallet().videoCredits,0);assert.equal(window.callWallet().orders.length,0);v.dom.window.close();
 });
 test('camera on/off reacquires only that device and navigation stops a late permission grant',{timeout:10000},async()=>{
- const v=await experience(true),{window,document}=v;let calls=0,stops=0,finish;const makeStream=()=>{const track={kind:'video',enabled:true,readyState:'live',stop(){stops++;this.readyState='ended'}};return{getTracks:()=>[track],getVideoTracks:()=>[track],getAudioTracks:()=>[]}};Object.defineProperty(window.navigator,'mediaDevices',{value:{getUserMedia:async constraints=>{calls++;assert.equal(constraints.audio,false);if(calls===3)return new Promise(resolve=>finish=resolve);return makeStream()}}});openCallWithChoices(window);await window.callDemoToggleDevice('video');assert.equal(document.querySelector('#callDemoCam').getAttribute('aria-pressed'),'true');await window.callDemoToggleDevice('video');assert.equal(stops,1);assert.equal(document.querySelector('#callDemoCam').getAttribute('aria-pressed'),'false');await window.callDemoToggleDevice('video');assert.equal(calls,2);await window.callDemoToggleDevice('video');assert.equal(stops,2);const pending=window.callDemoToggleDevice('video');window.go('home');finish(makeStream());await pending;assert.equal(stops,3);assert.equal(window.callRehearsal(),undefined);assert.match(document.querySelector('h1').textContent,/De vraies conversations/);assert.equal(document.querySelector('.call-view'),null);v.dom.window.close();
+ const v=await experience(true),{window,document}=v;let calls=0,stops=0,finish;const makeStream=()=>{const track={kind:'video',enabled:true,readyState:'live',stop(){stops++;this.readyState='ended'}};return{getTracks:()=>[track],getVideoTracks:()=>[track],getAudioTracks:()=>[]}};Object.defineProperty(window.navigator,'mediaDevices',{value:{getUserMedia:async constraints=>{calls++;assert.equal(constraints.audio,false);if(calls===3)return new Promise(resolve=>finish=resolve);return makeStream()}}});openCallWithChoices(window);await window.callDemoToggleDevice('video');assert.equal(document.querySelector('#callDemoCam').getAttribute('aria-pressed'),'true');await window.callDemoToggleDevice('video');assert.equal(stops,1);assert.equal(document.querySelector('#callDemoCam').getAttribute('aria-pressed'),'false');await window.callDemoToggleDevice('video');assert.equal(calls,2);await window.callDemoToggleDevice('video');assert.equal(stops,2);const pending=window.callDemoToggleDevice('video');window.go('home');finish(makeStream());await pending;assert.equal(stops,3);assert.equal(window.callRehearsal(),undefined);assert.match(document.querySelector('h1').textContent,/Bonjour/);assert.equal(document.querySelector('.call-view'),null);v.dom.window.close();
 });
 test('swiping is free, ignores vertical gestures and cancels a stale paid opportunity',async()=>{
  const v=await experience(true),{window,document}=v;openCallWithChoices(window);window.callDemoStart();window.callSessionPeerArrived();window.callDemoLike();window.callDemoPeerLike(true);window.setCallCredit(1);window.callDemoRequest('continue');window.callDemoSendExtension();const oldToken=window.callRehearsal().records['demo-0'].requests.continue.token;const stage=document.querySelector('#callDemoStage');stage.dispatchEvent(new window.MouseEvent('pointerdown',{bubbles:true,clientX:200,clientY:200}));stage.dispatchEvent(new window.MouseEvent('pointerup',{bubbles:true,clientX:215,clientY:400}));assert.equal(window.callRehearsal().personId,'demo-0');stage.dispatchEvent(new window.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));assert.equal(window.callRehearsal().personId,'demo-1');window.callDemoExtensionAnswer('peer',true,oldToken);assert.equal(window.callWallet().videoCredits,1);assert.equal(window.callVisits(),0);assert.equal(window.callRehearsal().records['demo-0'].requests.continue.status,'cancelled');v.dom.window.close();
@@ -682,10 +682,10 @@ test('copy failure selects only its current link and native cancellation stays s
 
 test('simple member navigation keeps essentials first and secondary routes accessible',async()=>{
  const v=await experience(true);try{const {document,window}=v,nav=document.querySelector('.sidebar-nav');
- assert.deepEqual([...nav.querySelectorAll('[data-page]')].filter(el=>!el.closest('details')&&!el.closest('[hidden]')).map(el=>el.dataset.page),['salon','hosted','friends']);
+ assert.deepEqual([...nav.querySelectorAll('[data-page]')].filter(el=>!el.closest('details')&&!el.closest('[hidden]')).map(el=>el.dataset.page),['home','salon','friends']);
  assert.equal(nav.querySelector('.sidebar-more').open,false);
- await window.go('friends');assert.equal(document.querySelector('#shellPageLabel').textContent,'Amis');assert.match(document.querySelector('#communityContent').textContent,/Voir mes invitations/);
- await window.go('hosted');assert.equal(nav.querySelector('.sidebar-more').open,false);
+ await window.go('friends');assert.equal(document.querySelector('#shellPageLabel').textContent,'Rencontres');assert.match(document.querySelector('#communityContent').textContent,/Voir mes invitations/);
+ await window.go('hosted');assert.equal(nav.querySelector('.sidebar-more').open,true);
  assert.equal(nav.querySelector('[data-discovery-nav]').hidden,true);
  assert.equal(nav.querySelector('[data-page="videos"],[data-page="profile"]'),null);
  assert.ok(document.querySelector('.header-actions [data-page="profile"]'));
@@ -1065,7 +1065,7 @@ test('Music pilot uses fixed deadlines and ignores a late like or a missed choic
   click('[data-tour-replay]');click('[data-tour-end]');assert.equal(timer(),'0:15');
   now+=14999;click('[data-tour-like]');assert.ok(d.querySelector('[data-tour-meet]'));
   assert.equal(tick,null);
-  click('[data-tour-finish]');click('[data-tour-replay]');click('[data-tour-pass]');
+  click('[data-tour-meet]');click('[data-tour-replay]');click('[data-tour-pass]');
   assert.equal(tick,null);assert.equal(calls.length,count);
  }finally{w.close()}
 });
@@ -1719,5 +1719,19 @@ test('a local music file is only attached during a duo and released after the ex
   w.go('home');d.querySelector('[data-review-leave]').click();
   assert.equal(audio.hasAttribute('src'),false);
   assert.deepEqual(urls,['blob:music']);
+ }finally{w.close()}
+});
+
+test('match offers a direct next guest and returns signup to the selected table',async()=>{
+ const v=await experience(false,{email:true,emailSignup:true}),{window:w,document:d}=v;
+ try{
+  w.homeThemeOpen('travel');await new Promise(r=>setTimeout(r,30));
+  const click=s=>d.querySelector(s).click();
+  click('[data-public-tour]');click('[data-tour-end]');click('[data-tour-like]');
+  assert.match(d.querySelector('[data-match-next]').textContent,/Noé/);
+  click('[data-match-next]');assert.equal(d.querySelector('#publicTourTitle').textContent,'Noé');
+  click('[data-tour-end]');click('[data-tour-like]');assert.match(d.querySelector('[data-match-next]').textContent,/Inès/);
+  click('[data-match-account]');assert.equal(w.route(),'signup');
+  assert.equal(w.accountSignInDestination(),'/?salon=travel#table-ronde');
  }finally{w.close()}
 });

@@ -1,7 +1,7 @@
 /* Public views share the app frame. Member spaces still require a completed profile. */
 let publicView='home',pendingMemberPage='salon',experienceHistory=false;
 const experienceRoutes={table:'table-ronde',tablePreview:'apercu-table-ronde',home:'',hostedPreview:'creer-un-salon',hosted:'mes-salons',invite:'salon-invite',callDemo:'tete-a-tete',concept:'concept',plans:'formules',privacy:'confidentialite',signin:'connexion',signup:'inscription',salon:'salons',friends:'amis',videos:'invitations',shop:'boutique',profile:'profil',events:'sessions',bookings:'mes-sessions',matches:'mes-matchs',dates:'bientot',audit:'informations',admin:'admin',adminSetup:'activer-admin'};
-const experienceTitles={table:'La table ronde',tablePreview:'Découvrir la table ronde',home:'Pour vous',hostedPreview:'Créer un salon',hosted:'Mes salons',invite:'Mon invitation',callDemo:'Un moment à deux',concept:'Le concept',plans:'Les formules',privacy:'Confidentialité et règles',signin:'Se connecter',signup:'Créer mon compte',salon:'Salons',friends:'Amis',videos:'Mes invitations',shop:'La boutique',profile:'Mon profil',events:'Les sessions',bookings:'Mes sessions',matches:'Mes matchs',dates:'Bientôt en vrai',audit:'Le projet',admin:'Administration',adminSetup:'Activer mon accès organisateur'};
+const experienceTitles={table:'La table ronde',tablePreview:'Découvrir la table ronde',home:'Pour vous',hostedPreview:'Créer un salon',hosted:'Mes rendez-vous',invite:'Mon invitation',callDemo:'Un moment à deux',concept:'Le concept',plans:'Les formules',privacy:'Confidentialité et règles',signin:'Se connecter',signup:'Créer mon compte',salon:'Salons',friends:'Rencontres',videos:'Mes invitations',shop:'La boutique',profile:'Mon profil',events:'Les sessions',bookings:'Mes sessions',matches:'Mes matchs',dates:'Bientôt en vrai',audit:'Le projet',admin:'Administration',adminSetup:'Activer mon accès organisateur'};
 function normalizeExperiencePage(p){if(p==='offers')return'shop';return Object.hasOwn(experienceRoutes,p)?p:'home'}
 function experiencePageFromURL(){const hash=location.hash.slice(1);return (hash?Object.keys(experienceRoutes).find(k=>experienceRoutes[k]===hash):null)||(typeof MomentoPublicSEO!=='undefined'?MomentoPublicSEO.pageFromPath(location.pathname):null)||'home'}
 function syncRoleNavigation(authPage=document.body.classList.contains('account-gated')){
@@ -55,7 +55,7 @@ function homeAccountAction(){if(accountReady)go('salon');else openAccount(Moment
 const discoveryBound=new WeakSet();
 function bindDiscoveryActions(){
  const root=app.firstElementChild;
- const routes=new Set(['home','concept','plans','shop','salon','friends','audit','privacy']);
+ const routes=new Set(['home','concept','plans','shop','salon','friends','videos','hosted','audit','privacy']);
  const actions={account:()=>homeAccountAction(),install:()=>installApp()};
  app.querySelectorAll('button[data-discovery-page],button[data-discovery-action]').forEach(button=>{
   if(discoveryBound.has(button))return;
@@ -73,7 +73,7 @@ function discoveryTabs(active){return `<nav class="home-view-tabs" aria-label="D
 function prepareDiscovery(view){if(typeof leaveLiveRoom==='function')leaveLiveRoom();stop();page=view;publicView=view==='home'?'home':'info';syncExperienceShell('home');setExperiencePage(view)}
 function publicTourActions(){
  if(accountReady)return '';
- return '<div class="home-actions public-tour-actions"><button class="primary" type="button" data-public-tour>Essayer un tour sans compte <span aria-hidden="true">→</span></button><button class="home-text-action" type="button" data-public-pilot>Découvrir la soirée pilote <small>· Musique</small></button></div>';
+ return '<div class="home-actions public-tour-actions"><button class="primary" type="button" data-public-tour>Essayer un tour sans compte <span aria-hidden="true">→</span></button><button class="home-text-action" type="button" data-public-pilot>Démo longue <small>· Musique, 3 min</small></button></div>';
 }
 function bindPublicTour(){
  app.querySelectorAll('[data-public-tour],[data-public-pilot]').forEach(button=>button.addEventListener('click',()=>openPublicTour(button,button.hasAttribute('data-public-pilot'))));
@@ -254,13 +254,13 @@ function openPublicTour(button,pilot){
   interval=setInterval(tick,250);
   tick();
  }
- function showResult(continued,expired=false){
+ function showResult(expired=false){
   stopTour();
   met.add(current);
   const accountLabel=accountReady?'Préparer mes envies':MomentoAuth.signupEnabled?.()===true?'Créer mon compte':'Se connecter';
   const next=!pilot&&met.size<tourGuests.length;
-  const heading=continued?'Envie partagée !':next?'Qui voulez-vous rencontrer ?':pilot?'Tour terminé.':'Fin de la soirée';
-  const note=continued?guest.name+' aussi veut continuer à deux.':expired?'Temps écoulé. Sans réponse, vous passez sans envoyer de « J’aime ».':next?'Choisissez une place à la table.':pilot?'Vous avez passé ce tour.':'Vous avez rencontré les trois profils fictifs.';
+  const heading=next?'Qui voulez-vous rencontrer ?':pilot?'Tour terminé.':'Fin de la soirée';
+  const note=expired?'Temps écoulé. Sans réponse, vous passez sans envoyer de « J’aime ».':next?'Choisissez une place à la table.':pilot?'Vous avez passé ce tour.':'Vous avez rencontré les trois profils fictifs.';
   body.innerHTML=(next?title.replace('PROFIL FICTIF','PROFILS FICTIFS'):title)+(next?'':face())+'<h2 id="publicTourTitle" tabindex="-1">'+heading+'</h2><p>'+note+'</p>'+
    (next?tourTable(met,null,premium):'')+
    '<div class="home-actions"><button class="primary" type="button" data-tour-account>'+accountLabel+'</button><button class="home-text-action" type="button" data-tour-replay>Rejouer depuis le début</button></div><small>Aucun choix n’a été envoyé ni enregistré.</small>'+(next?'':shopLink);
@@ -271,19 +271,28 @@ function openPublicTour(button,pilot){
   bindStep('[data-tour-account]',()=>joinTour(MomentoAuth.signupEnabled?.()===true?'signup':'signin'));
  }
  function showMatch(){
-  body.innerHTML=title+face()+'<h2 id="publicTourTitle" tabindex="-1">Match avec '+guest.name+' !</h2><p>'+guest.name+' a aussi choisi « J’aime ».</p><div class="home-actions"><button class="primary" type="button" data-tour-meet>Se revoir</button><button class="secondary" type="button" data-tour-finish>Terminer le tour</button></div>';
+  const signup=MomentoAuth.signupEnabled?.()===true;
+  const next=pilot?-1:tourGuests.findIndex((_,i)=>i!==current&&!met.has(i));
+  body.innerHTML=title+face()+'<h2 id="publicTourTitle" tabindex="-1">Match avec '+guest.name+' !</h2>'+
+   '<p>'+guest.name+' a aussi choisi « J’aime ». Après un match, vous pouvez proposer un deuxième rendez-vous.</p>'+
+   '<small>Démo : ce match ne sera pas enregistré.</small>'+
+   '<div class="home-actions"><button class="primary" type="button" data-match-account>'+(signup?'Créer mon profil gratuitement':'Se connecter')+'</button>'+
+   (next<0?'':'<button class="secondary" type="button" data-match-next>Continuer avec '+tourGuests[next].name+' →</button>')+
+   '<button class="home-text-action" type="button" data-tour-meet>'+(next<0?'Voir le bilan':'Revoir la table')+'</button></div>';
+  bindStep('[data-match-account]',()=>joinTour(signup?'signup':'signin'));
+  bindStep('[data-match-next]',()=>{met.add(current);startTour(next)});
   if(!premium){
    body.insertAdjacentHTML('beforeend','<button type="button" class="tour-extend" data-tour-extend>Prolonger · +3 min <span>✧ Premium</span></button>');
    const extend=body.querySelector('[data-tour-extend]');
    bindStep('[data-tour-extend]',()=>showBenefit('extend',extend));
   }
-  body.querySelector('h2').focus();bindStep('[data-tour-meet]',()=>showResult(true));bindStep('[data-tour-finish]',()=>showResult(false));
+  body.querySelector('h2').focus();bindStep('[data-tour-meet]',()=>showResult());
  }
  function passTour(index,offset=0){
-  if(pilot)return showResult(false);
+  if(pilot)return showResult();
   met.add(current);
   const next=index??tourGuests.findIndex((_,i)=>!met.has(i));
-  if(next<0)return showResult(false);
+  if(next<0)return showResult();
   const previous=guest.portrait;
   stopTour();
   startTour(next);
@@ -303,7 +312,7 @@ function openPublicTour(button,pilot){
  function showChoice(at){
   stopTour();
   const deadline=at+15000;
-  const expire=()=>showResult(false,true);
+  const expire=()=>showResult(true);
   if(pilot&&Date.now()>=deadline)return expire();
   body.innerHTML=title+face()+'<h2 id="publicTourTitle" tabindex="-1">Envie de revoir '+guest.name+' ?</h2><p>Choix privé · Deux « J’aime » pour un match.</p>'+
    (pilot?'<p>15 secondes pour choisir. Sans réponse, vous passez.</p><p class="public-tour-clock" role="timer" aria-label="Temps de choix restant"></p>':'<p>Prenez votre temps.</p>')+
@@ -395,16 +404,29 @@ function openPublicTour(button,pilot){
  dialog.showModal();
  if(!pilot)startTour();
 }
+function memberWelcome(){
+ const name=escapeHTML(accountProfile?.name||'');
+ app.innerHTML=`<div class="discover-page member-welcome">
+  <section class="welcome-card"><span class="home-eyebrow">MON ESPACE</span>
+   <h1>Bonjour${name?' '+name:''} !</h1>
+   <p>Les rencontres entre membres se préparent. Explorez les salons ou retrouvez vos invitations.</p>
+   <div class="home-actions"><button class="primary" data-discovery-action="account">Voir les salons →</button><button class="secondary" data-discovery-page="hosted">Mes rendez-vous</button><button class="home-text-action" data-discovery-page="videos">Mes invitations</button></div>
+  </section>
+  <section class="home-envies" aria-labelledby="homeEnvies"><div class="home-envies-heading"><span>Bar Momento · Démonstration</span><h2 id="homeEnvies">Quelle ambiance <em>aujourd’hui ?</em></h2></div>${MomentoThemes.tiles('homeThemeOpen')}</section>
+ </div>`;
+ bindDiscoveryActions();MomentoThemes.bindTiles(app,homeThemeOpen);
+}
 function renderHome(connectionError=''){return MomentoNavigation.run('home',()=>{
- prepareDiscovery('home');const signupReady=MomentoAuth.signupEnabled?.()===true,authKnown=MomentoAuth.initialized?.()!==false;
+ prepareDiscovery('home');if(accountReady)return memberWelcome();
+ const signupReady=MomentoAuth.signupEnabled?.()===true,authKnown=MomentoAuth.initialized?.()!==false;
  app.innerHTML=`<div class="discover-page">${discoveryTabs('home')}
- <section class="home-hero home-entry home-cinema" aria-labelledby="homeTitle"><div class="home-hero-copy"><span class="home-eyebrow">LE SPEED DATING, À VOTRE FAÇON</span><h1 id="homeTitle">Des rencontres. <br>De vraies <em>conversations.</em></h1><p class="home-entry-availability">${accountReady?'Rencontres réelles à venir':'Démo disponible · rencontres réelles à venir'}</p><p>Choisissez un thème. Parlez à deux, en audio ou en vidéo.</p>${accountReady?'<div class="home-actions"><button class="primary" data-discovery-action="account">Voir les salons →</button></div>':publicTourActions()}<details class="tour-guide"><summary>Comment ça marche ?</summary>
+ <section class="home-hero home-entry home-cinema" aria-labelledby="homeTitle"><div class="home-hero-copy"><span class="home-eyebrow">LE SPEED DATING, À VOTRE FAÇON</span><h1 id="homeTitle">Des rencontres. <br>De vraies <em>conversations.</em></h1><p class="home-entry-availability">Démo disponible · rencontres réelles à venir</p><p>Un thème, un tête-à-tête en audio ou en vidéo. À vous de choisir la suite.</p>${publicTourActions()}<details class="tour-guide"><summary>Comment ça marche ?</summary>
  <ol class="home-entry-steps" aria-label="Comment se passe une rencontre"><li><b>01</b><strong>Un salon</strong></li><li><b>02</b><strong>Un duo</strong></li><li><b>03</b><strong>Votre choix</strong></li></ol>
  <button class="home-text-action" data-discovery-page="concept">Voir le concept <span aria-hidden="true">→</span></button></details>
- <div class="home-entry-reassurance theme-facts">${accountReady?'':MomentoThemes.hint('audio','La démo n’utilise ni votre micro ni votre caméra.','Démo sans micro ni caméra')}</div></div>
+ <div class="home-entry-reassurance theme-facts">${MomentoThemes.hint('audio','La démo n’utilise ni votre micro ni votre caméra.','Démo sans micro ni caméra')}</div></div>
  <div class="home-film"><img src="/home-lounge.jpg" width="1280" height="720" alt="" decoding="async"><video hidden muted loop playsinline preload="none" poster="/home-lounge.jpg" data-src="/home-lounge.mp4" width="1280" height="720" aria-hidden="true" tabindex="-1"></video><small class="home-entry-illustration">Illustration · aucun appel en cours</small><button hidden type="button" class="home-brand-toggle" aria-label="Mettre en pause la vidéo">Pause</button></div></section>
  ${connectionError?'<p class="home-connection-note" role="status">Votre connexion au compte est momentanément indisponible.</p>':''}
- <section class="home-envies" aria-labelledby="homeEnvies"><div class="home-envies-heading"><span>Bar Momento</span><h2 id="homeEnvies">Quelle ambiance <em>ce soir ?</em></h2></div>${MomentoThemes.tiles('homeThemeOpen')}</section><p class="home-account-note">${accountReady?'Bonjour '+escapeHTML(accountProfile?.name||'vous'):!authKnown?'Démo sans compte.':signupReady?'Un compte gratuit pour retrouver votre espace.':'Connexion disponible · inscriptions momentanément fermées'}</p>${accountReady?'':`<button class="home-text-action" data-discovery-action="account">${signupReady?'Créer mon compte':'Se connecter'}</button>`}</div>`;
+ <section class="home-envies" aria-labelledby="homeEnvies"><div class="home-envies-heading"><span>Bar Momento</span><h2 id="homeEnvies">Quelle ambiance <em>ce soir ?</em></h2></div>${MomentoThemes.tiles('homeThemeOpen')}</section><p class="home-account-note">${!authKnown?'Démo sans compte.':signupReady?'Un compte gratuit pour retrouver votre espace.':'Connexion disponible · inscriptions momentanément fermées'}</p><button class="home-text-action" data-discovery-action="account">${signupReady?'Créer mon compte':'Se connecter'}</button></div>`;
  bindDiscoveryActions();bindPublicTour();MomentoThemes.bindTiles(app,homeThemeOpen);
  if(typeof MomentoHomeMotion!=='undefined')MomentoHomeMotion.mount(app.querySelector('.home-film'));
 })}
@@ -412,9 +434,9 @@ function renderDiscovery(view){
  prepareDiscovery(view);
  if(view==='privacy')return renderPrivacyPanel(liveGeneration);
  const signupReady=MomentoAuth.signupEnabled?.()===true;
- if(view==='concept'){app.innerHTML=`<div class="discover-page concept-page">${discoveryTabs(view)}<section class="home-concept"><div class="home-section-heading"><span class="home-eyebrow">FAITES PLACE À LA RENCONTRE</span><h1>Un salon, deux voix.<br><em>Et si ça collait ?</em></h1><p>${accountReady?'Choisissez un salon et préparez vos envies avant le premier duo.':'Essayez un tête-à-tête sans compte. Pour prendre votre temps, découvrez la soirée Musique : 3 minutes à deux, puis 15 secondes pour choisir.'}</p></div><div class="home-steps"><article><span class="home-step-number">01</span><span class="home-step-symbol" aria-hidden="true">✧</span><h2>Trouvez votre point commun.</h2><p>Une ville, la musique, les voyages… Découvrez un salon avant d’y entrer. L’aperçu ne consomme aucune entrée.</p></article><article><span class="home-step-number">02</span><span class="home-step-symbol" aria-hidden="true">◷</span><h2>Osez le premier bonjour.</h2><p>Discutez à deux, en audio ou en vidéo selon votre formule.${accountReady?'':' Dans la démo, imaginez votre réponse sans micro ni caméra.'}</p></article><article><span class="home-step-number">03</span><span class="home-step-symbol" aria-hidden="true">♡</span><h2>Envie de vous revoir ?</h2><p>Choisissez en privé « J’aime » ou « Passer ». Seuls deux « J’aime » créent un match. Vous pouvez alors proposer de vous revoir.</p></article></div>${publicTourActions()}</section>${typeof callInterfaceSample==='function'?callInterfaceSample():''}<div class="concept-bottom"><div><b>Dans la répétition membre</b><p>Le format dépend de la capacité : 5 min 30 à 20 places, 2 min 30 à 50 ou 100 places. Les 30 secondes suivantes servent à choisir en privé.</p></div><button class="primary" data-discovery-action="account">${accountReady?'Découvrir mes salons':signupReady?'Créer mon compte':'Se connecter'} ↗</button></div></div>`;bindDiscoveryActions();bindPublicTour();return}
+ if(view==='concept'){app.innerHTML=`<div class="discover-page concept-page">${discoveryTabs(view)}<section class="home-concept"><div class="home-section-heading"><span class="home-eyebrow">FAITES PLACE À LA RENCONTRE</span><h1>Un salon, deux voix.<br><em>Et si ça collait ?</em></h1><p>${accountReady?'Choisissez un salon et préparez vos envies avant le premier duo.':'Essayez un duo de 20 secondes ou prenez 3 minutes dans la démo Musique.'}</p></div><div class="home-steps"><article><span class="home-step-number">01</span><span class="home-step-symbol" aria-hidden="true">✧</span><h2>Trouvez votre point commun.</h2><p>Une ville, la musique, les voyages… Découvrez un salon avant d’y entrer. L’aperçu ne consomme aucune entrée.</p></article><article><span class="home-step-number">02</span><span class="home-step-symbol" aria-hidden="true">◷</span><h2>Osez le premier bonjour.</h2><p>Discutez à deux, en audio ou en vidéo selon votre formule.${accountReady?'':' Dans la démo, imaginez votre réponse sans micro ni caméra.'}</p></article><article><span class="home-step-number">03</span><span class="home-step-symbol" aria-hidden="true">♡</span><h2>Envie de vous revoir ?</h2><p>Choisissez en privé « J’aime » ou « Passer ». Seuls deux « J’aime » créent un match. Vous pouvez alors proposer de vous revoir.</p></article></div>${publicTourActions()}</section><details class="tour-guide"><summary>Voir les commandes et les durées des tours</summary>${typeof callInterfaceSample==='function'?callInterfaceSample():''}<div class="concept-bottom"><div><b>Dans la répétition membre</b><p>Le format dépend de la capacité : 5 min 30 à 20 places, 2 min 30 à 50 ou 100 places. Les 30 secondes suivantes servent à choisir en privé.</p></div></div></details><div class="home-actions"><button class="primary" data-discovery-action="account">${accountReady?'Découvrir mes salons':signupReady?'Créer mon compte':'Se connecter'} ↗</button></div></div>`;bindDiscoveryActions();bindPublicTour();return}
  const money=n=>(n/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'}),catalog=MomentoShop.catalog;
- app.innerHTML=`<div class="discover-page plans-page">${discoveryTabs(view)}<section class="home-pricing"><div class="home-section-heading"><span class="home-eyebrow">À VOTRE RYTHME</span><h1>Gratuit ou Premium ?<br><em>À vous de choisir.</em></h1><p>Tarifs indicatifs · aucun achat réel disponible.</p></div><div class="home-plan-grid"><article class="home-plan"><span class="home-plan-label">POUR DÉCOUVRIR</span><h2>Momento gratuit</h2><div class="home-price">0 €</div><ul><li>Aperçu des salons sans consommer d’entrée</li><li>Une entrée gratuite par jour, heure de Paris</li><li>Audio et/ou vidéo au choix</li><li>Demandes d’ami et choix réciproques</li></ul><p>Une sortie volontaire consomme l’entrée du jour.</p><button class="secondary wide" data-discovery-action="account">${accountReady?'Découvrir les salons':signupReady?'Créer mon compte':'Se connecter'}</button></article><article class="home-plan home-plan-featured"><span class="home-plan-label">PLUS DE PLACE AU FEELING</span><h2>Momento Premium <span aria-hidden="true">✧</span></h2><div class="home-price">${money(catalog.month.cents)} <small>/ mois</small></div><ul><li>Tous les salons pendant l’abonnement actif</li><li>Photos des participants dans les salons</li><li>Entrées et réentrées sans plafond quotidien</li><li>Échanges privés après accord réciproque</li><li>Un salon de 20 places à créer tous les 30 jours</li><li>Résiliation du renouvellement à tout moment</li></ul><p>Annuel : ${money(catalog.year.cents)} en une fois. Découverte : ${money(catalog.week.cents)} pour 7 jours, sans renouvellement automatique.</p><button class="primary wide" data-discovery-page="shop">Voir la boutique de démonstration ↗</button></article></div><p class="home-price-note">Tarifs TTC. Accès selon les places disponibles. Entrées et échanges privés également disponibles à l’unité dans le catalogue. Création de salons : 20 places à 6,90 €, 50 à 12,90 € ou 100 à 24,90 €.</p></section></div>`;
+ app.innerHTML=`<div class="discover-page plans-page">${discoveryTabs(view)}<section class="home-pricing"><div class="home-section-heading"><span class="home-eyebrow">À VOTRE RYTHME</span><h1>Gratuit ou Premium ?<br><em>À vous de choisir.</em></h1><p>Tarifs indicatifs · aucun achat réel disponible.</p></div><div class="home-plan-grid"><article class="home-plan"><span class="home-plan-label">POUR DÉCOUVRIR</span><h2>Momento gratuit</h2><div class="home-price">0 €</div><ul><li>Aperçu des salons sans consommer d’entrée</li><li>Une entrée gratuite par jour, heure de Paris</li><li>Audio et/ou vidéo au choix</li><li>Demandes d’ami et choix réciproques</li></ul><p>Une sortie volontaire consomme l’entrée du jour.</p><button class="secondary wide" data-discovery-action="account">${accountReady?'Découvrir les salons':signupReady?'Créer mon compte':'Se connecter'}</button></article><article class="home-plan home-plan-featured"><span class="home-plan-label">PLUS DE PLACE AU FEELING</span><h2>Momento Premium <span aria-hidden="true">✧</span></h2><div class="home-price">${money(catalog.month.cents)} <small>/ mois</small></div><ul><li>Tous les salons pendant l’abonnement actif</li><li>Photos des participants dans les salons</li><li>Entrées et réentrées sans plafond quotidien</li><li>Échanges privés après accord réciproque</li><li>Un salon de 20 places à créer tous les 30 jours</li><li>Résiliation du renouvellement à tout moment</li></ul><p>Annuel : ${money(catalog.year.cents)} en une fois. Découverte : ${money(catalog.week.cents)} pour 7 jours, sans renouvellement automatique.</p><button class="primary wide" data-discovery-page="shop">${accountReady?'Voir la boutique de démonstration':'Se connecter pour explorer la boutique'} ↗</button></article></div><p class="home-price-note">Tarifs TTC. Accès selon les places disponibles. Entrées et échanges privés également disponibles à l’unité dans le catalogue. </p><details class="tour-guide"><summary>Organiser un salon</summary><p>20 places à 6,90 €, 50 à 12,90 € ou 100 à 24,90 €.</p></details></section></div>`;
  bindDiscoveryActions();
 }
 async function renderPrivacyPanel(generation){
@@ -422,7 +444,7 @@ async function renderPrivacyPanel(generation){
   const response=await fetch('/confidentialite.html',{credentials:'same-origin',cache:'no-store'});if(!response.ok)throw Error();const html=await response.text();
   if(generation!==liveGeneration||page!=='privacy')return;
   const source=new DOMParser().parseFromString(html,'text/html'),copy=source.querySelector('.legal-copy'),nav=source.querySelector('.legal-nav'),notice=source.querySelector('.legal-intro .notice');if(!copy||!nav||!notice)throw Error();
-  app.innerHTML=`<section class="privacy-panel"><div class="privacy-heading"><div><span class="home-eyebrow">VOTRE CONFIANCE COMPTE</span><h1>Confidentialité & règles.</h1></div><a class="secondary" href="/confidentialite.html" target="_blank" rel="noopener">Ouvrir à part ↗</a></div><div class="notice">${notice.innerHTML}</div><div class="legal-grid">${nav.outerHTML}${copy.outerHTML}</div></section>`;
+  app.innerHTML=`<section class="privacy-panel"><div class="privacy-heading"><div><span class="home-eyebrow">VOTRE CONFIANCE COMPTE</span><h1>Confidentialité & règles.</h1></div><a class="secondary" href="/confidentialite.html" target="_blank" rel="noopener">Ouvrir à part ↗</a></div><p>Votre profil et vos images sont liés à votre compte. Vos choix de démonstration restent sur cet appareil. Retrouvez la double authentification et l’export de vos données dans Mon profil → Sécurité et compte.</p><div class="notice">${notice.innerHTML}</div><div class="legal-grid">${nav.outerHTML}${copy.outerHTML}</div></section>`;
   const panel=app.querySelector('.privacy-panel');
   panel.querySelectorAll('a[href="/"],a[href^="#"]').forEach(link=>{
    const href=link.getAttribute('href'),target=href==='/'?null:[...panel.querySelectorAll('[id]')].find(node=>node.id===href.slice(1));
@@ -448,3 +470,36 @@ function renderPhysicalPreview(){app.innerHTML=`<section class="home-physical ph
 function renderProjectStatus(){const signupReady=MomentoAuth.signupEnabled?.()===true;app.innerHTML=`<section class="profile-page-heading"><span class="home-eyebrow">MOMENTO PREND FORME</span><h1>Des étapes claires.<br><em>De futurs vrais bonjours.</em></h1><p>Voici ce que vous pouvez utiliser aujourd’hui et ce qui se prépare encore.</p></section><div class="home-release"><span class="home-release-icon" aria-hidden="true">✦</span><div><b>${signupReady?'Les comptes sont ouverts.':'Les nouvelles inscriptions sont momentanément fermées.'}</b><p>L’inscription par e-mail et mot de passe ${signupReady?'est disponible':'est momentanément fermée sur ce site'}. Les rencontres réelles et les achats restent fermés.</p></div></div><section class="release-grid"><article class="release-card"><span class="badge">Compte et profil · ${signupReady?'disponibles':'préparés'}</span><h2>Votre espace personnel.</h2><p>Inscription simple par e-mail et mot de passe, profil, photo, décor vidéo, export et suppression sont reliés à votre compte. Aucun compte ChatGPT n’est nécessaire.</p><p>Votre adresse n’est pas vérifiée. La récupération par e-mail n’est pas disponible pour le moment.</p></article><article class="release-card"><span class="badge">Salons et liens · enregistrés</span><h2>Des liens qui vous suivent.</h2><p>Le catalogue affiche les vrais salons publiés, avec filtres et aperçu gratuit. Amis, demandes et invitations sont enregistrés dans la base et accessibles depuis votre compte.</p><p>Chaque ajout exige un accord réciproque. Blocages et signalements sont conservés. Les appels et entrées restent fermés ; la démonstration est un parcours séparé avec profils fictifs.</p></article><article class="release-card"><span class="badge">Audio et vidéo · prochaine étape</span><h2>Choisir votre façon d’échanger.</h2><p>Les invitations audio ou vidéo entre amis expirent après 24 heures. Accepter ne lance aucun appel et ne consomme aucun crédit.</p><p>Les appels réels, la qualité sur téléphone et les rotations entre participants restent à valider.</p></article><article class="release-card"><span class="badge">Boutique · aucun débit réel</span><h2>Une offre à découvrir.</h2><p>Une entrée gratuite par jour, des extras et Premium sans plafond quotidien d’entrées pendant la période active. Les tarifs prévus sont les mêmes pour tous les genres.</p><p>Les formules peuvent être explorées en démonstration. Les paiements, droits et remboursements réels doivent encore être validés.</p></article></section><section class="release-card"><span class="home-eyebrow">LA SUITE</span><h2>Du premier compte à l’ouverture.</h2><ol class="release-steps"><li><b>Valider les échanges.</b> Appels audio/vidéo, consentement et rotations chronométrées.</li><li><b>Préparer la modération.</b> Gestion des salons, signalements, suspensions et support.</li><li><b>Tester l’expérience.</b> Parcours sur téléphone et ordinateur, conditions, sauvegardes et exploitation avant ouverture.</li></ol><div class="home-actions"><button class="primary" data-discovery-page="home">Revenir à l’accueil ↗</button><button class="secondary" data-discovery-action="install">La version mobile</button><a class="home-text-action" href="/confidentialite.html">Confidentialité et règles →</a></div></section>`;bindDiscoveryActions()}
 
 function homeThemeOpen(slug){MomentoThemes.select(slug);return Promise.resolve(go('tablePreview')).then(()=>{if(page==='tablePreview'&&MomentoThemes.selected()===slug)tablePreviewTheme(slug)})}
+
+// Keep the original controls mounted: changing sections must not discard a draft.
+function sectionPicker(anchor,label,groups){
+ const nav=document.createElement('div');
+ nav.className='section-picker';
+ nav.setAttribute('role','group');nav.setAttribute('aria-label',label);
+ anchor.before(nav);
+ const options=groups.filter(([,nodes])=>nodes.some(Boolean));
+ function choose(index){
+  options.forEach(([,nodes],i)=>{
+   nav.children[i].setAttribute('aria-pressed',String(i===index));
+   for(const node of nodes)if(node)node.hidden=i!==index;
+  });
+ }
+ for(const [i,[name]] of options.entries()){
+  const button=document.createElement('button');
+  button.type='button';button.textContent=name;
+  button.addEventListener('click',()=>choose(i));
+  nav.append(button);
+ }
+ choose(0);
+}
+function profileSections(){
+ const form=app.querySelector('#profileForm');
+ const photo=app.querySelector('.profile-photo-card'),background=app.querySelector('.profile-background-card');
+ const appearance=app.querySelector('.profile-appearance');
+ const palette=app.querySelector('.palette-settings'),account=app.querySelector('.account-controls');
+ if(!form||!appearance||!photo||!background||!account)return;
+ appearance.classList.add('profile-compact');
+ sectionPicker(palette||appearance,'Mon profil',[
+  ['Profil et envies',[photo,form]],['Apparence',[background,palette]],['Sécurité et compte',[account]]
+ ]);
+}

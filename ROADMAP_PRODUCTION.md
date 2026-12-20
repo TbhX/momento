@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 20 décembre 2026 — Parcours visiteur et membre
+
+Ordre de travail : [feuille de route UX](ROADMAP_UX.md). Étapes 01 et 02 réalisées pour l’interface. Prochaine priorité 03 : relier le Bar et les réservations à la reprise de visite, en distinguant démo et événement daté. Les étapes 04 à 09 restent soumises à leurs prérequis, notamment expéditeur, identités de contact validées, médias, Spotify et deux appareils en préproduction.
+
+673 tests locaux réussis et build Pages réussi. Chromium local, API simulée, à 320, 390 et 1280 px : premier match, duo suivant, formulaire d’inscription, conservation du brouillon de profil, sécurité et changement d’offre. À 390 px, hauteur initiale du profil de 3163 à 1511 px, boutique de démonstration de 5232 à 2570 px. Aucun avis connu lors de pnpm audit --prod. Aucune modification SQL, vente, rencontre réelle ni validation physique.
+
 ## 20 décembre 2026 — Le favori de la personne en face
 
 Dans les duos de démonstration Musique, le prénom et un favori du profil fictif apparaissent en premier. Douze références publiques Spotify vérifiées par titre et artiste. Si un morceau Spotify a été choisi en préparation, le lecteur présente le favori du partenaire et « Mon titre » permet de basculer. Sinon « Écouter » charge le lecteur sur demande. Chaque changement de personne réinitialise ce choix. Aucun accès à la bibliothèque d’autrui. Pour de vrais duos, prévoir un titre explicitement partagé, limité au binôme et révocable en préproduction.

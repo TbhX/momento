@@ -1,5 +1,7 @@
 # Momento — contribution
 
+Pour le parcours visiteur ou membre, suivre [ROADMAP_UX.md](ROADMAP_UX.md) dans l’ordre et consigner les preuves et blocages dans ROADMAP_PRODUCTION.md. Les demandes explicites du propriétaire restent prioritaires.
+
 Travailler dans le dépôt GitHub de référence de Momento, sur la branche principale, en préservant les changements du propriétaire. Pour du code, exécuter `pnpm test` puis `pnpm run build:pages` avant publication. Pour des documents seuls, relire le diff. Aucun force-push ; proposer une PR si nécessaire.
 
 Supabase Auth gère les comptes. Le site suit le fournisseur e-mail natif et l’autorisation de créer de nouveaux comptes ; une fermeture des inscriptions doit laisser fonctionner la connexion existante. Les variables historiques de l’adaptateur D1 ne doivent pas fermer la cible Supabase. Conserver les tests de cohérence du mode de confirmation, des quotas, des sessions et des accès entre comptes. Le profil doit être complété avant les espaces membre.

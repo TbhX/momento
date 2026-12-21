@@ -1,5 +1,13 @@
 # Momento — travaux de production
 
+## 21 décembre 2026 — Alertes visuelles et petites attentions en appel
+
+Étape 06 : notifications avec pictogramme, intitulé et contraste distinct pour les likes privés, demandes, confirmations et échéances ; encart de choix avec cœur, invitation ou chrono selon le contexte. Les alertes restent non modales, fermables et bornées à trois ; les avis d'un duo disparaissent à la rotation ou à la sortie. Les commandes et le chrono restent accessibles, y compris si la fiche est ouverte. La restriction caméra reste lisible sur le dock compact.
+
+Collection illustrée originale de douze émojis Momento : trois offerts et neuf Signature (tarif indicatif du pack : 1,90 €). Le bouton Émojis ouvre deux collections dans la fenêtre du duo ; une réaction fait apparaître un sticker animé sur l’aperçu. Le pack se déverrouille uniquement après confirmation explicite en démo ; aucun crédit existant, panier ni abonnement n’est modifié, aucun envoi réseau. L’accès fictif est limité à la visite en cours, les effets et confirmations en attente sont effacés au changement de duo, à la fermeture ou au masquage. Préférence de mouvement réduit respectée. Avant ouverture : valider tarif et règles d’usage, droits et transaction serveur, transport limité au binôme, prévention des abus et tests physiques. Aucun paiement, rencontre ou média réel ouvert.
+
+Contrôles locaux : régression DOM réussie sur les types d’avis, la rotation, les trois réactions offertes, les neuf verrouillées, l’annulation et l’activation explicite, l’absence de débit/vote/envoi et de réponse tardive. 695 tests réussis, build Pages réussi, aucun avis connu avec pnpm audit --prod. Chromium local indisponible : aucun contrôle visuel physique ni test authentifié sur compte réel.
+
 ## 21 décembre 2026 — Caméra et Premium avant l’entrée
 
 Le choix du mode précise les options vidéo réservées au Premium pour les hommes en formule gratuite. Un encart à côté du sélecteur rappelle que le micro reste disponible et ouvre les offres sans quitter la préparation. En appel, la commande caméra indique « Premium requis » ; elle reste désactivée tant que la règle s’applique. Les formules publiques et la fiche Premium précisent cette distinction. Les droits existants sont conservés : aucun changement de politique selon le genre, de délai de swipe, de MFA ou de garde d’accès. Les offres restent fictives ou informatives, aucun débit réel.

@@ -8,3 +8,19 @@ body[data-palette] .home-brand{background:var(--palette-page);border-color:var(-
 .directory-primary select{width:100%;min-width:0;max-width:100%}
 
 .call-peer-wait{justify-content:safe center}.call-peer-wait>*{flex-shrink:0}
+
+/* Readable at a glance: the icon, heading and message identify the event, not colour alone. */
+.momento-notice{--notice-ink:#61507c;--notice-tint:#eee9f8;align-items:center;gap:10px;padding:10px 12px;border-left:3px solid var(--notice-ink);box-sizing:border-box}
+.momento-notice[data-kind="like"],.momento-notice[data-kind="reaction"]{--notice-ink:#963d67;--notice-tint:#fbe2ec}
+.momento-notice[data-kind="request"],.momento-notice[data-kind="time"]{--notice-ink:#385e8a;--notice-tint:#e2edfa}
+.momento-notice[data-kind="success"]{--notice-ink:#326d58;--notice-tint:#def2e9}
+.momento-notice[data-kind="warning"]{--notice-ink:#8b542c;--notice-tint:#f9ecd9}
+.notice-symbol{display:grid;place-items:center;flex:0 0 36px;height:36px;border-radius:13px;background:var(--notice-tint);color:var(--notice-ink)}
+.notice-symbol svg{width:21px;height:21px}
+.notice-copy{flex:1;min-width:0}
+.notice-copy strong{display:block;color:var(--notice-ink);font-size:12px;line-height:1.35;margin-bottom:2px}
+.notice-copy p{font-size:13px;line-height:1.4}
+.momento-notice button{flex:0 0 44px;min-width:44px;min-height:44px;padding:0}
+.momento-notice button:focus-visible{outline:2px solid var(--notice-ink);outline-offset:1px}
+.roundtable-demo .momento-notices{gap:5px}
+.roundtable-demo .momento-notice{padding:7px 10px}

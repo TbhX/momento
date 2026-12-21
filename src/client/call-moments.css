@@ -8,3 +8,18 @@
 @media(max-width:700px){.call-moment-panel{right:10px;bottom:10px;width:min(300px,calc(100% - 20px));max-height:calc(100% - 20px);padding:10px 13px;border-radius:16px}.call-moment-panel h3{font-size:17px;margin-top:3px}.call-moment-close{width:36px;height:36px;min-width:36px}.call-moment-top-actions{gap:8px}.call-moment-top-actions>button{padding:7px 12px;font-size:10px}.call-moment-banner{grid-template-columns:1fr auto;padding:10px 12px;gap:7px 12px}.call-moment-banner>button{grid-column:1/3;width:100%;min-height:42px}.conversation-demo-tools .conversation-response{flex-wrap:wrap}.conversation-demo-tools .conversation-response>div{flex-basis:100%}}
 @media(max-width:360px){.call-moment-panel{right:8px;bottom:8px;width:calc(100% - 16px);padding:10px 12px;max-height:calc(100% - 16px)}.call-moment-top-actions>button{padding-inline:9px}.call-moment-panel h3{font-size:16px}.call-moment-panel .primary small{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.call-moment-panel{animation:none}.call-moment-progress::-webkit-progress-value{transition:none}}
+
+/* A distinctive pictogram for each state; it stays inside the existing non-modal panel. */
+.call-moment-panel{--moment-ink:#49688c;--moment-tint:#e1ebf9;border-top:3px solid var(--moment-ink)}
+.call-moment-panel[data-kind="like"]{--moment-ink:#9d3e6c;--moment-tint:#fbe2ec}
+.call-moment-panel[data-kind="success"]{--moment-ink:#326d58;--moment-tint:#ddf0e7}
+.call-moment-panel[data-kind="request"]{--moment-ink:#68508b;--moment-tint:#ebe4f9}
+.call-moment-panel h3{display:flex;align-items:center;gap:9px;letter-spacing:-.3px}
+.moment-symbol,.moment-banner-symbol{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;background:var(--moment-tint,#e6eafb);color:var(--moment-ink,#49688c);border-radius:11px}
+.moment-symbol svg,.moment-banner-symbol svg{width:20px;height:20px}
+.call-moment-mini-top>strong{color:var(--moment-ink);background:var(--moment-tint);border-radius:9px;padding:4px 8px;white-space:nowrap}
+.call-moment-banner{--moment-tint:#f9f4fc;--moment-ink:#49688c;grid-template-columns:minmax(0,1fr) auto auto}
+.call-moment-banner[data-stage="last"],.call-moment-banner[data-stage="choice"]{--moment-ink:#8f365f;--moment-tint:#fff2f7;background:#f6dce9;color:#62354e;border-color:#d994ba}
+.moment-banner-lead{display:flex;align-items:center;gap:8px;min-width:0;font-size:12px;font-weight:650;line-height:1.35}
+#callDemoMomentRemaining{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--moment-ink)}
+@media(max-width:700px){.call-moment-banner{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:7px 10px}.call-moment-banner>button{min-height:40px}.moment-banner-symbol{flex-basis:28px;width:28px;height:28px}}

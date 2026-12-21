@@ -368,3 +368,5 @@ body.momento-shell[data-palette] select option {background:var(--surface);color:
  .table-input-test button.secondary {flex:1 1 0;min-width:0;font-size:13px;line-height:1.25}
  .table-input-result video:not([hidden]) {max-height:18dvh}
 }
+/* Keep the Premium restriction legible in the compact action dock. */
+#tableCallWindow .duo-active .call-device[data-plan-locked="true"] small{display:block;font-size:9px;line-height:1.1;white-space:normal}

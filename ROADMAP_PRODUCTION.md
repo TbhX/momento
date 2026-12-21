@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 21 décembre 2026 — Prévenir avant d'utiliser une entrée
+
+À la demande du propriétaire après son essai sur téléphone : le catalogue membre, les invitations et le salon d’essai rappellent le quota gratuit quotidien (une entrée tous salons confondus, réinitialisée à minuit à Paris). Dans « Mon entrée », l’encart affiche l’accès disponible et le moment où il est consommé ; une sortie ne le restitue pas. Si le quota fictif est épuisé, la confirmation et la mise en attente sont refusées avant le premier échange. L’utilisateur peut découvrir un ou trois accès supplémentaires ou Premium dans une fenêtre sur place, avec le tarif et le récapitulatif explicite. Après achat simulé, il reste dans sa préparation et confirme lui-même son entrée. En Premium, l’encart indique que l’entrée est incluse.
+
+Les offres du catalogue réel demeurent informatives, sans possibilité d'achat ; les achats du salon d’essai restent strictement locaux. Aucun changement de tarif, de quota serveur, de MFA, de migration ou de drapeau d’ouverture. Les tests DOM couvrent le quota épuisé, l’annulation du choix d’offre, la confirmation explicite, l’idempotence du clic, l’absence de débit à la préparation et l’entrée Premium sans crédit. Suite complète : 691 tests réussis, build Pages réussi, aucun avis connu signalé par pnpm audit --prod. Le retour positif du propriétaire sur son téléphone concerne la version précédente ; le nouvel encart reste à vérifier sur appareil après déploiement.
+
 ## 21 décembre 2026 — Messagerie et consultation d’un signalement : interfaces du pilote isolé
 
 Étape 08 : panneau de messagerie avec accord explicite, actualisation, pagination de douze messages, rédaction limitée à 500 caractères et liste des seuls messages envoyés. Le signalement demande confirmation et annonce le blocage ; l’effacement du texte est distinct. En cas d’envoi non confirmé, l’interface invite à relire avant de réécrire, sans reprise automatique. Le panneau de traitement ne consulte qu’un signalement sur clic, sous les gardes SQL existantes. Les textes sont insérés comme texte, sans HTML ; fermeture, masquage de l’onglet et expiration de 30 secondes effacent l’affichage et ignorent les réponses tardives. Aucune persistance navigateur. L’intégrateur doit démonter le panneau au changement de compte, de match ou de dossier.

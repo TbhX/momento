@@ -1914,3 +1914,36 @@ test('confirming a table stops active and pending checks before the first duo',a
   assert.equal(d.querySelector('#callDemoMic').getAttribute('aria-pressed'),'false');
  }finally{w.close()}
 });
+
+test('free member sees the daily cost before joining and can add an entry in place without spending until the first exchange',async()=>{
+ const v=await experience(true,{},false,'',{mobile:true}),{window:w,document:d,calls}=v;
+ try{
+  await openThemedTable(w);w.pauseCallClock();w.tableFilter('all');d.querySelector('[data-wish-next]').click();
+  const pre=d.querySelector('#callDemoPreflight'),card=pre.querySelector('.entry-access-card'),confirm=pre.querySelector('.table-preflight-footer > .primary'),wallet=w.callWallet(),before=calls.length;
+  assert.equal(pre.dataset.wishStep,'2');assert.match(card.textContent,/1 entrée gratuite disponible/);assert.match(card.textContent,/tous salons confondus/);assert.match(card.textContent,/0,99/);
+  card.querySelector('[data-access-kind=entry]').click();assert.equal(d.querySelectorAll('#modal [data-formula]:enabled').length,2);
+  d.querySelector('[data-room-close]').click();assert.equal(wallet.entryCredits,0);assert.equal(w.callVisits(),0);
+  w.salonRehearsal().visits=1;w.callDemoRefresh();assert.equal(confirm.disabled,true);assert.match(card.textContent,/déjà utilisée/);
+  w.callDemoStart();w.callSessionPeerArrived();assert.equal(w.callRehearsal().phase,'preview');assert.equal(d.querySelector('[data-call-wait]'),null);
+  card.querySelector('[data-access-kind=entry]').click();d.querySelector('[data-formula=entry]').click();
+  const payment=d.querySelector('#shopConfirm');payment.click();assert.equal(wallet.entryCredits,0);
+  d.querySelector('#shopTerms').click();payment.click();payment.click();
+  assert.equal(wallet.orders.length,1);assert.equal(wallet.entryCredits,1);assert.equal(w.callVisits(),1);assert.equal(w.route(),'table');assert.equal(pre.dataset.wishStep,'2');assert.equal(confirm.disabled,false);
+  assert.match(card.textContent,/1 accès supplémentaire disponible/);
+  w.callDemoStart();assert.equal(wallet.entryCredits,1);w.callSessionPeerArrived();assert.equal(wallet.entryCredits,0);assert.equal(w.callVisits(),2);assert.equal(w.callRehearsal().phase,'date');assert.equal(calls.length,before);
+ }finally{w.close()}
+});
+
+test('premium access remains included and real catalogue offers do not enable simulated purchases',async()=>{
+ const v=await experience(true),{window:w,document:d,calls}=v;
+ try{
+  await w.go('salon');const before=calls.length;
+  const CTA=d.querySelector('.community-entry-info [data-access-kind=entry]');assert.ok(CTA);CTA.click();
+  assert.equal(d.querySelectorAll('#modal [data-formula]:enabled').length,0);assert.match(d.querySelector('#modal').textContent,/achats réels ne sont pas encore ouverts/);
+  d.querySelector('[data-access-premium]').click();assert.equal(d.querySelectorAll('#modal [data-formula]:enabled').length,0);d.querySelector('[data-room-close]').click();assert.equal(calls.length,before);
+  await openThemedTable(w);w.pauseCallClock();w.tableFilter('all');d.querySelector('[data-wish-next]').click();
+  w.setCallPremium(true);w.salonRehearsal().visits=1;w.callDemoRefresh();
+  const card=d.querySelector('.entry-access-card');assert.match(card.textContent,/Premium · Entrée incluse/);assert.equal(card.querySelector('[data-entry-options]').hidden,true);assert.equal(d.querySelector('.table-preflight-footer > .primary').disabled,false);
+  w.callDemoStart();w.callSessionPeerArrived();assert.equal(w.callRehearsal().phase,'date');assert.equal(w.callWallet().entryCredits,0);
+ }finally{w.close()}
+});

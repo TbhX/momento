@@ -283,7 +283,7 @@ function roundtableMount(f){
  mountAgeRange(preflight.querySelector('[data-age-range]'),tablePreferencesChanged);
  preflight.querySelector(':scope > .primary').textContent='Confirmer mon entrée →';
  selectedRoomBar({title:f.table.title||MomentoThemes.get(f.table.theme).title,opensAt:f.table.event.opensAt,closesAt:f.table.event.closesAt},()=>{if(!callDemoAlive(f))return;const panel=document.querySelector('.table-preparation-panel');if(f.waitingPeer||f.state.phase!=='preview')return;if(panel)panel.open=true;if(f.table.waiting){$('#tableEditPreferences').focus();return}f.table.showWishStart?.();const field=document.querySelector('#tableGender');field?.focus({preventScroll:true});field?.scrollIntoView?.({block:'center',inline:'nearest'})},{demo:true,continuous:tableAlwaysOpen(f.table.event),returnTo:()=>{if(f.table.roomId)hostedOpenInvitation(f.table.roomId);else if(typeof callSessionShouldReview==='function'&&callSessionShouldReview())callSessionReview('table');else tableDemoOpen(f.table.theme)},now:()=>callDemoNow(f),participants:()=>tableCompatible('all',f.state.blocked,{format:f.table.format}).length});
- $('#callDemoPreflight').insertAdjacentHTML('beforeend','<button class="text-button" id="tableEditPreferences" hidden>Modifier mes envies avant le départ</button>');$('#callDemoPreflight').insertAdjacentHTML('beforeend','<p class="table-entry-note">Essai : une entrée fictive au départ, même si vous quittez le salon. Aucun crédit réel utilisé.</p>');
+ $('#callDemoPreflight').insertAdjacentHTML('beforeend','<button class="text-button" id="tableEditPreferences" hidden>Modifier mes envies avant le départ</button>');$('#callDemoPreflight').insertAdjacentHTML('beforeend','<section class="table-entry-note entry-access-card" aria-label="Votre accès au salon"><div><span class="home-eyebrow">VOTRE ACCÈS · DÉMO</span><strong data-entry-title></strong><p data-entry-detail></p></div><div data-entry-options>'+salonEntryActions()+'</div><small>Aucun débit. Aucun accès réel consommé.</small></section>');
  const theme=MomentoThemes.get(f.table.theme);
  const summary=preparation.querySelector('summary');
  summary.classList.add('theme-'+theme.slug);
@@ -306,7 +306,7 @@ function roundtableMount(f){
  const spotify=document.createElement('section');spotify.className='table-call-spotify';spotify.setAttribute('aria-label','Votre morceau');spotify.hidden=true;view.querySelector('.call-stage').after(spotify);
  if(f.table.theme==='music')f.music=mountMusicRoom(f,preflight,spotify);
  const moment=document.createElement('details');moment.className='table-theme-moment';moment.hidden=true;view.append(moment);
- const footer=document.createElement('div');footer.className='table-preflight-footer';for(const el of [preflight.querySelector(':scope > .primary'),$('#tableEditPreferences'),preflight.querySelector('.table-entry-note')])if(el)footer.append(el);preflight.append(footer);
+ const footer=document.createElement('div');footer.className='table-preflight-footer';for(const el of [preflight.querySelector('.table-entry-note'),preflight.querySelector(':scope > .primary'),$('#tableEditPreferences')])if(el)footer.append(el);preflight.append(footer);
  const nav=document.createElement('div');nav.className='wish-step-nav';
  nav.innerHTML='<small data-step-label role="status"></small><button type="button" class="secondary" data-wish-next>Continuer →</button><button type="button" class="text-button" data-wish-back>← Mes envies</button>';
  preflight.append(nav);nav.before($('#tablePreferenceError'));
@@ -328,6 +328,16 @@ function roundtableMount(f){
  $('#tableEditPreferences').addEventListener('click',()=>{tableEditPreferences();step('1',true)});
  root.dataset.wishPreview='true';
 }
+function tableSyncEntryAccess(f){
+ const entryNote=$('.table-entry-note'),entryConfirm=$('#callDemoPreflight .table-preflight-footer > .primary');
+ if(!entryNote||!entryConfirm)return;
+ const table=f.table,access=salonEntrySummary();
+ entryNote.querySelector('[data-entry-title]').textContent=access.title;entryNote.querySelector('[data-entry-detail]').textContent=access.detail;entryNote.querySelector('[data-entry-options]').hidden=access.included||table.waiting;
+ const blockedAccess=!salonState.started&&access.remaining===0;
+ entryConfirm.textContent=blockedAccess?'Aucun accès disponible':'Confirmer mon entrée →';
+ entryConfirm.disabled=blockedAccess||table.waiting||table.empty||!tablePreferencesValid(tableReadPreferences('table'))||callDemoNow(f)>=tableClosesAt(table.event);
+ table.entrySyncMinute=Math.floor(Date.now()/60000);
+}
 function roundtableRefresh(f){
  if(!f.table||!$('#tableSeats'))return;const table=f.table;for(const id of f.state.seen||[])table.seen.add(id);
  const people=tableCompatible(table.gender,f.state.blocked,table);table.participants=people.map(p=>p.id);if(table.lastPerson!==f.state.personId){table.lastPerson=f.state.personId;table.page=Math.max(0,Math.floor(people.findIndex(p=>p.id===f.state.personId)/8))}
@@ -340,7 +350,8 @@ function roundtableRefresh(f){
  tableSyncThemeMoment(f);
  const preparing=f.state.phase==='preview'||!table.hasStarted;document.querySelector('.roundtable-demo').dataset.wishPreview=String(f.state.phase==='preview'&&!f.waitingPeer&&!table.waiting);$('.conversation-view').hidden=preparing;$('.table-preparation-panel').hidden=!preparing;
  if(preparing){$('#callDemoName').textContent='Le premier bonjour se prépare.';$('#callDemoAvatar').textContent='✧';$('#callDemoPeerLabel').textContent='Aucune personne proposée';$('#callDemoPersonCopy').textContent='Confirmez vos envies pour commencer.'}else{$('#callDemoPersonCopy').textContent='Faites connaissance, par la voix et le regard.'}
- if(table.empty){$('#callDemoName').textContent='Aucun profil compatible';$('#callDemoPersonCopy').textContent='Choisissez un autre genre pour cette démonstration.'}$('#callDemoPreflight .table-preflight-footer > .primary').disabled=table.waiting||table.empty||!tablePreferencesValid(tableReadPreferences('table'))||callDemoNow(f)>=tableClosesAt(table.event);$('#tableEditPreferences').hidden=!table.waiting;
+ if(table.empty){$('#callDemoName').textContent='Aucun profil compatible';$('#callDemoPersonCopy').textContent='Choisissez un autre genre pour cette démonstration.'}
+ tableSyncEntryAccess(f);$('#tableEditPreferences').hidden=!table.waiting;
  const preflight=$('#callDemoPreflight');preflight.querySelector('[data-wish-back]').hidden=!!table.waiting;
  $('#callDemoMode').disabled=!!table.waiting;
  if(table.waiting){preflight.dataset.wishStep='2';preflight.querySelector('[data-step-label]').textContent='Entrée confirmée · En attente du départ'}
@@ -360,7 +371,7 @@ function tableRestart(){const f=callDemoFlow;if(!f?.table||f.state.phase!=='ende
 function tableEditPreferences(){const f=callDemoFlow;if(!f?.table||f.state.phase!=='preview')return;callSessionCancelWait(f);f.table.waiting=false;f.table.preferencesConfirmed=false;callDemoRefresh(f)}
 function tableWaitingClock(f){const el=$('#tableEventCountdown');if(!el||!f.table)return;const now=callDemoNow(f),seconds=Math.max(0,Math.ceil((tableOpensAt(f.table.event)-now)/1000));const expired=f.state.phase==='preview'&&now>=tableClosesAt(f.table.event),root=el.closest('.roundtable-demo');if(expired)f.table.stopCheck?.();root.dataset.wishExpired=String(expired);root.querySelector('.wish-ended').hidden=!expired;el.textContent=now>=tableClosesAt(f.table.event)?'Cet événement est terminé.':seconds>=3600?'Départ dans '+Math.floor(seconds/3600)+' h '+Math.floor(seconds%3600/60)+' min':seconds?'Départ dans '+Math.floor(seconds/60)+' min '+String(seconds%60).padStart(2,'0')+' s':f.table.waiting?'Le salon commence…':'Le salon est ouvert. Confirmez pour entrer.'}
 function tableAdvanceStart(){const f=callDemoFlow;if(!f?.table||!liveStatus?.admin||callDemoNow(f)>=tableOpensAt(f.table.event))return;f.wallStart+=f.table.event.opensAt-callDemoNow(f)+1;callDemoPulse(f);tableWaitingClock(f)}
-function tableSynchronizeEvent(f){if(!f?.table)return;tableRecapSync(f);tableWaitingClock(f);const now=callDemoNow(f);if(f.state.phase==='preview'&&f.table.waiting&&now>=tableOpensAt(f.table.event)&&now<tableClosesAt(f.table.event)){f.table.waiting=false;callDemoStart();return}if(now>=tableClosesAt(f.table.event)&&['date','vote'].includes(f.state.phase)){MomentoConversation.finish(f.state);for(const kind of ['audio','video'])callDemoReleaseDevice(f,kind);callDemoSave(f);callDemoRefresh(f)}else if(now>=tableClosesAt(f.table.event)&&f.state.phase==='preview'){if(f.waitingPeer){callSessionCancelWait(f);callDemoRefresh(f)}$('#callDemoPreflight .table-preflight-footer > .primary').disabled=true;$('#tablePreferenceError').textContent='Cet événement est terminé. Aucun profil n’a été proposé et aucune entrée consommée.';f.table.waiting=false}}
+function tableSynchronizeEvent(f){if(!f?.table)return;if(f.state.phase==='preview'&&!f.waitingPeer&&f.table.entrySyncMinute!==Math.floor(Date.now()/60000))tableSyncEntryAccess(f);tableRecapSync(f);tableWaitingClock(f);const now=callDemoNow(f);if(f.state.phase==='preview'&&f.table.waiting&&now>=tableOpensAt(f.table.event)&&now<tableClosesAt(f.table.event)){f.table.waiting=false;callDemoStart();return}if(now>=tableClosesAt(f.table.event)&&['date','vote'].includes(f.state.phase)){MomentoConversation.finish(f.state);for(const kind of ['audio','video'])callDemoReleaseDevice(f,kind);callDemoSave(f);callDemoRefresh(f)}else if(now>=tableClosesAt(f.table.event)&&f.state.phase==='preview'){if(f.waitingPeer){callSessionCancelWait(f);callDemoRefresh(f)}$('#callDemoPreflight .table-preflight-footer > .primary').disabled=true;$('#tablePreferenceError').textContent='Cet événement est terminé. Aucun profil n’a été proposé et aucune entrée consommée.';f.table.waiting=false}}
 
 function renderRoundtablePreview(){
  const t=MomentoThemes.get(MomentoThemes.selected());

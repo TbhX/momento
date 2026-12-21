@@ -790,7 +790,7 @@ test('call notices distinguish private likes and invitations, and clear at the n
   w.callDemoConfirmSwipe('pass');assert.equal(d.querySelectorAll('.momento-notice[data-call-notice=true]').length,0);
  }finally{w.close()}
 });
-test('rehearsal has three free and nine Signature stickers, with explicit local unlock and no charges or votes',async()=>{
+test('gift catalogue has free gifts, unique prices and individual previews and confirmations without charges or votes',async()=>{
  const v=await experience(true,{},false,'',{mobile:true}),{window:w,document:d,calls}=v;try{
   await openThemedTable(w);w.pauseCallClock();w.tableFilter('all');const toggle=d.querySelector('.call-reaction-toggle'),tray=d.querySelector('#callReactionTray'),effect=d.querySelector('.call-reaction-effect');
   assert.equal(toggle.hidden,true);w.callDemoStart();w.callSessionPeerArrived();assert.equal(toggle.hidden,false);
@@ -798,22 +798,25 @@ test('rehearsal has three free and nine Signature stickers, with explicit local 
   let clock=1000;Object.defineProperty(w.performance,'now',{value:()=>clock});
   const click=selector=>tray.querySelector(selector).click();
   toggle.click();assert.equal(tray.hidden,false);assert.equal(tray.querySelectorAll('[data-reaction]').length,3);assert.equal(tray.querySelectorAll('svg').length,3);
-  click('[data-reaction=hello]');assert.equal(tray.hidden,true);assert.equal(effect.hidden,false);assert.match(effect.textContent,/Bonjour · réaction d’essai/);
-  clock+=1000;toggle.click();click('[data-reaction-tab=signature]');assert.equal(tray.querySelectorAll('[data-reaction]').length,9);assert.equal(tray.querySelectorAll('[aria-label$="verrouillé"]').length,9);
-  click('[data-reaction=rose]');assert.match(tray.textContent,/1,90 €/);assert.match(tray.textContent,/sans débit ni abonnement/);
-  click('[data-reaction-back]');assert.equal(tray.querySelectorAll('[aria-label$="verrouillé"]').length,9);
-  click('[data-reaction=rose]');const confirm=tray.querySelector('[data-reaction-unlock]');confirm.click();confirm.click();assert.equal(tray.querySelectorAll('[aria-label$="verrouillé"]').length,0);assert.match(effect.textContent,/Bonjour/);
-  click('[data-reaction=rose]');assert.equal(tray.hidden,true);assert.match(effect.textContent,/Une rose/);
+  click('[data-reaction=hello]');assert.equal(tray.hidden,true);assert.equal(effect.hidden,false);assert.equal(effect.dataset.gift,'hello');assert.equal(effect.dataset.tier,'free');assert.equal(effect.querySelector('.gift-caption small').textContent,'Réaction d’essai · offerte');
+  clock+=1000;toggle.click();click('[data-reaction-tab=signature]');
+  const cards=[...tray.querySelectorAll('[data-reaction]')],prices=cards.map(card=>Number(card.dataset.price));assert.equal(cards.length,13);assert.equal(new Set(prices).size,13);assert.deepEqual(prices,[19,29,39,49,69,89,119,149,199,249,349,499,699]);assert.deepEqual([...new Set(cards.map(card=>card.dataset.tier))],['signature','rare','exception']);
+  const gradientIds=[...d.querySelectorAll('.call-reaction-toggle svg [id], #callReactionTray svg [id], .call-reaction-effect svg [id]')].map(node=>node.id);assert.equal(new Set(gradientIds).size,gradientIds.length);
+  click('[data-reaction=rose]');assert.match(tray.textContent,/0,49\s*€/);assert.match(tray.textContent,/Aucun débit, aucun abonnement/);
+  click('[data-reaction-back]');assert.equal(tray.querySelectorAll('[data-reaction]').length,13);assert.equal(effect.dataset.gift,'hello');
+  click('[data-reaction=rose]');click('[data-reaction-preview]');assert.equal(effect.dataset.gift,'rose');assert.equal(effect.dataset.preview,'true');assert.equal(effect.querySelector('.gift-caption small').textContent,'Aperçu sans achat');
+  clock+=1000;toggle.click();click('[data-reaction=rose]');const confirm=tray.querySelector('[data-reaction-confirm]');confirm.click();confirm.click();assert.equal(tray.hidden,true);assert.equal(effect.dataset.preview,'false');assert.match(effect.querySelector('.gift-caption small').textContent,/0,49\s*€ simulés/);
+  clock+=1000;toggle.click();click('[data-reaction=rose]');assert.ok(tray.querySelector('[data-reaction-confirm]'));click('[data-reaction-back]');click('[data-reaction=galaxy]');click('[data-reaction-confirm]');assert.equal(effect.dataset.gift,'galaxy');assert.equal(effect.dataset.tier,'exception');assert.equal(effect.style.getPropertyValue('--gift-duration'),'6s');assert.equal(effect.querySelectorAll('.gift-particles i').length,18);assert.match(effect.querySelector('.gift-caption small').textContent,/6,99\s*€/);
   assert.equal(state.personId,peer);assert.equal(state.records[peer].mine,vote);assert.equal(wallet.orders.length,orders);assert.equal(wallet.videoCredits,credits);assert.equal(calls.length,requests);
   clock+=1000;toggle.click();assert.equal(tray.hidden,false);w.callDemoConfirmSwipe('pass');assert.notEqual(state.personId,peer);assert.equal(tray.hidden,true);assert.equal(effect.hidden,true);
   w.callDemoExit();d.querySelector('[data-review-leave]').click();await new Promise(r=>setTimeout(r,0));assert.equal(d.querySelector('#callReactionTray'),null);assert.equal(w.route(),'salon');
  }finally{w.close()}
 });
-test('a late Signature confirmation cannot unlock a later encounter or broadcast and the tray closes on hidden tabs',async()=>{
+test('a stale gift confirmation cannot send to a later encounter and effects close on hidden tabs',async()=>{
  const v=await experience(true),{window:w,document:d}=v;try{
   openCallWithChoices(w);w.pauseCallClock();w.callDemoStart();w.callSessionPeerArrived();
   const toggle=d.querySelector('.call-reaction-toggle'),tray=d.querySelector('#callReactionTray');toggle.click();tray.querySelector('[data-reaction-tab=signature]').click();tray.querySelector('[data-reaction=heart]').click();
-  const stale=tray.querySelector('[data-reaction-unlock]');w.callDemoConfirmSwipe('pass');w.callSessionPeerArrived();stale.click();toggle.click();assert.equal(tray.querySelectorAll('[aria-label$="verrouillé"]').length,9);
+  const stale=tray.querySelector('[data-reaction-confirm]');w.callDemoConfirmSwipe('pass');w.callSessionPeerArrived();stale.click();assert.equal(d.querySelector('.call-reaction-effect').hidden,true);toggle.click();tray.querySelector('[data-reaction=heart]').click();assert.ok(tray.querySelector('[data-reaction-confirm]'));
   Object.defineProperty(d,'hidden',{value:true,configurable:true});d.dispatchEvent(new w.Event('visibilitychange'));assert.equal(tray.hidden,true);assert.equal(d.querySelector('.call-reaction-effect').hidden,true);
  }finally{w.close()}
 });

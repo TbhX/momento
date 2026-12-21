@@ -1,36 +1,118 @@
-/* Momento's pastel, illustrated stickers sit inside the call, away from the action dock. */
+/* A little gift bar within the call, with illustrated cards and a stage-wide, non-interactive animation. */
 .call-moment-top-actions .call-reaction-toggle{display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:4px 9px;white-space:nowrap;min-width:44px}
 .call-reaction-toggle[hidden],.call-reaction-tray[hidden],.call-reaction-effect[hidden]{display:none!important}
 .call-reaction-toggle svg{width:24px;height:24px}
-.call-reaction-tray{--sticker-ink:#4f344c;position:absolute;z-index:10;left:8px;bottom:8px;width:min(350px,calc(100% - 16px));max-height:calc(100% - 16px);box-sizing:border-box;overflow:auto;overscroll-behavior:contain;padding:10px 12px;border:1px solid #e8cfdf;border-radius:20px;box-shadow:0 12px 30px #22203650;background:linear-gradient(145deg,#fff8f8,#f2f3fd);color:var(--sticker-ink);text-align:left;touch-action:pan-y}
+.call-reaction-tray{--sticker-ink:#4f344c;position:absolute;z-index:10;left:8px;bottom:8px;width:min(390px,calc(100% - 16px));max-height:calc(100% - 16px);box-sizing:border-box;overflow:auto;overscroll-behavior:contain;padding:10px 12px;border:1px solid #e8cfdf;border-radius:20px;box-shadow:0 12px 30px #22203650;background:linear-gradient(145deg,#fff8f8,#f2f3fd);color:var(--sticker-ink);text-align:left;touch-action:pan-y}
 .reaction-tray-head{position:sticky;top:-10px;display:flex;align-items:center;justify-content:space-between;gap:6px;z-index:1;background:#fcf4f8;border-radius:10px;padding-left:4px}
+.reaction-tray-head div{display:grid;gap:2px;min-width:0}
 .reaction-tray-head strong{font-size:15px;line-height:1.3}
+.reaction-tray-head small{font-size:11px;color:#70526b}
 .reaction-tray-head button{border:0;background:none;color:inherit;width:44px;min-height:44px;font-size:23px}
-.reaction-set-title{display:flex;align-items:baseline;justify-content:space-between;gap:5px;margin:6px 0;font-size:12px;line-height:1.3;flex-wrap:wrap}
-.reaction-set-title span{font-size:10px;color:#70526b}
-.reaction-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-.reaction-sticker{position:relative;display:grid;justify-items:center;align-content:center;gap:2px;min-height:54px;padding:3px 2px;background:#ffffffb8;border:1px solid #e7d8e6;border-radius:12px;color:var(--sticker-ink);font:inherit;line-height:1.1;cursor:pointer;min-width:0}
-.reaction-sticker svg{width:34px;height:34px;filter:drop-shadow(0 2px 2px #61465c18)}
-.reaction-sticker span{font-size:10px;max-width:100%;overflow-wrap:anywhere}
-.reaction-sticker small{position:absolute;top:3px;right:4px;font-size:12px;color:#895372}
-.reaction-sticker:hover,.reaction-sticker:focus-visible{background:#ffedf3;border-color:#a66a91}
-.reaction-local-note{margin:8px 0 0;font-size:11px;line-height:1.35;color:#70526b}
-.reaction-quote{display:grid;justify-items:center;gap:6px;text-align:center;padding:5px 3px}
-.reaction-quote svg{width:58px;height:58px}
-.reaction-quote p{margin:0;font-size:12px;line-height:1.45;color:#70526b}
-.reaction-quote b{font-size:19px;color:#7a385b}
-.reaction-quote b small{font-size:11px;font-weight:400}
-.reaction-quote button{width:100%;min-height:44px;font-size:12px}
-.call-reaction-tray button:focus-visible,.call-reaction-toggle:focus-visible{outline:2px solid #945670;outline-offset:1px}
-.call-reaction-effect{position:absolute;z-index:9;left:50%;bottom:16%;transform:translateX(-50%);display:grid;justify-items:center;gap:7px;max-width:90%;pointer-events:none;color:#542942;animation:reaction-pop 2.6s ease both}
-.call-reaction-effect svg{width:clamp(64px,18vw,108px);height:auto;filter:drop-shadow(0 5px 10px #301f5066)}
-.call-reaction-effect>span{padding:7px 12px;background:#fff2f8f2;box-shadow:0 4px 16px #22203633;border-radius:20px;text-align:center;font-size:13px;font-weight:600;white-space:normal}
-.call-reaction-effect small{font-size:11px;font-weight:400}
-@keyframes reaction-pop{0%{opacity:0;transform:translate(-50%,18px) scale(.75)}15%{opacity:1;transform:translate(-50%,0) scale(1.05)}26%,80%{opacity:1;transform:translate(-50%,-4px) scale(1)}100%{opacity:0;transform:translate(-50%,-27px) scale(.92)}}
-@media(min-height:740px){.reaction-sticker{min-height:64px}.reaction-sticker svg{width:40px;height:40px}}
-@media(max-width:700px){.call-moment-top-actions .call-reaction-toggle{padding-inline:7px;gap:2px}.call-reaction-toggle span{font-size:10px}.call-reaction-tray{width:min(360px,calc(100% - 16px))}}
-@media(prefers-reduced-motion:reduce){.call-reaction-effect{animation:none}}
 .reaction-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;background:#eadfe9;border-radius:12px}
 .reaction-tabs button{min-width:0;min-height:44px;background:transparent;color:#654761;border:1px solid transparent;border-radius:9px;font-size:12px;font-weight:600;white-space:normal;padding:5px}
 .reaction-tabs button[aria-pressed="true"]{background:#fffafc;border-color:#e3cce0;box-shadow:0 2px 6px #62496112}
 .reaction-tabs small{font-size:10px;color:#795875;margin-left:2px}
+.reaction-set-title{display:flex;align-items:baseline;justify-content:space-between;gap:5px;margin:9px 0 6px;font-size:11px;line-height:1.3;flex-wrap:wrap}
+.reaction-set-title span{font-size:10px;color:#70526b}
+.reaction-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.reaction-sticker{position:relative;display:grid;justify-items:center;align-content:center;gap:3px;min-height:98px;padding:7px 3px;background:linear-gradient(150deg,#fff,#fff1f6);border:1px solid #e7d8e6;border-radius:13px;color:var(--sticker-ink);font:inherit;line-height:1.2;cursor:pointer;min-width:0}
+.reaction-sticker[data-tier="rare"]{background:linear-gradient(145deg,#fcf3ff,#e6effc);border-color:#d5c8ee}
+.reaction-sticker[data-tier="exception"]{background:linear-gradient(145deg,#fff5d9,#ebdff9);border-color:#e7c793}
+.reaction-sticker svg{width:46px;height:46px;filter:drop-shadow(0 3px 3px #61465c30)}
+.reaction-sticker span{font-size:11px;max-width:100%;overflow-wrap:anywhere;line-height:1.2}
+.reaction-sticker b{font-size:12px;color:#713d62;white-space:nowrap}
+.reaction-sticker small{font-size:9px;font-weight:600;color:#795875;letter-spacing:.025em}
+.reaction-sticker[data-tier="exception"] small{color:#785017}
+.reaction-sticker:hover,.reaction-sticker:focus-visible{background:#ffedf3;border-color:#a66a91}
+.reaction-local-note{margin:8px 0 0;font-size:11px;line-height:1.35;color:#70526b}
+.reaction-quote{display:grid;justify-items:center;gap:7px;text-align:center;padding:8px 3px}
+.reaction-quote-art{display:grid;place-items:center;background:radial-gradient(circle,#fff6e2,#eddbf5 65%,transparent 72%);width:84px;height:84px}
+.reaction-quote svg{width:72px;height:72px;filter:drop-shadow(0 5px 5px #61465c35)}
+.reaction-quote p{margin:0;font-size:12px;line-height:1.45;color:#70526b}
+.reaction-quote b{font-size:19px;color:#7a385b}
+.reaction-quote b small{display:block;font-size:11px;font-weight:400}
+.reaction-quote button{width:100%;min-height:44px;font-size:12px}
+.call-reaction-tray button:focus-visible,.call-reaction-toggle:focus-visible{outline:2px solid #945670;outline-offset:1px}
+/* Effects are clipped to the call stage, never capture gestures, never play sound. */
+.call-reaction-effect{position:absolute;inset:0;z-index:9;overflow:hidden;border-radius:inherit;pointer-events:none;color:#542942;--gift-duration:3s;--gift-glow:#ffc3df;--gift-accent:#ffe4a8;isolation:isolate}
+.call-reaction-effect *{pointer-events:none}
+.call-reaction-effect[data-tier="rare"]{--gift-glow:#d7baff;--gift-accent:#b9e8ff}
+.call-reaction-effect[data-tier="exception"]{--gift-glow:#e9bcff;--gift-accent:#ffe0a2}
+.gift-scene,.gift-halo,.gift-particles{position:absolute;inset:0;overflow:hidden}
+.gift-scene{animation:gift-scene var(--gift-duration) ease both}
+.gift-halo{background:radial-gradient(ellipse at 50% 45%,var(--gift-glow),transparent 66%);opacity:.28;animation:gift-halo var(--gift-duration) ease both}
+.call-reaction-effect[data-tier="free"] .gift-halo{opacity:.13}
+.call-reaction-effect[data-tier="exception"] .gift-halo{opacity:.4;background:radial-gradient(ellipse at 50% 45%,#fff0c8 2%,var(--gift-glow) 23%,#a58af34d 49%,transparent 77%)}
+.call-reaction-effect:is([data-tier="rare"],[data-tier="exception"]) .gift-halo::before,.call-reaction-effect[data-tier="exception"] .gift-halo::after{content:"";position:absolute;left:50%;top:44%;box-sizing:border-box;width:min(76%,300px);aspect-ratio:1;border:2px solid var(--gift-accent);border-radius:50%;box-shadow:0 0 18px var(--gift-glow),inset 0 0 22px var(--gift-accent);animation:gift-orbit var(--gift-duration) ease-in-out both}
+.call-reaction-effect[data-tier="exception"] .gift-halo::after{width:min(90%,420px);border-style:dashed;animation-name:gift-orbit-two}
+.gift-hero{position:absolute;left:50%;top:44%;width:min(42%,170px);height:min(64%,170px);display:grid;place-items:center;transform:translate(-50%,-50%);animation:gift-arrive var(--gift-duration) cubic-bezier(.2,.8,.25,1) both}
+.gift-hero svg{width:100%;height:100%;filter:drop-shadow(0 7px 12px #36234466) drop-shadow(0 0 14px var(--gift-glow))}
+.call-reaction-effect[data-tier="free"] .gift-hero{width:min(26%,90px);height:min(42%,90px);top:56%}
+.call-reaction-effect[data-tier="rare"] .gift-hero{width:min(52%,220px);height:min(68%,220px)}
+.call-reaction-effect[data-tier="exception"] .gift-hero{width:min(64%,280px);height:min(72%,280px)}
+.gift-caption{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);box-sizing:border-box;display:grid;gap:2px;padding:7px 14px;border:1px solid #fff9;border-radius:18px;background:#fff2f8f2;box-shadow:0 4px 16px #22203633;color:#542942;text-align:center;line-height:1.25}
+.gift-caption b{font-size:13px}
+.gift-caption small{font-size:10px}
+.gift-particles i{position:absolute;left:var(--x);top:var(--y);--x:12%;--y:20%;--dx:-14px;--dy:-12px;--scale:1;display:grid;place-items:center;width:22px;height:22px;color:var(--gift-accent);font:normal 23px/1 system-ui,sans-serif;text-shadow:0 0 8px var(--gift-glow),0 2px 5px #5d376daa;opacity:0;animation:gift-particle var(--gift-duration) ease both}
+.gift-particles i:nth-child(2){--x:82%;--y:12%;--dx:16px;--dy:-15px;--scale:.8}
+.gift-particles i:nth-child(3){--x:21%;--y:66%;--dx:-18px;--dy:16px;--scale:1.2}
+.gift-particles i:nth-child(4){--x:73%;--y:76%;--dx:20px;--dy:13px}
+.gift-particles i:nth-child(5){--x:42%;--y:13%;--dx:2px;--dy:-22px;--scale:.75}
+.gift-particles i:nth-child(6){--x:89%;--y:52%;--dx:15px;--dy:2px}
+.gift-particles i:nth-child(7){--x:8%;--y:46%;--dx:-15px;--dy:-4px;--scale:.7}
+.gift-particles i:nth-child(8){--x:62%;--y:21%;--dx:7px;--dy:-20px}
+.gift-particles i:nth-child(9){--x:34%;--y:80%;--dx:-9px;--dy:17px}
+.gift-particles i:nth-child(10){--x:79%;--y:42%;--dx:24px;--dy:-8px;--scale:.75}
+.gift-particles i:nth-child(11){--x:19%;--y:34%;--dx:-24px;--dy:-8px}
+.gift-particles i:nth-child(12){--x:52%;--y:74%;--dx:4px;--dy:22px;--scale:.65}
+.gift-particles i:nth-child(13){--x:91%;--y:70%;--dx:8px;--dy:12px;--scale:.9}
+.gift-particles i:nth-child(14){--x:28%;--y:9%;--dx:-10px;--dy:-10px;--scale:.7}
+.gift-particles i:nth-child(15){--x:5%;--y:82%;--dx:18px;--dy:-25px}
+.gift-particles i:nth-child(16){--x:92%;--y:25%;--dx:-18px;--dy:-15px}
+.gift-particles i:nth-child(17){--x:12%;--y:7%;--dx:16px;--dy:20px;--scale:.7}
+.gift-particles i:nth-child(18){--x:61%;--y:91%;--dx:0px;--dy:-22px}
+.gift-particles i:nth-child(3n){color:var(--gift-glow)}
+.call-reaction-effect:is([data-gift="rose"],[data-gift="bouquet"]) .gift-particles i{width:13px;height:20px;border-radius:70% 25% 60% 35%;background:linear-gradient(135deg,#fff1f5,#df76a7);font-size:0;box-shadow:0 2px 6px #62345344;animation-name:gift-petal}
+.call-reaction-effect[data-gift="butterfly"] .gift-particles i{font-size:18px;animation-name:gift-wing}
+.call-reaction-effect:is([data-gift="coffee"],[data-gift="flame"]) .gift-particles i{animation-name:gift-rise}
+.call-reaction-effect[data-gift="hello"] .gift-hero{animation-name:gift-wave}
+.call-reaction-effect[data-gift="smile"] .gift-hero{animation-name:gift-bounce}
+.call-reaction-effect:is([data-gift="thanks"],[data-gift="heart"]) .gift-hero{animation-name:gift-heart}
+.call-reaction-effect[data-gift="spark"] .gift-hero{animation-name:gift-spark}
+.call-reaction-effect[data-gift="coffee"] .gift-hero{animation-name:gift-coffee}
+.call-reaction-effect[data-gift="rose"] .gift-hero{animation-name:gift-rose}
+.call-reaction-effect[data-gift="star"] .gift-hero{animation-name:gift-star}
+.call-reaction-effect[data-gift="vinyl"] .gift-hero svg{animation:gift-spin var(--gift-duration) ease-in-out both}
+.call-reaction-effect[data-gift="butterfly"] .gift-hero{animation-name:gift-butterfly}
+.call-reaction-effect[data-gift="flame"] .gift-hero{animation-name:gift-flame}
+.call-reaction-effect[data-gift="moon"] .gift-hero{animation-name:gift-moon}
+.call-reaction-effect[data-gift="bouquet"] .gift-hero{animation-name:gift-bouquet}
+.call-reaction-effect[data-gift="diamond"] .gift-hero{animation-name:gift-diamond}
+.call-reaction-effect[data-gift="fireworks"] .gift-hero{animation-name:gift-fireworks}
+.call-reaction-effect[data-gift="galaxy"] .gift-hero{animation-name:gift-galaxy}
+@keyframes gift-scene{0%,100%{opacity:0}10%,80%{opacity:1}}
+@keyframes gift-halo{0%{transform:scale(.3)}24%{transform:scale(1.05)}100%{transform:scale(1.3)}}
+@keyframes gift-orbit{0%{transform:translate(-50%,-50%) scale(.1) rotate(-35deg)}30%{transform:translate(-50%,-50%) scale(1) rotate(25deg) scaleY(.65)}100%{transform:translate(-50%,-50%) scale(1.2) rotate(160deg) scaleY(.75)}}
+@keyframes gift-orbit-two{0%{transform:translate(-50%,-50%) scale(.15) rotate(35deg)}35%{transform:translate(-50%,-50%) scale(1) rotate(-30deg) scaleY(.5)}100%{transform:translate(-50%,-50%) scale(1.2) rotate(-150deg) scaleY(.8)}}
+@keyframes gift-arrive{0%{transform:translate(-50%,-15%) scale(.35)}25%,75%{transform:translate(-50%,-50%) scale(1)}100%{transform:translate(-50%,-65%) scale(.85)}}
+@keyframes gift-particle{0%,8%{opacity:0;transform:translate(0,12px) scale(.1)}24%,62%{opacity:.95;transform:translate(0,0) scale(var(--scale))}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.5)}}
+@keyframes gift-petal{0%{opacity:0;transform:translate(0,-48px) rotate(0) scale(.4)}25%{opacity:.85}75%{opacity:.8}100%{opacity:0;transform:translate(var(--dx),55px) rotate(145deg) scale(.8)}}
+@keyframes gift-wing{0%{opacity:0;transform:translate(-35px,35px) scale(.2)}30%{opacity:.9;transform:translate(0,0) scale(var(--scale)) rotate(-20deg)}72%{opacity:.8;transform:translate(13px,-12px) rotate(18deg)}100%{opacity:0;transform:translate(40px,-45px) scale(.6)}}
+@keyframes gift-rise{0%{opacity:0;transform:translate(0,40px) scale(.5)}35%,65%{opacity:.8;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(8px,-45px) scale(.65)}}
+@keyframes gift-wave{0%{transform:translate(-50%,-20%) rotate(-18deg) scale(.5)}25%,65%{transform:translate(-50%,-50%) rotate(18deg)}45%,85%{transform:translate(-50%,-50%) rotate(-18deg)}100%{transform:translate(-50%,-65%) scale(.8)}}
+@keyframes gift-bounce{0%{transform:translate(-50%,-10%) scale(.5)}28%{transform:translate(-50%,-65%) scale(1.08)}50%,80%{transform:translate(-50%,-50%) scale(1)}100%{transform:translate(-50%,-75%) scale(.8)}}
+@keyframes gift-heart{0%{transform:translate(-50%,-30%) scale(.2)}20%,47%{transform:translate(-50%,-50%) scale(1.12)}32%,65%,80%{transform:translate(-50%,-50%) scale(1)}100%{transform:translate(-50%,-75%) scale(.85)}}
+@keyframes gift-spark{0%{transform:translate(-50%,-50%) rotate(-90deg) scale(.1)}30%{transform:translate(-50%,-50%) rotate(22deg) scale(1.1)}72%{transform:translate(-50%,-50%) rotate(0) scale(1)}100%{transform:translate(-50%,-50%) rotate(45deg) scale(.6)}}
+@keyframes gift-coffee{0%{transform:translate(-90%,-10%) rotate(-15deg) scale(.6)}28%,72%{transform:translate(-50%,-50%) rotate(0) scale(1)}100%{transform:translate(-30%,-65%) rotate(10deg) scale(.9)}}
+@keyframes gift-rose{0%{transform:translate(-50%,10%) rotate(-10deg) scale(.3)}35%{transform:translate(-50%,-50%) rotate(0) scale(1.08)}75%{transform:translate(-50%,-50%) scale(1)}100%{transform:translate(-50%,-60%) rotate(9deg) scale(.95)}}
+@keyframes gift-star{0%{transform:translate(-50%,-50%) rotate(-144deg) scale(.15)}42%{transform:translate(-50%,-50%) rotate(8deg) scale(1.15)}78%{transform:translate(-50%,-50%) rotate(-8deg) scale(1)}100%{transform:translate(-50%,-60%) rotate(20deg) scale(.75)}}
+@keyframes gift-spin{0%{transform:rotate(-60deg)}100%{transform:rotate(540deg)}}
+@keyframes gift-butterfly{0%{transform:translate(-120%,5%) rotate(-30deg) scale(.3)}28%{transform:translate(-65%,-75%) rotate(18deg) scaleX(.8)}56%{transform:translate(-35%,-50%) rotate(-12deg) scaleX(1)}75%{transform:translate(-50%,-50%) scaleX(.8)}100%{transform:translate(35%,-110%) rotate(25deg) scale(.45)}}
+@keyframes gift-flame{0%{transform:translate(-50%,0) scale(.3)}25%{transform:translate(-50%,-50%) scale(1.06,1.15)}46%,73%{transform:translate(-50%,-50%) scale(1,1.04)}61%{transform:translate(-50%,-50%) scale(.96,1.13)}100%{transform:translate(-50%,-80%) scale(.8)}}
+@keyframes gift-moon{0%{transform:translate(-115%,0) rotate(-35deg) scale(.4)}31%{transform:translate(-60%,-65%) rotate(9deg)}67%{transform:translate(-45%,-50%) rotate(-8deg)}100%{transform:translate(8%,-85%) rotate(20deg) scale(.7)}}
+@keyframes gift-bouquet{0%{transform:translate(-50%,12%) scale(.35)}28%{transform:translate(-50%,-50%) scale(1.15)}50%{transform:translate(-50%,-50%) rotate(-5deg) scale(1)}75%{transform:translate(-50%,-50%) rotate(5deg)}100%{transform:translate(-50%,-60%) scale(.95)}}
+@keyframes gift-diamond{0%{transform:translate(-50%,-50%) rotate(-35deg) scale(.15)}30%{transform:translate(-50%,-50%) rotate(0) scale(1.12)}56%{transform:translate(-50%,-50%) rotateY(44deg) scale(1)}78%{transform:translate(-50%,-50%) rotateY(-26deg) scale(1.06)}100%{transform:translate(-50%,-65%) scale(.8)}}
+@keyframes gift-fireworks{0%{transform:translate(-50%,-50%) scale(.1)}30%{transform:translate(-50%,-50%) rotate(25deg) scale(1.08)}65%{transform:translate(-50%,-50%) rotate(95deg) scale(.93)}100%{transform:translate(-50%,-50%) rotate(145deg) scale(1.15)}}
+@keyframes gift-galaxy{0%{transform:translate(-50%,-50%) rotate(-60deg) scale(.1)}32%{transform:translate(-50%,-50%) rotate(12deg) scale(1.1)}68%{transform:translate(-50%,-50%) rotate(-12deg) scale(1)}100%{transform:translate(-50%,-50%) rotate(70deg) scale(.6)}}
+@media(max-width:700px){.call-moment-top-actions .call-reaction-toggle{padding-inline:7px;gap:2px}.call-reaction-toggle span{font-size:10px}.reaction-sticker{min-height:94px}.reaction-sticker svg{width:40px;height:40px}}
+@media(prefers-reduced-motion:reduce){.gift-scene,.gift-halo,.gift-halo::before,.gift-halo::after,.gift-hero,.gift-hero svg{animation:none!important}.gift-particles{display:none}}

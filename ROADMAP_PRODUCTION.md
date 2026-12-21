@@ -1,5 +1,13 @@
 # Momento — travaux de production
 
+## 21 décembre 2026 — Bar à cadeaux animés en appel
+
+Évolution des émojis : trois attentions offertes et treize cadeaux à la carte, répartis en Signature, Rare et Exception, de 0,19 à 6,99 € par envoi (prix indicatifs). Chaque cadeau possède une illustration vectorielle originale, une animation propre à son thème et une durée de 2,8 à 6 secondes pour les cadeaux payants. Plus la collection est exclusive, plus le halo, les particules et le visuel occupent la vidéo. Effet unique à la fois, sans son ni interception des commandes, mouvement réduit respecté. Aperçu gratuit de chaque cadeau, puis confirmation distincte de chaque envoi fictif : le précédent pack est remplacé.
+
+Les prix et animations appartiennent au catalogue local, sans transaction, déverrouillage d’abonnement, modification du portefeuille ou transmission à un membre. Les confirmations périmées, la rotation, la sortie et le masquage de l’onglet sont gérés. Avant toute ouverture : catalogue et tarifs faisant autorité côté serveur, consentement et règles anti-abus, débit explicite et idempotent, transport restreint au binôme, tests à deux appareils. Aucun changement de migration, MFA, droit, achat ou drapeau d’ouverture.
+
+Contrôles : 695 tests locaux réussis, build Pages réussi ; les deux ressources sont identiques aux sources. Planche des illustrations rendue et relue avec Inkscape. Chromium local indisponible : animation CSS et interactions sur téléphone physique restent à contrôler. Aucun avis connu signalé par pnpm audit --prod.
+
 ## 21 décembre 2026 — Alertes visuelles et petites attentions en appel
 
 Étape 06 : notifications avec pictogramme, intitulé et contraste distinct pour les likes privés, demandes, confirmations et échéances ; encart de choix avec cœur, invitation ou chrono selon le contexte. Les alertes restent non modales, fermables et bornées à trois ; les avis d'un duo disparaissent à la rotation ou à la sortie. Les commandes et le chrono restent accessibles, y compris si la fiche est ouverte. La restriction caméra reste lisible sur le dock compact.

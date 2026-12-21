@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 21 décembre 2026 — Comparer les cadeaux pendant le duo
+
+Sélectionner un cadeau tarifé lance son aperçu gratuit sur la vidéo. Un bandeau compact conserve le nom, la catégorie, le rang et la confirmation au prix du cadeau affiché. Précédent, suivant et Revoir restent disponibles après l’animation. Retour à la grille sur la dernière carte ; fermeture ou changement de personne efface l’aperçu. Le feu d’artifice se déploie en trois salves. Les trois attentions gratuites restent directes.
+
+696 tests locaux réussis, build Pages réussi, ressources JS et CSS identiques aux sources, aucun avis connu avec pnpm audit --prod. Chromium local indisponible. Régression DOM : passage du premier au dernier cadeau et retour, prix, focus, aperçu sans transaction, ancien bouton inactif, confirmation du choix courant, fermeture et rotation. Aucun changement de droits ou de service distant. Les essais sur téléphone et le transport entre deux membres restent à valider avant tout envoi réel.
+
 ## 21 décembre 2026 — Bar à cadeaux animés en appel
 
 Évolution des émojis : trois attentions offertes et treize cadeaux à la carte, répartis en Signature, Rare et Exception, de 0,19 à 6,99 € par envoi (prix indicatifs). Chaque cadeau possède une illustration vectorielle originale, une animation propre à son thème et une durée de 2,8 à 6 secondes pour les cadeaux payants. Plus la collection est exclusive, plus le halo, les particules et le visuel occupent la vidéo. Effet unique à la fois, sans son ni interception des commandes, mouvement réduit respecté. Aperçu gratuit de chaque cadeau, puis confirmation distincte de chaque envoi fictif : le précédent pack est remplacé.

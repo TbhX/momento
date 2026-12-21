@@ -802,14 +802,30 @@ test('gift catalogue has free gifts, unique prices and individual previews and c
   clock+=1000;toggle.click();click('[data-reaction-tab=signature]');
   const cards=[...tray.querySelectorAll('[data-reaction]')],prices=cards.map(card=>Number(card.dataset.price));assert.equal(cards.length,13);assert.equal(new Set(prices).size,13);assert.deepEqual(prices,[19,29,39,49,69,89,119,149,199,249,349,499,699]);assert.deepEqual([...new Set(cards.map(card=>card.dataset.tier))],['signature','rare','exception']);
   const gradientIds=[...d.querySelectorAll('.call-reaction-toggle svg [id], #callReactionTray svg [id], .call-reaction-effect svg [id]')].map(node=>node.id);assert.equal(new Set(gradientIds).size,gradientIds.length);
-  click('[data-reaction=rose]');assert.match(tray.textContent,/0,49\s*€/);assert.match(tray.textContent,/Aucun débit, aucun abonnement/);
-  click('[data-reaction-back]');assert.equal(tray.querySelectorAll('[data-reaction]').length,13);assert.equal(effect.dataset.gift,'hello');
+  click('[data-reaction=rose]');assert.match(tray.textContent,/0,49\s*€/);assert.match(tray.textContent,/aucun débit ni envoi réel/);assert.equal(effect.dataset.preview,'true');
+  click('[data-reaction-back]');assert.equal(tray.querySelectorAll('[data-reaction]').length,13);assert.equal(effect.hidden,true);assert.equal(d.activeElement.dataset.reaction,'rose');
   click('[data-reaction=rose]');click('[data-reaction-preview]');assert.equal(effect.dataset.gift,'rose');assert.equal(effect.dataset.preview,'true');assert.equal(effect.querySelector('.gift-caption small').textContent,'Aperçu sans achat');
-  clock+=1000;toggle.click();click('[data-reaction=rose]');const confirm=tray.querySelector('[data-reaction-confirm]');confirm.click();confirm.click();assert.equal(tray.hidden,true);assert.equal(effect.dataset.preview,'false');assert.match(effect.querySelector('.gift-caption small').textContent,/0,49\s*€ simulés/);
+  clock+=1000;assert.equal(tray.hidden,false);const confirm=tray.querySelector('[data-reaction-confirm]');confirm.click();confirm.click();assert.equal(tray.hidden,true);assert.equal(effect.dataset.preview,'false');assert.match(effect.querySelector('.gift-caption small').textContent,/0,49\s*€ simulés/);
   clock+=1000;toggle.click();click('[data-reaction=rose]');assert.ok(tray.querySelector('[data-reaction-confirm]'));click('[data-reaction-back]');click('[data-reaction=galaxy]');click('[data-reaction-confirm]');assert.equal(effect.dataset.gift,'galaxy');assert.equal(effect.dataset.tier,'exception');assert.equal(effect.style.getPropertyValue('--gift-duration'),'6s');assert.equal(effect.querySelectorAll('.gift-particles i').length,18);assert.match(effect.querySelector('.gift-caption small').textContent,/6,99\s*€/);
   assert.equal(state.personId,peer);assert.equal(state.records[peer].mine,vote);assert.equal(wallet.orders.length,orders);assert.equal(wallet.videoCredits,credits);assert.equal(calls.length,requests);
   clock+=1000;toggle.click();assert.equal(tray.hidden,false);w.callDemoConfirmSwipe('pass');assert.notEqual(state.personId,peer);assert.equal(tray.hidden,true);assert.equal(effect.hidden,true);
   w.callDemoExit();d.querySelector('[data-review-leave]').click();await new Promise(r=>setTimeout(r,0));assert.equal(d.querySelector('#callReactionTray'),null);assert.equal(w.route(),'salon');
+ }finally{w.close()}
+});
+test('gift browsing previews each price without sending and keeps navigation focus',async()=>{
+ const v=await experience(true),{window:w,document:d}=v;try{
+  openCallWithChoices(w);w.pauseCallClock();w.callDemoStart();w.callSessionPeerArrived();
+  const tray=d.querySelector('#callReactionTray'),effect=d.querySelector('.call-reaction-effect');
+  const click=selector=>tray.querySelector(selector).click();
+  d.querySelector('.call-reaction-toggle').click();click('[data-reaction-tab=signature]');click('[data-reaction=heart]');
+  const stale=tray.querySelector('[data-reaction-confirm]');
+  click('[data-step="-1"]');stale.click();
+  assert.equal(effect.dataset.gift,'galaxy');assert.equal(effect.dataset.preview,'true');assert.equal(d.activeElement.dataset.step,'-1');
+  assert.match(tray.querySelector('[data-reaction-confirm]').textContent,/6,99\s*€/);
+  click('[data-step="1"]');assert.equal(effect.dataset.gift,'heart');assert.equal(d.activeElement.dataset.step,'1');
+  click('[data-reaction-confirm]');assert.equal(effect.dataset.preview,'false');assert.match(effect.textContent,/0,19\s*€/);
+  d.querySelector('.call-reaction-toggle').click();click('[data-reaction=rose]');click('[data-reaction-close]');
+  assert.equal(effect.hidden,true);assert.equal(tray.hidden,true);
  }finally{w.close()}
 });
 test('a stale gift confirmation cannot send to a later encounter and effects close on hidden tabs',async()=>{

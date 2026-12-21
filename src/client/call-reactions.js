@@ -22,6 +22,7 @@ const MomentoReactions=(()=>{
  const prices=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'});
  const price=cents=>cents?prices.format(cents/100):'Offert';
  const entries=Object.entries(catalogue);
+ const paidIds=entries.filter(([,g])=>g.cents).map(([id])=>id);
  const counts={free:entries.filter(([,g])=>!g.cents).length,signature:entries.filter(([,g])=>g.cents).length};
  let artSequence=0;
  const gradients={
@@ -47,26 +48,41 @@ const MomentoReactions=(()=>{
   const currentTurn=()=>f.state.personId+':'+f.state.round;
   const allowed=()=>callDemoAlive(f)&&!callDemoHidden()&&!f.waitingPeer&&['date','private','continued'].includes(f.state.phase)&&!document.querySelector('#modal')?.open&&!f.table?.callMinimized;
   function clearEffect(){clearTimeout(effectTimer);if(!effect.hidden||effect.firstChild){effect.hidden=true;effect.replaceChildren()}}
-  function close(restore=true){if(tray.hidden)return;const focused=tray.contains(document.activeElement);quote=null;tray.hidden=true;tray.replaceChildren();toggle.setAttribute('aria-expanded','false');if(focused&&restore&&!toggle.hidden)toggle.focus({preventScroll:true})}
+  function close(restore=true){if(tray.hidden)return;const focused=tray.contains(document.activeElement);if(quote)clearEffect();quote=null;tray.hidden=true;tray.replaceChildren();toggle.setAttribute('aria-expanded','false');if(focused&&restore&&!toggle.hidden)toggle.focus({preventScroll:true})}
   function grid(paid){return entries.filter(([,item])=>!!item.cents===paid).map(([id,item])=>'<button type="button" class="reaction-sticker" data-reaction="'+id+'" data-tier="'+item.tier+'" data-price="'+item.cents+'" aria-label="'+item.name+' · '+price(item.cents)+(item.cents?' par envoi':'')+'">'+art(id)+'<span>'+item.name+'</span><b>'+price(item.cents)+'</b>'+(item.cents?'<small>'+tiers[item.tier]+'</small>':'')+'</button>').join('')}
   function render(){
    const heading='<div class="reaction-tray-head"><div><strong>Le bar à cadeaux</strong><small>Les petites attentions Momento</small></div><button type="button" data-reaction-close aria-label="Fermer les cadeaux">×</button></div>';
    const item=quote&&catalogue[quote.id];
-   tray.innerHTML=heading+(item?'<div class="reaction-quote" data-tier="'+item.tier+'"><span class="reaction-quote-art">'+art(quote.id)+'</span><strong>'+item.name+' · '+tiers[item.tier]+'</strong><p>'+item.detail+'</p><b>'+price(quote.cents)+' <small>par envoi · prix indicatif</small></b><p>Envoi simulé. Aucun débit, aucun abonnement et aucun cadeau transmis à un membre.</p><button type="button" class="primary" data-reaction-confirm>Simuler l’envoi · '+price(quote.cents)+'</button><button type="button" class="secondary" data-reaction-preview>Voir l’animation gratuitement</button><button type="button" class="secondary" data-reaction-back>Retour</button><p class="reaction-feedback" role="status"></p></div>':'<div class="reaction-tabs" aria-label="Collections"><button type="button" data-reaction-tab="free" aria-pressed="'+(tab==='free')+'">Offerts <small>'+counts.free+'</small></button><button type="button" data-reaction-tab="signature" aria-pressed="'+(tab==='signature')+'">✧ Cadeaux animés <small>'+counts.signature+'</small></button></div><div class="reaction-set-title"><b>'+(tab==='free'?'Pour briser la glace':'Du petit cœur au grand spectacle')+'</b><span>'+(tab==='free'?'Gratuit':'Prix par envoi · indicatifs')+'</span></div><div class="reaction-grid">'+grid(tab==='signature')+'</div><p class="reaction-local-note">Essai local · aucune transaction ni envoi réel.</p>');
+   tray.classList.toggle('gift-picker',!!item);
+   if(item){
+    tray.innerHTML='<div class="gift-browser">'+
+     '<button type="button" data-reaction-back aria-label="Retour à la collection">‹ Tous</button>'+
+     '<span aria-live="polite"><strong>'+item.name+'</strong><small>'+tiers[item.tier]+' · '+(paidIds.indexOf(quote.id)+1)+' / '+paidIds.length+'</small></span>'+
+     '<button type="button" data-reaction-close aria-label="Fermer les cadeaux">×</button></div>'+
+     '<div class="gift-controls"><button type="button" data-step="-1" aria-label="Cadeau précédent">‹</button>'+
+     '<button type="button" data-reaction-preview aria-label="Rejouer gratuitement : '+item.detail+'">↻ Revoir</button>'+
+     '<button type="button" class="primary" data-reaction-confirm>Simuler l’envoi · '+price(quote.cents)+'</button>'+
+     '<button type="button" data-step="1" aria-label="Cadeau suivant">›</button></div>'+
+     '<p class="reaction-feedback" role="status">Aperçu gratuit · aucun débit ni envoi réel</p>';
+    tray.scrollTop=0;return
+   }
+   tray.innerHTML=heading+'<div class="reaction-tabs" aria-label="Collections"><button type="button" data-reaction-tab="free" aria-pressed="'+(tab==='free')+'">Offerts <small>'+counts.free+'</small></button><button type="button" data-reaction-tab="signature" aria-pressed="'+(tab==='signature')+'">✧ Cadeaux animés <small>'+counts.signature+'</small></button></div><div class="reaction-set-title"><b>'+(tab==='free'?'Pour briser la glace':'Du petit cœur au grand spectacle')+'</b><span>'+(tab==='free'?'Gratuit':'Prix par envoi · indicatifs')+'</span></div><div class="reaction-grid">'+grid(tab==='signature')+'</div><p class="reaction-local-note">Essai local · aucune transaction ni envoi réel.</p>';
   }
   function show(id,preview=false){
    if(!allowed()||turn!==currentTurn()||!Object.hasOwn(catalogue,id))return false;
-   if(performance.now()-lastSent<750){const feedback=tray.querySelector('.reaction-feedback');if(feedback)feedback.textContent='Patientez un instant avant le prochain cadeau.';return false}
-   lastSent=performance.now();
+   if(!preview&&performance.now()-lastSent<750){const feedback=tray.querySelector('.reaction-feedback');if(feedback)feedback.textContent='Patientez un instant avant le prochain cadeau.';return false}
+   if(!preview)lastSent=performance.now();
    const item=catalogue[id],count=item.tier==='exception'?18:item.tier==='rare'?14:item.tier==='signature'?10:6;
    clearEffect();effect.dataset.gift=id;effect.dataset.tier=item.tier;effect.dataset.preview=String(preview);effect.style.setProperty('--gift-duration',(item.duration/1000)+'s');
    const decoration='<div class="gift-particles" aria-hidden="true">'+Array.from({length:count},()=>'<i>'+particles[item.particle]+'</i>').join('')+'</div>';
    effect.innerHTML='<div class="gift-scene"><div class="gift-halo" aria-hidden="true"></div>'+decoration+'<div class="gift-hero">'+art(id)+'</div><div class="gift-caption"><b>'+item.name+'</b><small>'+(preview?'Aperçu sans achat':item.cents?'Envoi d’essai · '+price(item.cents)+' simulés':'Réaction d’essai · offerte')+'</small></div></div>';
-   effect.hidden=false;effectTimer=setTimeout(clearEffect,item.duration);close();return true
+   effect.hidden=false;effectTimer=setTimeout(clearEffect,item.duration);
+   if(!preview){quote=null;close()}
+   return true
   }
-  function choose(id){
+  function choose(id,focus='[data-reaction-preview]'){
    if(!allowed()||turn!==currentTurn()||!Object.hasOwn(catalogue,id))return;
-   const item=catalogue[id];if(item.cents){tab='signature';quote={id,turn,cents:item.cents};render();tray.querySelector('[data-reaction-confirm]').focus({preventScroll:true});return}
+   const item=catalogue[id];if(item.cents){tab='signature';quote={id,turn,cents:item.cents};render();show(id,true);tray.querySelector(focus).focus({preventScroll:true});return}
    show(id)
   }
   function sync(){
@@ -85,7 +101,14 @@ const MomentoReactions=(()=>{
    if(button.hasAttribute('data-reaction-close')){close();return}
    const previous=turn;if(!allowed()||!callDemoCheck(f)||previous!==currentTurn()||!allowed()||tray.hidden){close();return}
    if(button.dataset.reactionTab==='free'||button.dataset.reactionTab==='signature'){tab=button.dataset.reactionTab;render();tray.querySelector('[data-reaction-tab="'+tab+'"]').focus({preventScroll:true});return}
-   if(button.hasAttribute('data-reaction-back')){quote=null;render();tray.querySelector('[data-reaction-close]').focus({preventScroll:true});return}
+   if(button.hasAttribute('data-reaction-back')&&quote){
+    const id=quote.id;clearEffect();quote=null;render();
+    const card=tray.querySelector('[data-reaction="'+id+'"]');card.focus({preventScroll:true});card.scrollIntoView?.({block:'center'});return
+   }
+   if(button.dataset.step&&quote){
+    const step=button.dataset.step==='1'?1:-1;
+    choose(paidIds[(paidIds.indexOf(quote.id)+step+paidIds.length)%paidIds.length],'[data-step="'+step+'"]');return
+   }
    if((button.hasAttribute('data-reaction-confirm')||button.hasAttribute('data-reaction-preview'))&&quote?.turn===turn&&catalogue[quote.id]?.cents===quote.cents){show(quote.id,button.hasAttribute('data-reaction-preview'));return}
    if(button.dataset.reaction)choose(button.dataset.reaction)
   });

@@ -25,13 +25,21 @@
 .reaction-sticker[data-tier="exception"] small{color:#785017}
 .reaction-sticker:hover,.reaction-sticker:focus-visible{background:#ffedf3;border-color:#a66a91}
 .reaction-local-note{margin:8px 0 0;font-size:11px;line-height:1.35;color:#70526b}
-.reaction-quote{display:grid;justify-items:center;gap:7px;text-align:center;padding:8px 3px}
-.reaction-quote-art{display:grid;place-items:center;background:radial-gradient(circle,#fff6e2,#eddbf5 65%,transparent 72%);width:84px;height:84px}
-.reaction-quote svg{width:72px;height:72px;filter:drop-shadow(0 5px 5px #61465c35)}
-.reaction-quote p{margin:0;font-size:12px;line-height:1.45;color:#70526b}
-.reaction-quote b{font-size:19px;color:#7a385b}
-.reaction-quote b small{display:block;font-size:11px;font-weight:400}
-.reaction-quote button{width:100%;min-height:44px;font-size:12px}
+.call-reaction-tray.gift-picker{left:50%;transform:translateX(-50%);padding:4px 6px 6px;background:linear-gradient(115deg,#fff9fc,#f1effe);container-type:inline-size}
+.gift-browser,.gift-controls{display:grid;align-items:center;text-align:center;gap:3px}
+.gift-browser{grid-template-columns:52px minmax(0,1fr) 52px}
+.gift-browser span{display:grid;gap:1px;line-height:1.2;font-size:13px}
+.gift-browser small,.gift-picker .reaction-feedback{font-size:10px;color:#70526b}
+.gift-picker .reaction-feedback{text-align:center;margin:3px 0 0;line-height:1.3}
+.gift-controls{grid-template-columns:44px auto minmax(0,1fr) 44px}
+.gift-picker button{min-width:0;min-height:44px;white-space:normal;font-size:12px;line-height:1.15;padding:3px;border-radius:14px}
+.gift-picker button:not(.primary){border:0;background:transparent;color:#673e5a}
+.gift-picker [data-step],.gift-picker [data-reaction-close]{font-size:24px}
+.gift-picker [data-reaction-preview]{background:#e8dfef}
+.gift-picker button:not(.primary):hover{background:#e7d8ed}
+.gift-picker+.call-reaction-effect[data-preview=true] .gift-scene{bottom:min(122px,54%)}
+.gift-picker+.call-reaction-effect[data-preview=true] .gift-caption{display:none}
+@container(max-width:290px){.gift-picker button.primary{font-size:11px}.gift-browser strong{font-size:12px}}
 .call-reaction-tray button:focus-visible,.call-reaction-toggle:focus-visible{outline:2px solid #945670;outline-offset:1px}
 /* Effects are clipped to the call stage, never capture gestures, never play sound. */
 .call-reaction-effect{position:absolute;inset:0;z-index:9;overflow:hidden;border-radius:inherit;pointer-events:none;color:#542942;--gift-duration:3s;--gift-glow:#ffc3df;--gift-accent:#ffe4a8;isolation:isolate}
@@ -90,6 +98,11 @@
 .call-reaction-effect[data-gift="diamond"] .gift-hero{animation-name:gift-diamond}
 .call-reaction-effect[data-gift="fireworks"] .gift-hero{animation-name:gift-fireworks}
 .call-reaction-effect[data-gift="galaxy"] .gift-hero{animation-name:gift-galaxy}
+/* Multiple expanding bursts use the stage dimensions, including in portrait. */
+.call-reaction-effect[data-gift="fireworks"] .gift-particles i{animation-name:gift-burst;animation-duration:calc(var(--gift-duration) * .32);animation-iteration-count:3}
+.call-reaction-effect[data-gift="fireworks"] .gift-particles i:nth-child(3n){animation-delay:.22s;color:#ffbfd9}
+.call-reaction-effect[data-gift="fireworks"] .gift-particles i:nth-child(3n+1){animation-delay:.42s;color:#cbeeff}
+@keyframes gift-burst{0%{left:50%;top:44%;opacity:0;transform:scale(.1)}28%{opacity:1}65%{left:var(--x);top:var(--y);opacity:.95;transform:scale(var(--scale)) rotate(90deg)}100%{opacity:0;transform:translateY(25px) rotate(130deg) scale(.3)}}
 @keyframes gift-scene{0%,100%{opacity:0}10%,80%{opacity:1}}
 @keyframes gift-halo{0%{transform:scale(.3)}24%{transform:scale(1.05)}100%{transform:scale(1.3)}}
 @keyframes gift-orbit{0%{transform:translate(-50%,-50%) scale(.1) rotate(-35deg)}30%{transform:translate(-50%,-50%) scale(1) rotate(25deg) scaleY(.65)}100%{transform:translate(-50%,-50%) scale(1.2) rotate(160deg) scaleY(.75)}}

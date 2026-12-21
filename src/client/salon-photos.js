@@ -55,7 +55,7 @@ function roomPremiumOffers(dialog,kind='premium',previewOnly=false){
   dialog.scrollTop=0;heading.focus({preventScroll:true});
  };
  show(`<h2>${extra?'Une entrée de plus':'Momento Premium'}</h2>
-  <p>${extra?'Une entrée gratuite par jour, tous salons confondus. Les accès supplémentaires permettent de revenir ou de choisir un autre salon.':'Photos du salon, entrées illimitées et prolongations avec accord mutuel.'}</p>
+  <p>${extra?'Une entrée gratuite par jour, tous salons confondus. Les accès supplémentaires permettent de revenir ou de choisir un autre salon.':'Caméra et micro, photos du salon, entrées illimitées et prolongations avec accord mutuel.'}</p>
   <div class="room-offers">${offers}</div>
   ${extra?'<button type="button" class="secondary wide" data-access-premium>Découvrir aussi Premium</button>':''}
   <p class="micro">${demo?((extra?'Achats simulés':'Abonnement simulé')+' · Aucun débit.'+(flow&&flow.state.phase!=='preview'?' Le chrono continue.':'')):'Tarifs indicatifs · Les achats réels ne sont pas encore ouverts.'}</p>`);

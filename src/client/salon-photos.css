@@ -24,3 +24,12 @@
 .entry-access-card [hidden]{display:none!important}
 .community-entry-info{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;width:100%;font-size:12px;color:var(--palette-muted,#705468)}
 .community-entry-info button{min-height:44px;margin:0}
+
+/* Explain the camera restriction at the mode picker, not only after joining. */
+.camera-plan-note{grid-column:1/-1;min-width:0;padding:12px;border:1px solid var(--palette-line,#e7d9e8);border-radius:14px;background:var(--palette-note,#fcf2f7)}
+.camera-plan-note[hidden]{display:none!important}
+.camera-plan-note strong{display:block;color:var(--palette-ink,#49314d);font-size:13px;line-height:1.35}
+.camera-plan-note p{font-size:12px!important;line-height:1.45!important;margin:5px 0!important;max-width:none!important}
+.camera-plan-note button{width:100%;margin-top:5px;min-height:44px;font-size:12px}
+.call-controls .call-device[data-plan-locked="true"]{opacity:1;cursor:not-allowed;border-style:dashed}
+.call-controls .call-device[data-plan-locked="true"] small{opacity:1;color:#f5c5df}

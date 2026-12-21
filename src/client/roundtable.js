@@ -288,7 +288,7 @@ function roundtableMount(f){
  const summary=preparation.querySelector('summary');
  summary.classList.add('theme-'+theme.slug);
  summary.innerHTML=MomentoThemes.signatureHeading(theme.slug,'Préparer mon entrée',theme.label+(f.table.roomId?' · Avant le premier bonjour':' · Accessible 24 h/24'));
- const device=preflight.querySelector('.table-device-preparation'),mode=preflight.querySelector(':scope > label');if(mode)device.append(mode);
+ const device=preflight.querySelector('.table-device-preparation'),mode=preflight.querySelector(':scope > label');if(mode)device.append(mode);const accessNote=$("#callAccessNote");if(accessNote)device.append(accessNote);
  tableDeviceCheck(f,device,preparation,view);
  const affinityPanel=MomentoThemes.mountPreferences(preflight.querySelector('.table-preferences'),f.table.theme,{value:f.table.themePreferences,onTrack:track=>{if(callDemoAlive(f))f.table.spotifyTrack=track},onSave:value=>{f.table.themePreferences=value;if(f.table.theme==='astrology')tablePreferencesChanged()},isActive:()=>callDemoFlow===f&&salonOwner===f.owner&&accountReady});
  if(f.table.theme==='music')affinityPanel.before(affinityPanel.querySelector('.vibe-spotify'));

@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 21 décembre 2026 — Caméra et Premium avant l’entrée
+
+Le choix du mode précise les options vidéo réservées au Premium pour les hommes en formule gratuite. Un encart à côté du sélecteur rappelle que le micro reste disponible et ouvre les offres sans quitter la préparation. En appel, la commande caméra indique « Premium requis » ; elle reste désactivée tant que la règle s’applique. Les formules publiques et la fiche Premium précisent cette distinction. Les droits existants sont conservés : aucun changement de politique selon le genre, de délai de swipe, de MFA ou de garde d’accès. Les offres restent fictives ou informatives, aucun débit réel.
+
+La régression DOM vérifie la préparation mobile simulée, l’ouverture et l’annulation des offres sans débit ni permission d’appareil, la caméra verrouillée dans le duo et le déverrouillage local lorsque Premium devient actif. Suite complète : 692 tests réussis, build Pages réussi, aucun avis connu signalé par pnpm audit --prod. Les essais physiques et la validation des médias distants restent nécessaires.
+
 ## 21 décembre 2026 — Prévenir avant d'utiliser une entrée
 
 À la demande du propriétaire après son essai sur téléphone : le catalogue membre, les invitations et le salon d’essai rappellent le quota gratuit quotidien (une entrée tous salons confondus, réinitialisée à minuit à Paris). Dans « Mon entrée », l’encart affiche l’accès disponible et le moment où il est consommé ; une sortie ne le restitue pas. Si le quota fictif est épuisé, la confirmation et la mise en attente sont refusées avant le premier échange. L’utilisateur peut découvrir un ou trois accès supplémentaires ou Premium dans une fenêtre sur place, avec le tarif et le récapitulatif explicite. Après achat simulé, il reste dans sa préparation et confirme lui-même son entrée. En Premium, l’encart indique que l’entrée est incluse.

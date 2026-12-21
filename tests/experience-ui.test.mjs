@@ -780,6 +780,26 @@ test('declared man on free plan: audio only and a fresh 15-second swipe delay fo
  w.setCallPremium(true);w.callDemoRefresh();assert.equal(d.querySelector('#callDemoCam').disabled,false);assert.equal(d.querySelector('.conversation-pass').disabled,false);
  }finally{v.dom.window.close()}
 });
+test('camera Premium is explained next to the mode before joining, with offers in place',async()=>{
+ const v=await experience(true,{},false,'',{gender:'man',mobile:true}),{window:w,document:d,calls}=v;
+ try{
+  const prompts=localDevicePrompts(w);
+  await openThemedTable(w);w.pauseCallClock();w.tableFilter('all');d.querySelector('[data-wish-next]').click();
+  const note=d.querySelector('.table-device-preparation #callAccessNote'),mode=d.querySelector('#callDemoMode'),wallet=w.callWallet(),requests=calls.length;
+  assert.ok(note&&!note.hidden);assert.match(note.textContent,/Caméra réservée au Premium/);
+  assert.equal(mode.value,'audio');assert.equal(mode.options[0].disabled,true);assert.match(mode.options[0].textContent,/Premium/);assert.equal(mode.options[2].disabled,true);
+  assert.ok(d.querySelector('[data-check=video]').hidden);
+  note.querySelector('[data-access-kind=premium]').click();
+  assert.equal(d.querySelectorAll('#modal [data-formula]:enabled').length,3);assert.match(d.querySelector('#modal').textContent,/Caméra et micro/);
+  d.querySelector('[data-room-close]').click();
+  assert.equal(wallet.orders.length,0);assert.equal(w.callVisits(),0);assert.equal(prompts.length,0);assert.equal(calls.length,requests);assert.equal(w.route(),'table');
+  w.callDemoStart();w.callSessionPeerArrived();
+  const camera=d.querySelector('#callDemoCam');
+  assert.ok(camera.disabled);assert.match(camera.textContent,/CaméraPremium requis/);
+  w.setCallPremium(true);w.callDemoRefresh();
+  assert.equal(note.hidden,true);assert.equal(camera.disabled,false);assert.equal(mode.options[0].textContent,'Vidéo + audio');assert.equal(mode.options[0].disabled,false);assert.equal(prompts.length,0);
+ }finally{w.close()}
+});
 test('mobile room reserves separate rows for choices, notices and returning to the call',async()=>{
  const v=await experience(true,{},false,'',{mobile:true}),{window:w,document:d}=v;try{
  await openThemedTable(w);w.pauseCallClock();w.tableChooseSeat(3);w.toast('Message du salon');

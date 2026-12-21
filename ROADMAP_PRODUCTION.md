@@ -6,6 +6,8 @@
 
 Preuves locales : tests DOM du consentement, de la pagination, du signalement et de l’effacement, du refus, des envois incertains, des réponses tardives et de la consultation temporaire. Les tests PGlite sur schéma et historique relient aussi le panneau membre et le panneau de traitement aux RPC authentifiés simulés. Suite complète : 689 tests réussis, build Pages réussi ; aucun panneau, CSS ou RPC de messagerie pilote trouvé dans le build. Aucun avis connu signalé par pnpm audit --prod. Le navigateur Chromium local ne démarre pas ; largeur et rendu sur appareils restent à vérifier.
 
+Le premier build Cloudflare du commit a échoué malgré les 689 tests locaux réussis ; le journal accessible est plafonné à 1 000 lignes avant l’erreur. La sortie de pnpm test utilise désormais le rapporteur compact dot (même suite, même code de sortie), afin de conserver les éventuels détails d’échec dans ce journal.
+
 Aucune modification de schéma ni de droits, aucun SQL distant et aucun raccordement à Pages. Le transport des messages et la conservation restent à définir avant une préproduction ; pas de messagerie réelle ou de validation physique. Le panneau existant de préparation audio demeure distinct.
 
 ## 21 décembre 2026 — Examiner un message signalé dans le pilote isolé

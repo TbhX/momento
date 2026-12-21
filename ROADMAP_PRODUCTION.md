@@ -1,5 +1,13 @@
 # Momento — travaux de production
 
+## 21 décembre 2026 — Examiner un message signalé dans le pilote isolé
+
+Étape 08 : un lien privé unique remplace la détection des doublons par motif libre. Pendant le traitement d’un dossier, un administrateur ou modérateur extérieur au duo, avec session active, facteur vérifié et AAL2, peut consulter uniquement le message signalé. La consultation est journalisée sans le texte. Après effacement, seule l’indication d’effacement est renvoyée ; un dossier classé refuse la lecture.
+
+PGlite local sur déclarations et historique : motif copié, double signalement, rôle absent, facteur absent, AAL1, conflit d’intérêt, session révoquée, environnement réel, effacement et clôture. Suite complète : 685 tests réussis, build Pages réussi, aucun fichier SQL ni fonction du pilote trouvé dans le build. Aucun avis connu signalé par pnpm audit --prod.
+
+Aucune migration distante, route publique ou ouverture de messagerie. À poursuivre en local : interface de traitement et effacement de l’affichage à la fermeture ; définir la conservation avant raccordement. Essais à deux comptes et appareils en préproduction encore nécessaires. Étape 04 en attente de coordonnées publiques et d’un expéditeur validé.
+
 ## 20 décembre 2026 — Test avant entrée dans une table
 
 Étape 06 : « Mon entrée » propose de tester séparément le micro et le cadrage, selon le mode et les droits. Aucun quota consommé par le test. Retour aux envies, changement de mode, fermeture de la préparation et confirmation coupent le test. Un périphérique choisi reste en mémoire pour cette visite du salon ; l’activation pendant le duo reste manuelle. Si le choix échoue, il est oublié.

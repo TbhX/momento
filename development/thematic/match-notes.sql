@@ -17,10 +17,18 @@ alter table private.pilot_note_grants enable row level security;
 alter table private.pilot_notes enable row level security;
 revoke all on private.pilot_note_grants,private.pilot_notes from public,anon,authenticated,service_role;
 
+-- A free-form report reason can never serve as proof of a reported message.
+create table private.pilot_note_reports (
+ report_id uuid primary key references public.reports(id) on delete cascade,
+ note_id uuid not null unique references private.pilot_notes(id) on delete cascade
+);
+alter table private.pilot_note_reports enable row level security;
+revoke all on private.pilot_note_reports from public,anon,authenticated,service_role;
+
 create function private.pilot_match_notes(p_match uuid,p_action text,p_key uuid,p_text text,p_before uuid)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare
- actor uuid:=auth.uid(); pair public.matches; note private.pilot_notes; cursor_at timestamptz;
+ actor uuid:=auth.uid(); pair public.matches; note private.pilot_notes; cursor_at timestamptz; report_key uuid;
 begin
  if not private.is_active_member() then raise exception 'registration_required'; end if;
  if p_action is null or p_action not in ('allow','withdraw','send','read','export','erase','report')
@@ -62,15 +70,15 @@ begin
  if p_action='report' then
   select * into note from private.pilot_notes where match_id=p_match and id=p_key and sender<>actor and content is not null;
   if not found then raise exception 'unavailable'; end if;
-  if exists(select 1 from public.reports where reporter_id=actor and target_id=note.sender
-    and encounter_id=pair.encounter_id and reason='Message signalé · '||note.id::text) then
+  if exists(select 1 from private.pilot_note_reports where note_id=note.id) then
    return '{"blocked":true,"reported":true}'::jsonb;
   end if;
   perform private.block_peer(note.sender,null);
   delete from private.pilot_note_grants where match_id=p_match;
   perform private.community_limit('report',10);
   insert into public.reports(reporter_id,target_id,encounter_id,reason)
-  values(actor,note.sender,pair.encounter_id,'Message signalé · '||note.id::text);
+  values(actor,note.sender,pair.encounter_id,'Message signalé') returning id into report_key;
+  insert into private.pilot_note_reports(report_id,note_id) values(report_key,note.id);
   return '{"blocked":true,"reported":true}'::jsonb;
  end if;
  if (select count(*) from public.profiles where id in(pair.user_a,pair.user_b) and status='active')<>2
@@ -116,3 +124,37 @@ returns jsonb language sql security invoker set search_path='' as $$
 $$;
 revoke all on function public.pilot_match_notes(uuid,text,uuid,text,uuid) from public,anon,authenticated,service_role;
 grant execute on function public.pilot_match_notes(uuid,text,uuid,text,uuid) to authenticated;
+
+-- One reported note only, without copying any text into the queue or audit log.
+create function private.pilot_review_note(p_report uuid)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare
+ actor uuid:=auth.uid(); body text;
+begin
+ perform private.require_administrator();
+ perform private.community_limit('moderation',200);
+ perform singleton from private.runtime_settings where singleton and admissions_enabled and billing_environment='test' for share;
+ if not found then raise exception 'unavailable'; end if;
+ select n.content into body
+ from public.reports r
+ join private.pilot_note_reports link on link.report_id=r.id
+ join private.pilot_notes n on n.id=link.note_id and n.sender=r.target_id
+ join public.matches m on m.id=n.match_id and m.encounter_id=r.encounter_id
+ where r.id=p_report and r.status='reviewing'
+   and actor not in (r.target_id,r.reporter_id)
+   and r.reporter_id<>r.target_id and r.reporter_id in (m.user_a,m.user_b)
+   and n.sender in (m.user_a,m.user_b)
+ for share of r,n;
+ if not found then raise exception 'unavailable'; end if;
+ perform private.require_administrator();
+ insert into private.admin_audit(actor_id,action,target_ref)
+ values(actor,'pilot_note_review',p_report::text);
+ if body is null then return '{"erased":true}'::jsonb; end if;
+ return jsonb_build_object('content',body);
+end $$;
+create function public.pilot_review_note(p_report uuid)
+returns jsonb language sql security invoker set search_path='' as $$
+ select private.pilot_review_note(p_report);
+$$;
+revoke all on function private.pilot_review_note(uuid),public.pilot_review_note(uuid) from public,anon,authenticated,service_role;
+grant execute on function private.pilot_review_note(uuid),public.pilot_review_note(uuid) to authenticated;

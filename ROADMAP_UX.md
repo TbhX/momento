@@ -4,6 +4,8 @@ Référence du 20 décembre 2026. À lire avec ROADMAP_PRODUCTION.md avant chaqu
 
 ## Ordre de livraison
 
+Point 07 · 22 décembre 2026 : filtres thématiques et radar en répétition locale, y compris un essai du déverrouillage des zones sans paiement. Reste à valider en préproduction le refus de localisation, le retrait du partage, la confidentialité des groupes après filtrages successifs et les droits sur deux appareils. Voir ROADMAP_PRODUCTION.md.
+
 - [x] **01 · Découvrir et essayer.** Un essai court en premier ; version Musique de 3 min identifiée comme démo. Concept en trois étapes, durées et commandes en détail. Premier match : préciser son caractère éphémère, proposer le profil gratuit ou la connexion selon disponibilité, puis un autre duo ou la table. Vérifier les trois personnes sans répétition, le retour au thème et l’absence de vote réel.
 - [x] **02 · Revenir connecté.** Accueil personnalisé, accès aux salons et rendez-vous, Rencontres pour les liens et invitations, profil dans l’en-tête. Pas de tour visiteur connecté. Réglages, sécurité et offres en rubriques. Vérifier la conservation des champs, l’échappement du prénom, les droits et la navigation rapide.
 - [x] **03 · Réduire les détours.** Depuis le Bar, une seule fiche par thème, distinguer démos permanentes et événements datés. Sur la fiche, présenter le mode et le quota avant confirmation, préciser le non-remboursement de l’entrée après sortie et proposer les accès supplémentaires et Premium sans quitter la préparation. Réunir réservations et calendrier sans confondre création et participation. Séparer accueil de première visite et reprise avec prochaine réservation réellement confirmée. Tester retour arrière, invitation, inscription incomplète, absence de salon et annulation.

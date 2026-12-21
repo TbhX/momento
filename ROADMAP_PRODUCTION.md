@@ -1,5 +1,13 @@
 # Momento — travaux de production
 
+## 22 décembre 2026 — Affinités par salon et radar de proximité
+
+En répétition membre, Voyages propose 249 pays et territoires recherchables, jusqu’à trois destinations souhaitées. Culture, Sport, Univers pro et Au hasard rapprochent les profils fictifs par envie commune. Astro compare douze signes et filtre les duos avec un score ludique. Musique conserve son parcours Spotify. Les filtres respectent les exclusions et les rencontres déjà commencées.
+
+Proximité : radar ou carte schématique avec zoom, rayon de 1 à 20 km, position sur demande ou essai depuis Paris. Les zones ne présentent que des groupes de trois profils fictifs ou plus. Aperçu à 0,99 € avec confirmation et annulation, sans commande ni débit. Aucune coordonnée de membre publiée ou enregistrée par le panneau.
+
+Preuves locales : 698 tests, build Pages, audit des dépendances de production sans avis connu. Panneaux isolés dans Chromium à 320 et 390 px sans débordement horizontal. Aucun contrôle de GPS physique, compte Spotify, API authentifiée, SQL distant ou binôme réel. Avant tout essai entre membres : consentement révocable, calcul approximatif et contrôle des accès côté serveur, prévention des recoupements entre recherches, tests de blocage et de révocation sur deux appareils en préproduction. Ventes et rencontres réelles fermées.
+
 ## 21 décembre 2026 — Comparer les cadeaux pendant le duo
 
 Sélectionner un cadeau tarifé lance son aperçu gratuit sur la vidéo. Un bandeau compact conserve le nom, la catégorie, le rang et la confirmation au prix du cadeau affiché. Précédent, suivant et Revoir restent disponibles après l’animation. Retour à la grille sur la dernière carte ; fermeture ou changement de personne efface l’aperçu. Le feu d’artifice se déploie en trois salves. Les trois attentions gratuites restent directes.

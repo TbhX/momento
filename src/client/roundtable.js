@@ -1,7 +1,7 @@
 /* Shared salon rehearsal UI. All people are explicitly fictional; no group media. */
 const tableGenderLabels={all:'Tous les genres',woman:'Femmes',man:'Hommes',nonbinary:'Personnes non binaires',other:'Autres genres'};
 const tableInterests=['Tous','Musique','Voyages','Cinéma','Cuisine','Sport'];
-function tableCompatible(gender='all',blocked=[],criteria={}){return MomentoSalon.people.slice(0,Object.hasOwn(criteria,'format')?(criteria.format?.capacity||20)-1:MomentoSalon.people.length).filter(p=>(criteria.theme!=='astrology'||MomentoThemes.astroAllows(p.id,criteria.themePreferences))&&(criteria.theme!=='nearby'||criteria.nearbyIds?.has(p.id))&&!blocked.includes(p.id)&&(!gender||gender==='all'||p.gender===gender)&&p.age>=(criteria.minAge??18)&&p.age<=(criteria.maxAge??100)&&(!criteria.interest||criteria.interest==='Tous'||p.theme===criteria.interest)&&(!criteria.intent||criteria.intent==='both'||p.intent==='both'||p.intent===criteria.intent))}
+function tableCompatible(gender='all',blocked=[],criteria={}){return MomentoSalon.people.slice(0,Object.hasOwn(criteria,'format')?(criteria.format?.capacity||20)-1:MomentoSalon.people.length).filter(p=>MomentoThemes.themeAllows(criteria.theme,criteria.themePreferences,p.id)&&(criteria.theme!=='nearby'||criteria.nearbyIds?.has(p.id))&&!blocked.includes(p.id)&&(!gender||gender==='all'||p.gender===gender)&&p.age>=(criteria.minAge??18)&&p.age<=(criteria.maxAge??100)&&(!criteria.interest||criteria.interest==='Tous'||p.theme===criteria.interest)&&(!criteria.intent||criteria.intent==='both'||p.intent==='both'||p.intent===criteria.intent))}
 function tablePreferenceFields(prefix='table'){const change='tablePreferencesChanged()';return `<div class="table-wish-grid"><label for="${prefix}Gender">Qui souhaitez-vous rencontrer ?<select id="${prefix}Gender" onchange="tableFilter(this.value)" required><option value="" disabled selected>Choisir le genre recherché</option>${Object.entries(tableGenderLabels).map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label><details class="wish-refine"><summary>Affiner mes envies</summary><div class="wish-options">${ageRangeFields(prefix+'MinAge',prefix+'MaxAge')}<label for="${prefix}Interest">Un centre d’intérêt<select id="${prefix}Interest" onchange="${change}">${tableInterests.map(v=>`<option>${v}</option>`).join('')}</select></label><label for="${prefix}Intent">Mon envie aujourd’hui<select id="${prefix}Intent" onchange="${change}"><option value="both">Amitié ou amour</option><option value="friendship">Faire des amis</option><option value="love">Une rencontre amoureuse</option></select></label></div></details></div>`}
 function tableReadPreferences(prefix){return{gender:$('#'+prefix+'Gender').value,minAge:$('#'+prefix+'MinAge').valueAsNumber,maxAge:$('#'+prefix+'MaxAge').valueAsNumber,interest:$('#'+prefix+'Interest').value,intent:$('#'+prefix+'Intent').value}}
 function tableAgeError({minAge,maxAge}){if(![minAge,maxAge].every(age=>Number.isInteger(age)&&age>=18&&age<=100))return 'Indiquez deux âges entiers entre 18 et 100 ans.';return minAge>maxAge?'L’âge minimum doit précéder l’âge maximum.':''}
@@ -51,7 +51,8 @@ function memberTableRender(t,plan){
  const premium=MomentoSalon.isPremium(salonState),preview=callDemoFlow.state.phase==='preview';
  const music=callDemoFlow.music;
  const counts=premium&&music?plan.map(s=>s.person?music.seatCount(s.person.id):0):[];
- const seats=$('#memberSeats'),signature=JSON.stringify([premium,preview,t.waitSeat,plan.map(s=>s.person?.id),counts]);
+ const common=premium&&preview?plan.map(s=>s.person&&t.participants.includes(s.person.id)&&!t.seen.has(s.person.id)?MomentoThemes.affinityLabel(t.theme,t.themePreferences,s.person.id):''):[];
+ const seats=$('#memberSeats'),signature=JSON.stringify([premium,preview,t.waitSeat,plan.map(s=>s.person?.id),counts,common]);
  if(seats.dataset.signature===signature)return;
  seats.dataset.signature=signature;
  const people=plan.filter(s=>s.person).map(s=>s.person);
@@ -85,7 +86,12 @@ function memberTableRender(t,plan){
     portrait.onerror=()=>{portrait.onerror=null;portrait.src='/profile-locked.svg'};
     seat.append(portrait);
     const shared=counts[slot.index];
-    const hint=shared?' · '+shared+' titre'+(shared>1?'s':'')+' en commun':'';
+    const affinity=common[slot.index];
+    const hint=shared?' · '+shared+' titre'+(shared>1?'s':'')+' en commun':affinity?' · '+affinity:'';
+    if(affinity){
+     const mark=document.createElement('span');mark.className='music-seat-count';mark.setAttribute('aria-hidden','true');
+     mark.textContent=t.theme==='astrology'?affinity.split(' · ')[1].split(' ')[0]+'%':'✦';seat.append(mark);seat.title=p.name+hint;
+    }
     if(shared){
      const badge=document.createElement('span');
      badge.className='music-seat-count';badge.setAttribute('aria-hidden','true');
@@ -242,7 +248,7 @@ function tableDeviceCheck(f,device,preparation,view){
   status.textContent='Micro et caméra éteints.';
  };
  function sync(){
-  if(!callDemoAlive(f))return;
+  if(!preparation.isConnected||!callDemoAlive(f))return;
   if(!allowed())f.table.stopCheck();
   tools.hidden=!!f.table.waiting;
   for(const button of tools.querySelectorAll('[data-check]')){
@@ -290,9 +296,10 @@ function roundtableMount(f){
  summary.innerHTML=MomentoThemes.signatureHeading(theme.slug,'Préparer mon entrée',theme.label+(f.table.roomId?' · Avant le premier bonjour':' · Accessible 24 h/24'));
  const device=preflight.querySelector('.table-device-preparation'),mode=preflight.querySelector(':scope > label');if(mode)device.append(mode);const accessNote=$("#callAccessNote");if(accessNote)device.append(accessNote);
  tableDeviceCheck(f,device,preparation,view);
- const affinityPanel=MomentoThemes.mountPreferences(preflight.querySelector('.table-preferences'),f.table.theme,{value:f.table.themePreferences,onTrack:track=>{if(callDemoAlive(f))f.table.spotifyTrack=track},onSave:value=>{f.table.themePreferences=value;if(f.table.theme==='astrology')tablePreferencesChanged()},isActive:()=>callDemoFlow===f&&salonOwner===f.owner&&accountReady});
+ const affinityPanel=MomentoThemes.mountPreferences(preflight.querySelector('.table-preferences'),f.table.theme,{value:f.table.themePreferences,onTrack:track=>{if(callDemoAlive(f))f.table.spotifyTrack=track},onSave:value=>{f.table.themePreferences=value;if(!['nearby','music'].includes(f.table.theme))tablePreferencesChanged()},isActive:()=>callDemoFlow===f&&salonOwner===f.owner&&accountReady});
  if(f.table.theme==='music')affinityPanel.before(affinityPanel.querySelector('.vibe-spotify'));
  if(f.table.theme==='nearby')tableBindProximity(f,affinityPanel);
+ if(f.table.theme!=='music')affinityPanel.open=true;
  const more=document.createElement('button');more.type='button';more.className='call-more';more.textContent='••• Plus';
  more.setAttribute('aria-expanded','false');
  const dock=document.createElement('div');dock.className='call-dock';
@@ -345,7 +352,16 @@ function roundtableRefresh(f){
  table.event=salonState.tableEvents[table.eventKey];for(const id of table.event.met)table.seen.add(id);tableRoomRender(f);$('#tableCompatibleCount').textContent=(Object.hasOwn(tableGenderLabels,table.gender)?people.length+' compatibles':'Envies à choisir');$('#tableCompatibleCount').title='Profils compatibles disponibles pour l’essai, pas des présences. Parmi '+Math.min((table.format?.capacity||20)-1,MomentoSalon.people.length)+' profils fictifs de cette table. Capacité totale : '+(table.format?.capacity||20)+' personnes, vous compris.';$('#tableGender').value=table.gender;for(const selector of ['#tableGender','#callDemoPreflight [data-age-range]','#tableMinAge','#tableMaxAge','#tableInterest','#tableIntent'])$(selector).disabled=f.state.phase!=='preview'||table.waiting===true;
  $('#tableRound').textContent=['private','continued'].includes(f.state.phase)?'En aparté':f.state.phase==='preview'?f.waitingPeer?'En attente à deux':table.waiting?'En attente du départ':'Mes envies · sans chrono':f.state.phase==='vote'?'Choix privé':'Rencontre '+f.state.round+'/'+f.state.roundLimit;
  $('#tableCredit').textContent=unlimited?'∞ Crédits admin':premium?'✧ Options Premium':MomentoShop.balance(salonState.shop,'videoCredits')+' crédit(s) privé(s)';
- const left=people.filter(p=>!table.seen.has(p.id)).length;$('#tableProgress').innerHTML=`${left===0&&table.hasStarted?'<section class="table-complete"><span aria-hidden="true">✧</span><h3>Vous avez vu tous les participants</h3><p>Vous avez découvert les personnes correspondant à vos envies dans ce salon. Un autre salon vous réserve de nouveaux bonjours.</p><button class="primary wide" onclick="go(\'salon\')">Découvrir un autre salon ↗</button><small>Regarder les salons ne consomme aucune entrée.</small></section>':''}<b>${table.seen.size} rencontre(s) commencée(s)</b><p>${left} profil(s) compatible(s) restant(s). Les changements de place sont gratuits.</p>${f.state.phase==='ended'?`<button class="primary wide" ${!left||callDemoNow(f)>=tableClosesAt(table.event)?'disabled':''} onclick="tableRestart()">${left?'Continuer avec les prénoms restants':'Tous les prénoms ont été rencontrés'} ↗</button>`:''}`;
+ const left=people.filter(p=>!table.seen.has(p.id)).length;
+ const result=document.querySelector('[data-affinity-count]');
+ if(result){
+  const active=!!table.themePreferences?.choices?.[0]?.length||!!table.themePreferences?.details?.signFilter;
+  result.hidden=!active;
+  const message=left?left+' profil'+(left>1?'s':'')+' fictif'+(left>1?'s':'')+' à découvrir'+(premium?' · Repères sur la table':''):'Aucun profil restant. Essayez un autre choix.';
+  if(result.textContent!==message)result.textContent=message;
+ }
+ table.drawRadar?.(people.filter(p=>!table.seen.has(p.id)));
+ $('#tableProgress').innerHTML=`${left===0&&table.hasStarted?'<section class="table-complete"><span aria-hidden="true">✧</span><h3>Vous avez vu tous les participants</h3><p>Vous avez découvert les personnes correspondant à vos envies dans ce salon. Un autre salon vous réserve de nouveaux bonjours.</p><button class="primary wide" onclick="go(\'salon\')">Découvrir un autre salon ↗</button><small>Regarder les salons ne consomme aucune entrée.</small></section>':''}<b>${table.seen.size} rencontre(s) commencée(s)</b><p>${left} profil(s) compatible(s) restant(s). Les changements de place sont gratuits.</p>${f.state.phase==='ended'?`<button class="primary wide" ${!left||callDemoNow(f)>=tableClosesAt(table.event)?'disabled':''} onclick="tableRestart()">${left?'Continuer avec les prénoms restants':'Tous les prénoms ont été rencontrés'} ↗</button>`:''}`;
  $('.table-quick-actions').hidden=f.state.phase==='preview';const extend=$('#tableExtend');extend.textContent='◷ Prolonger +3 min';extend.disabled=!MomentoConversation.matched(f.state)||!['date','vote','continued'].includes(f.state.phase);extend.title=MomentoConversation.matched(f.state)?'Le demandeur paie uniquement après acceptation.':'Un match réciproque est nécessaire.';
  tableSyncThemeMoment(f);
  const preparing=f.state.phase==='preview'||!table.hasStarted;document.querySelector('.roundtable-demo').dataset.wishPreview=String(f.state.phase==='preview'&&!f.waitingPeer&&!table.waiting);$('.conversation-view').hidden=preparing;$('.table-preparation-panel').hidden=!preparing;
@@ -458,12 +474,95 @@ function tableBindProximity(f,panel){
  const radius=panel.querySelector('[data-detail=radiusKm]'),status=panel.querySelector('[data-nearby-status]');
  let ticket=0;
  const active=()=>panel.isConnected&&accountReady&&callDemoFlow===f&&salonOwner===f.owner&&f.state.phase==='preview'&&!f.table.waiting&&!f.waitingPeer&&callDemoNow(f)<tableClosesAt(f.table.event);
- function clear(message){if(!active())return;ticket++;delete f.table.nearbyIds;status.textContent=message;tablePreferencesChanged()}
+ function clear(message){if(!active())return;ticket++;clusters.clear();sample=false;confirm.hidden=true;delete f.table.nearbyIds;status.textContent=message;tablePreferencesChanged()}
  const forgetButton=panel.querySelector('[data-nearby-clear]');
+ const map=document.createElement('div');map.className='local-atlas';
+ map.innerHTML=`<div class="atlas-tabs"><button type="button" data-layer="radar" aria-pressed="true">Radar</button><button type="button" data-layer="map" aria-pressed="false">Carte</button></div>
+ <div class="atlas-canvas" data-mode="radar">
+  <div class="atlas-plane" aria-hidden="true"><i></i><i></i><i></i><div class="atlas-zones"></div></div>
+  <span class="atlas-north">N ↑</span><span class="atlas-center">Centre</span>
+  <span class="atlas-scale"></span>
+  <div class="atlas-zoom"><button type="button" data-zoom="1" aria-label="Zoom avant">+</button><button type="button" data-zoom="-1" aria-label="Zoom arrière">−</button></div>
+ </div>
+ <output class="atlas-readout"></output>
+ <small>Carte schématique · groupes fictifs de 3 personnes minimum. Aucun repère individuel.</small>
+ <button type="button" class="secondary" data-try-city>Essayer depuis Paris</button>
+ <button type="button" class="secondary" data-reveal hidden>Voir les zones proches · 0,99 € en essai</button>
+ <div class="atlas-confirm" hidden><strong>Zones proches · 0,99 €</strong><small>Pour cette visite seulement. Simulation sans débit ni abonnement.</small>
+ <button type="button" class="primary" data-unlock>Simuler l’accès · 0,99 €</button><button type="button" class="text-button" data-cancel>Annuler</button></div>`;
+ status.after(map);
+ const canvas=map.querySelector('.atlas-canvas'),plane=map.querySelector('.atlas-plane'),output=map.querySelector('output');
+ const offer=map.querySelector('[data-reveal]'),confirm=map.querySelector('.atlas-confirm');
+ let zoom=1,unlocked=false,clusters=new Map(),sample=false,eligible=[];
+ function draw(people){
+  eligible=people;
+  const km=Number(radius.value),scale=[.5,1,1.5,2][zoom];
+  plane.style.transform='translate(-50%,-50%) scale('+scale+')';
+  map.querySelector('.atlas-scale').textContent=km+' km · ×'+scale;
+  map.querySelector('[data-zoom="-1"]').disabled=zoom===0;
+  map.querySelector('[data-zoom="1"]').disabled=zoom===3;
+  const placed=!!f.table.nearbyIds;
+  map.querySelector('.atlas-center').textContent=placed?sample?'Paris · essai':'Vous':'Centre';
+  const tally=new Map();
+  for(const p of people){
+   const key=clusters.get(p.id);
+   if(key)tally.set(key,(tally.get(key)||0)+1);
+  }
+  const groups=[...tally].filter(([,n])=>n>=3);
+  const revealable=placed&&groups.length>0;
+  if(!revealable||unlocked)confirm.hidden=true;
+  offer.hidden=!revealable||unlocked||!confirm.hidden;
+  const zones=map.querySelector('.atlas-zones');zones.replaceChildren();
+  const descriptions=[];
+  if(unlocked)for(const [key,n] of groups){
+   const [x,y]=key.split(',').map(Number);
+   const dot=document.createElement('b');
+   dot.style.left=(50+x*42)+'%';dot.style.top=(50+y*42)+'%';dot.textContent=n;
+   dot.style.transform='translate(-50%,-50%) scale('+(1/scale)+')';zones.append(dot);
+   descriptions.push(n+' vers '+(y<0?'le nord':y>0?'le sud':x<0?'l’ouest':x>0?'l’est':'le centre')+(y&&x?(x<0?'‑ouest':'‑est'):''));
+  }
+  const count=people.length+(people.length>1?' profils fictifs':' profil fictif');
+  const message=!placed?'Choisissez un centre pour commencer.':count+' dans le rayon · '+(!revealable?'Aucun groupe à afficher':unlocked?descriptions.join(' · '):'Zones masquées');
+  if(output.textContent!==message)output.textContent=message;
+ }
+ f.table.drawRadar=people=>{if(active())draw(people)};
+ map.addEventListener('click',e=>{
+  const button=e.target.closest('button');if(!active()||!button||button.disabled)return;
+  if(button.dataset.layer){
+   canvas.dataset.mode=button.dataset.layer;
+   map.querySelectorAll('[data-layer]').forEach(el=>el.setAttribute('aria-pressed',String(el===button)));
+  }else if(button.dataset.zoom)zoom=Math.max(0,Math.min(3,zoom+Number(button.dataset.zoom)));
+  else if(button.hasAttribute('data-try-city')){
+   clear('');forgetButton.hidden=false;applyPosition({latitude:48.8566,longitude:2.3522,accuracy:0},true);return
+  }else if(button===offer&&!offer.hidden){confirm.hidden=false;confirm.querySelector('[data-cancel]').focus()}
+  else if(button.hasAttribute('data-cancel'))confirm.hidden=true;
+  else if(button.hasAttribute('data-unlock')&&!confirm.hidden&&f.table.nearbyIds)unlocked=true;
+  draw(eligible)
+ });
+ function applyPosition(coords,isSample){
+  const km=Number(radius.value),ids=new Set();clusters.clear();sample=isSample;
+  // Optional fictional city tour: districts are unrelated to any device or real member.
+  const district=[[48.878,2.321],[48.817,2.445],[48.939,2.505],[48.853,2.351],[48.762,2.224]];
+  for(const p of MomentoSalon.people.slice(0,(f.table.format?.capacity||20)-1)){
+   if(f.state.blocked.includes(p.id))continue;
+   const place=isSample?district[Number(p.id.slice(5))%district.length]:tableDemoPlaces[p.city];
+   if(!place)continue;
+   if(!MomentoProximity.within(coords,{latitude:place[0],longitude:place[1],accuracy:0},km))continue;
+   ids.add(p.id);
+   // Keep only a coarse directional sector of the fictional city centre.
+   const dx=(place[1]-coords.longitude)*Math.cos(coords.latitude*Math.PI/180)*111;
+   const dy=(coords.latitude-place[0])*111;
+   const sector=v=>Math.abs(v)<km*.25?0:Math.sign(v)*.65;
+   clusters.set(p.id,sector(dx)+','+sector(dy));
+  }
+  f.table.nearbyIds=ids;tablePreferencesChanged();
+  status.textContent=(sample?'Paris fictif · ':'Rayon appliqué : ')+km+' km maximum. '+(f.table.empty?'Aucun profil fictif compatible dans ce rayon.':'Seuls les profils fictifs dans ce rayon sont proposés.');
+ }
+ draw([]);
  const forget=()=>{clear('Position oubliée.');forgetButton.hidden=true};
  panel.querySelector('[data-clear]').addEventListener('click',forget);
  forgetButton.addEventListener('click',forget);
- radius.addEventListener('change',()=>{forgetButton.hidden=true;clear('Utilisez votre position pour appliquer ce rayon.')});
+ radius.addEventListener('change',()=>{const wasSample=sample;forgetButton.hidden=!wasSample;clear('Utilisez votre position pour appliquer ce rayon.');if(wasSample&&active())applyPosition({latitude:48.8566,longitude:2.3522,accuracy:0},true)});
  panel.querySelector('[data-nearby-locate]').addEventListener('click',()=>{
   if(!active())return;
   forgetButton.hidden=false;clear('Recherche de votre position…');const id=ticket,km=Number(radius.value),requestedAt=callDemoNow(f);
@@ -472,10 +571,7 @@ function tableBindProximity(f,panel){
   if(!navigator.geolocation){failed();return}
   try{navigator.geolocation.getCurrentPosition(({coords})=>{
    if(!current())return;
-   const ids=new Set();
-   for(const p of MomentoSalon.people){const place=tableDemoPlaces[p.city];if(place&&MomentoProximity.within(coords,{latitude:place[0],longitude:place[1],accuracy:0},km))ids.add(p.id)}
-   f.table.nearbyIds=ids;tablePreferencesChanged();
-   status.textContent='Rayon appliqué : '+km+' km maximum. '+(f.table.empty?'Aucun profil fictif compatible dans ce rayon.':'Seuls les profils fictifs dans ce rayon sont proposés.');
+   applyPosition(coords,false);
   },failed,{maximumAge:0,timeout:12000,enableHighAccuracy:false})}catch{failed()}
  });
 }
@@ -505,6 +601,7 @@ function tableSyncThemeMoment(f){
  if(panel.dataset.turn===key)return;
  panel.dataset.turn=key;panel.hidden=!visible;panel.open=false;panel.replaceChildren();if(!visible)return;
  const slug=f.table.theme,info=MomentoThemes.themeMoment(slug,f.table.themePreferences,f.state.personId);
- const title=document.createElement('summary');panel.className='table-theme-moment theme-'+slug;title.innerHTML=MomentoThemes.signatureHeading(slug,slug==='music'?'Notre pause musicale':'Une question à deux',MomentoThemes.ambiance(slug).name);panel.append(title);
+ const connection=MomentoThemes.affinityLabel(slug,f.table.themePreferences,f.state.personId);
+ const title=document.createElement('summary');panel.className='table-theme-moment theme-'+slug;title.innerHTML=MomentoThemes.signatureHeading(slug,slug==='music'?'Notre pause musicale':'Une question à deux',connection||MomentoThemes.ambiance(slug).name);panel.append(title);
  const q=document.createElement('p');q.textContent=info.question;panel.append(q);
 }

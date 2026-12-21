@@ -2023,3 +2023,46 @@ test('premium access remains included and real catalogue offers do not enable si
   w.callDemoStart();w.callSessionPeerArrived();assert.equal(w.callRehearsal().phase,'date');assert.equal(w.callWallet().entryCredits,0);
  }finally{w.close()}
 });
+
+test('radar preview and zoom are local, require confirmation and suppress small groups',async()=>{
+ const v=await experience(true),{window:w,document:d,calls}=v;
+ try{
+  await openThemedTable(w);w.tableDemoOpen('nearby');w.pauseCallClock();w.tableFilter('all');
+  const el=sel=>d.querySelector(sel),click=sel=>el(sel).click();
+  const wallet=w.callWallet(),orders=wallet.orders.length,requests=calls.length;
+  click('[data-try-city]');assert.equal(el('[data-reveal]').hidden,false);
+  click('[data-layer=map]');click('[data-zoom="1"]');assert.equal(el('.atlas-canvas').dataset.mode,'map');
+  assert.match(el('.atlas-scale').textContent,/1.5/);
+  click('[data-reveal]');click('[data-cancel]');assert.equal(el('.atlas-zones b'),null);
+  click('[data-reveal]');click('[data-unlock]');assert.ok(d.querySelectorAll('.atlas-zones b').length>=2);
+  assert.ok([...d.querySelectorAll('.atlas-zones b')].every(b=>Number(b.textContent)>=3));
+  w.tableFilter('nonbinary');assert.equal(el('.atlas-zones b'),null);
+  click('[data-nearby-clear]');assert.equal(el('.atlas-zones b'),null);assert.equal(el('[data-reveal]').hidden,true);
+  assert.equal(wallet.orders.length,orders);assert.equal(calls.length,requests);
+ }finally{w.close()}
+});
+test('destination search and shared activities restrict the rehearsal pool without granting portraits',async()=>{
+ const v=await experience(true),{window:w,document:d}=v;
+ try{
+  await openThemedTable(w);
+  for(const slug of ['travel','sport','culture','profession','random','astrology']){
+   w.tableDemoOpen(slug);w.pauseCallClock();w.tableFilter('all');
+   const panel=d.querySelector('.theme-preferences');
+   if(slug==='travel'){
+    assert.equal(panel.querySelectorAll('.passport-grid label').length,249);
+    const search=panel.querySelector('input[type=search]');search.value='senegal';search.dispatchEvent(new w.Event('input',{bubbles:true}));
+    assert.equal(panel.querySelector('.passport-grid label:not([hidden]) input').value,'Sénégal');
+   }
+   panel.querySelector('label:not([hidden]) input[data-group]').click();
+   if(slug==='astrology'){
+    assert.equal(panel.querySelectorAll('[data-score]').length,12);
+    const filter=panel.querySelector('[data-detail=signFilter]');filter.selectedIndex=2;filter.dispatchEvent(new w.Event('change',{bubbles:true}));
+   }
+   const count=parseInt(d.querySelector('#tableCompatibleCount').textContent,10);
+   assert.ok(count>0&&count<19,slug+' '+count);
+   assert.equal(d.querySelector('#memberSeats .music-seat-count'),null);
+   panel.querySelector('[data-clear]').click();
+   assert.equal(parseInt(d.querySelector('#tableCompatibleCount').textContent,10),19);
+  }
+ }finally{w.close()}
+});

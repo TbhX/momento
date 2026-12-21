@@ -2,7 +2,7 @@
 (function(root){
  const catalog=[
   ['music','Musique','Sur la même fréquence','Imaginez votre première danse à deux. Qui choisit le morceau ?','music','Musique'],
-  ['nearby','À proximité','Un bonjour à deux pas','Imaginez un dimanche à deux dans votre quartier. Radar simulé, sans géolocalisation.','pin','Tous'],
+  ['nearby','À proximité','Un bonjour à deux pas','Imaginez un dimanche à deux dans votre quartier. Radar d’essai, position facultative.','pin','Tous'],
   ['culture','Culture','Des histoires à partager','Partagez le film que vous aimeriez revoir pour la première fois.','culture','Tous'],
   ['travel','Voyages','La prochaine escale','Vous avez deux jours et un sac à dos. Choisissez votre escapade à deux.','travel','Voyages'],
   ['astrology','Astro','Sous une bonne étoile','Défendez votre signe ou amusez-vous à déjouer les clichés.','star','Tous'],
@@ -81,15 +81,20 @@
  random:{name:'Le bar des heureux hasards',accent:'#9c607a',floor:'#f6e7d9',wall:'#d1aed1',prop:'dice',questions:['Un détail inattendu qui vous fait craquer ?','Votre idée d’un premier rendez-vous spontané ?','Quelle passion aimeriez-vous faire découvrir ?','Qu’est-ce qui vous fait vous sentir bien avec quelqu’un ?'],date:'Tirer une question, puis inventer votre propre idée de rendez-vous.'}
  };
  const preferenceTitles={
-  music:'Mes goûts musicaux',nearby:'Autour de moi',culture:'Mes coups de cœur',
-  travel:'Mon escapade idéale',astrology:'Affinités astro',sport:'Mes activités',
-  profession:'Ce qui m’anime',random:'Un rendez-vous surprise'
+  music:'Mes goûts musicaux',nearby:'Autour de moi',culture:'Notre prochaine sortie',
+  travel:'Mon passeport voyage',astrology:'Affinités astro',sport:'Mon binôme sportif',
+  profession:'Nos projets en commun',random:'Un rendez-vous surprise'
  };
+ // ISO 3166-1: destination choices, never a guess at nationality.
+ const regions=new Intl.DisplayNames(['fr'],{type:'region'});
+ const countryCodes=('FR IT ES PT GR MA SN JP KR TH ID CA US MX BR AU '+'AW AF AO AI AX AL AD AE AR AM AS AQ TF AG AU AT AZ BI BE BJ BQ BF BD BG BH BS BA BL BY BZ BM BO BR BB BN BT BV BW CF CA CC CH CL CN CI CM CD CG CK CO KM CV CR CU CW CX KY CY CZ DE DJ DM DK DO DZ EC EG ER EH ES EE ET FI FJ FK FR FO FM GA GB GE GG GH GI GN GP GM GW GQ GR GD GL GT GF GU GY HK HM HN HR HT HU ID IM IN IO IE IR IQ IS IL IT JM JE JO JP KZ KE KG KH KI KN KR KW LA LB LR LY LC LI LK LS LT LU LV MO MF MA MC MD MG MV MX MH MK ML MT MM ME MN MP MZ MR MS MQ MU MW MY YT NA NC NE NF NG NI NU NL NO NP NR NZ OM PK PA PN PE PH PW PG PL PR KP PT PY PS PF QA RE RO RU RW SA SD SN SG GS SH SJ SB SL SV SM SO PM RS SS ST SR SK SI SE SZ SX SC SY TC TD TG TH TJ TK TM TL TO TT TN TR TV TW TZ UG UA UM UY US UZ VA VC VE VG VI VN VU WF WS YE ZA ZM ZW').split(' ');
+ const countries=[...new Set(countryCodes)].map(code=>({code,name:regions.of(code),flag:String.fromCodePoint(...[...code].map(c=>127397+c.charCodeAt(0)))}));
+ countries.splice(16,Infinity,...countries.slice(16).sort((a,b)=>a.name.localeCompare(b.name,'fr')));
  const preferenceFields={
   music:[['Mes styles',['Pop','Rap / R&B','Électro','Rock','Jazz / Soul','Classique']],['À deux',['Concert','Festival','Karaoké','Blind test']]],
   nearby:[['Une sortie à deux',['Café','Balade','Restaurant','Exposition','Marché']]],
   culture:[['De quoi parler ?',['Cinéma','Livres','Musées','Cuisine','Théâtre','Jeux']]],
-  travel:[['Mes destinations',['France','Italie','Espagne','Portugal','Grèce','Maroc','Sénégal','Japon','Corée du Sud','Thaïlande','Indonésie','Canada','États-Unis','Mexique','Brésil','Australie']],['Sur place',['Improviser','Planifier','Prendre le temps','Partir à l’aventure']]],
+  travel:[['Pays à découvrir',countries.map(c=>c.name)],['Sur place',['Improviser','Planifier','Prendre le temps','Partir à l’aventure']]],
   astrology:[['Mon signe',['Bélier','Taureau','Gémeaux','Cancer','Lion','Vierge','Balance','Scorpion','Sagittaire','Capricorne','Verseau','Poissons']]],
   sport:[['Je pratique',['Marche','Course à pied','Vélo','Natation','Danse','Yoga','Musculation','Football','Basket','Tennis','Padel','Escalade','Boxe','Arts martiaux','Randonnée','Ski']]],
   profession:[['J’aime surtout',['Créer','Entreprendre','Aider','Transmettre','Résoudre','Explorer']]],
@@ -99,18 +104,51 @@
  const zodiacPaths=['M16 25V14C15 4 4 4 5 13c1 4 5 4 6 1M16 14C17 4 28 4 27 13c-1 4-5 4-6 1','M6 5q2 8 10 8t10-8M23 20a7 7 0 1 1-14 0 7 7 0 1 1 14 0','M6 6q10 5 20 0M6 26q10-5 20 0M12 9v14m8-14v14','M5 15Q10 3 26 9M27 17Q22 29 6 23M13 14a4 4 0 1 1-8 0 4 4 0 1 1 8 0m14 4a4 4 0 1 1-8 0 4 4 0 1 1 8 0','M11 19a4 4 0 1 1-8 0 4 4 0 1 1 8 0M10 16C2 1 26 1 21 15S18 30 27 23','M4 23V9q3-5 6 0v13-13q3-5 6 0v13-12q4-6 7 1c3 7-1 12-6 15m-1-12q0 10 10 13','M5 24h22M5 19h8c-8-7-2-14 3-14s11 7 3 14h8','M4 22V9q3-5 6 0v13-13q3-5 6 0v11q0 6 10 3m-4-4 5 4-4 4','M6 26 25 7M15 7h10v10M8 16l8 8','M3 9q5-6 7 3l2 9 5-15q2 9 2 15c0 8 11 4 8-2s-10-2-15 7','M3 15l6-6 4 4 6-6 4 4 6-6M3 24l6-6 4 4 6-6 4 4 6-6','M7 5q13 11 0 22M25 5q-13 11 0 22M7 16h18'];
  function zodiacArt(i){return `<svg class="zodiac-art" aria-hidden="true" focusable="false" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#efe4f4"/><circle cx="20" cy="20" r="16.5" fill="none" stroke="#cab0d0" stroke-dasharray="1 3"/><path transform="translate(4 4)" d="${zodiacPaths[i]}" fill="none" stroke="#67436e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
  const signs=preferenceFields.astrology[0][1];
- const menus={astrology:['signFilter','Filtrer par signe',['Affinités par élément',...signs]],sport:['duo','À essayer à deux',preferenceFields.sport[0][1]],profession:['sector','Mon secteur',['Arts et culture','Santé','Éducation','Tech','Commerce','Artisanat','Industrie','Services','Autre']]};
+ const menus={astrology:['signFilter','Filtrer par signe',['Affinités par élément','Duo 80 % et plus',...signs]],sport:['duo','À essayer à deux',preferenceFields.sport[0][1]],profession:['sector','Mon secteur',['Arts et culture','Santé','Éducation','Tech','Commerce','Artisanat','Industrie','Services','Autre']]};
  function extraMenu(slug){const m=menus[slug];return m?'<label>'+m[1]+'<select data-detail="'+m[0]+'"><option value="">Sans préférence</option>'+m[2].map(v=>'<option value="'+escape(v)+'">'+escape(v)+'</option>').join('')+'</select></label>':''}
  function demoIndex(id){return Number(/^demo-(\d+)$/.exec(id)?.[1]??-1)}
- function astroAllows(id,prefs){const filter=prefs?.details?.signFilter;if(!filter)return true;const n=demoIndex(id);if(n<0)return false;const i=n%12;if(filter!=='Affinités par élément')return signs[i]===filter;const own=signs.indexOf(prefs?.choices?.[0]?.[0]);return own>=0&&own%4===i%4}
+ // Playful sun-sign wheel. Opposite signs share the same score in either direction.
+ function astroScore(a,b){
+  const i=signs.indexOf(a),j=signs.indexOf(b);
+  if(i<0||j<0)return null;
+  const gap=Math.abs(i-j);return [86,58,84,64,92,55,78][Math.min(gap,12-gap)]
+ }
+ function astroAllows(id,prefs){
+  const filter=prefs?.details?.signFilter;if(!filter)return true;
+  const n=demoIndex(id);if(n<0)return false;
+  const peer=signs[n%12],own=prefs?.choices?.[0]?.[0];
+  if(filter==='Duo 80 % et plus')return astroScore(own,peer)>=80;
+  if(filter==='Affinités par élément')return signs.includes(own)&&signs.indexOf(own)%4===n%4;
+  return peer===filter
+ }
+ // Fixed fictional picks, independent of the visitor's choices. Never use native IDs.
+ function sharedPick(slug,prefs,id){
+  const n=demoIndex(id),choices=prefs?.choices?.[0]||[];
+  if(n<0||!['travel','culture','sport','profession','random'].includes(slug))return '';
+  const options=preferenceFields[slug][0][1];
+  const picks=slug==='travel'?[n%16,(n+5)%16,16+n%233,16+(n*31+75)%233]:
+   [n%options.length,(n+1+Math.floor(n/options.length)%(options.length-1))%options.length];
+  return choices.find(value=>picks.some(i=>options[i]===value))||''
+ }
+ function themeAllows(slug,prefs,id){
+  if(slug==='astrology')return astroAllows(id,prefs);
+  if(!['travel','culture','sport','profession','random'].includes(slug)||!prefs?.choices?.[0]?.length)return true;
+  return !!sharedPick(slug,prefs,id)
+ }
+ function affinityLabel(slug,prefs,id){
+  if(slug!=='astrology')return sharedPick(slug,prefs,id);
+  const n=demoIndex(id);if(n<0)return '';
+  const peer=signs[n%12],score=astroScore(prefs?.choices?.[0]?.[0],peer);
+  return score===null?'':peer+' · '+score+' % (jeu)'
+ }
  function themeMoment(theme,prefs,id){
   const n=Math.max(0,demoIndex(id)),d=prefs?.details||{};
   const pick=list=>list?.length?list[n%list.length]:'';
-  const first=pick(prefs?.choices?.[0]),second=pick(prefs?.choices?.[1]);
-  const destination=d.otherCountries||first,sport=d.duo||d.otherSports||first;
+  const shared=sharedPick(theme,prefs,id),first=shared||pick(prefs?.choices?.[0]),second=pick(prefs?.choices?.[1]);
+  const destination=[shared||first,d.otherCountries].filter(Boolean).join(" · "),sport=shared||d.duo||d.otherSports||first;
   const questions={
    music:second?second+' à deux : quel morceau vous ferait chanter ensemble ?':first?'Vous me faites découvrir le style « '+first+' ». Par quel morceau commencez-vous ?':'Quelle sera la musique de votre mariage et pourquoi ?',
-   culture:first?first+' : quel coup de cœur aimeriez-vous me faire découvrir ?':'On échange un coup de cœur : un film, un livre ou une expo ?',
+   culture:first?({Cinéma:'Quel film aimeriez-vous revoir pour la première fois ?',Livres:'Quel livre offririez-vous à quelqu’un que vous venez de rencontrer ?',Musées:'Une expo après la fermeture : laquelle choisissez-vous ?',Cuisine:'Quel plat vous rappelle votre enfance ?',Théâtre:'Vous montez sur scène ensemble : comédie ou drame ?',Jeux:'Vous jouez en équipe ou en duel ?'})[first]:'On échange un coup de cœur : un film, un livre ou une expo ?',
    travel:(destination?'Destination : '+destination+'. ':'')+(second?second+' : à quoi ressemble votre premier jour ?':destination?'Que fait-on le premier jour ?':'Vous avez deux billets : quelle destination choisissez-vous ?'),
    sport:sport?'Au programme : '+sport+'. Comment me donneriez-vous envie de vous suivre ?':'Quel sport aimeriez-vous essayer à deux ?',
    profession:first?first+' : quel projet vous a donné le plus de plaisir ?':d.sector?'Dans votre secteur ('+d.sector+'), qu’est-ce qui surprend le plus les gens ?':'Si je vous suivais au travail une journée, que découvrirais-je ?',
@@ -133,7 +171,7 @@
  function extraFields(slug){
   if(slug==='nearby')return '<label>Rayon de recherche<select data-detail="radiusKm">'+[1,5,10,15,20].map(n=>'<option value="'+n+'">'+n+' km</option>').join('')+'</select></label><p>Votre position reste sur cet appareil. Les lieux des profils sont fictifs.</p><button type="button" class="secondary" data-nearby-locate>Utiliser ma position</button><button type="button" class="text-button" data-nearby-clear hidden>Oublier ma position</button><p role="status" data-nearby-status>Position requise pour ce salon.</p>';
   const custom={
-   travel:['otherCountries','Autre destination','Islande, Pérou…',120],
+   travel:['otherCountries','Une ville à évoquer en duo (hors filtre)','Kyoto, Dakar…',120],
    sport:['otherSports','Autre sport','Surf, escrime…',120],
    profession:['job','Mon métier','Sans préciser l’employeur',80]
   }[slug];
@@ -453,23 +491,24 @@
  }
  function anchorPanel(panel){panel.addEventListener('toggle',()=>{if(!panel.open||!panel.isConnected||panel.closest('[hidden],[inert]'))return;const viewport=panel.closest('#app');if(!viewport)return;const box=panel.getBoundingClientRect(),frame=viewport.getBoundingClientRect(),space=16;if(box.top>=frame.top+space&&box.bottom<=frame.bottom-space)return;const delta=box.height>frame.height-2*space||box.top<frame.top+space?box.top-frame.top-space:box.bottom-frame.bottom+space;viewport.scrollTop+=delta})}
  function preferenceGroup(slug,[label,options],i){
-  const limit=choiceLimit(slug,i),zodiac=slug==='astrology';
-  const chips=options.map((option,j)=>`<label><input type="checkbox" data-group="${i}" value="${escape(option)}"><span>${zodiac?zodiacArt(j):''}${escape(option)}</span></label>`).join('');
+  const limit=choiceLimit(slug,i),zodiac=slug==='astrology',passport=slug==='travel'&&i===0;
+  const chips=options.map((option,j)=>`<label><input type="checkbox" data-group="${i}" value="${escape(option)}"><span>${zodiac?zodiacArt(j):passport?'<b aria-hidden="true">'+countries[j].flag+'</b>':''}${escape(option)}${zodiac?'<small data-score></small>':''}</span></label>`).join('');
   return `<fieldset><legend>${escape(label)}<small>${limit} max</small></legend>
-   <div class="theme-preference-choices">${chips}</div>
+   <div class="theme-preference-choices${passport?' passport-grid':''}">${chips}</div>
    ${options.length>12?'<button type="button" class="text-button" data-more aria-expanded="false">Voir tout</button>':''}</fieldset>`;
  }
  function mountPreferences(host,slug,{value={},onSave=()=>{},onTrack=()=>{},isActive=()=>true}={}){
   slug=get(slug).slug;
   const fields=preferenceFields[slug],panel=document.createElement('details');
   const ready=()=>panel.isConnected&&isActive();
-  const hint=slug==='nearby'?'Rayon et idées de sortie':slug==='astrology'?'Signe et filtre facultatifs':'Pour lancer la conversation';
+  const hint=({nearby:'Radar et carte · 1 à 20 km',astrology:'Comparer les 12 signes',travel:'Choisir jusqu’à trois drapeaux',culture:'Cinéma, livres, musées…',sport:'Trouver un sport en commun',profession:'Créer, aider, entreprendre…',random:'Tirer une idée de sortie'})[slug]||'Pour lancer la conversation';
   panel.className='theme-preferences theme-'+slug;
   const extras=extraMenu(slug)+extraFields(slug);
   const controls=extras?'<div class="theme-specific-fields">'+extras+'</div>':'';
   const groups=fields.map((field,i)=>preferenceGroup(slug,field,i)).join('');
   panel.innerHTML=`<summary>${signatureHeading(slug,preferenceTitles[slug],hint)}</summary>
    <div class="theme-preferences-body">
+    <div class="affinity-intro" hidden></div>
     ${slug==='nearby'?controls+groups:groups+controls}
     <p role="status"></p>
     <div class="theme-preference-actions"><small>Pour cette visite</small><button type="button" class="text-button" data-clear hidden>Effacer mes choix</button></div>
@@ -479,6 +518,23 @@
   const details=[...panel.querySelectorAll('[data-detail]')],sets=[...panel.querySelectorAll('fieldset')];
   const signFilter=panel.querySelector('[data-detail=signFilter]');
   const choices=()=>fields.map((_,i)=>inputs.filter(el=>el.checked&&el.dataset.group===String(i)).map(el=>el.value));
+  const intro=panel.querySelector('.affinity-intro');
+  const lead={travel:'Un pays en commun suffit. Les drapeaux indiquent des envies de voyage, pas des origines.',culture:'Sélectionnez les sorties que vous aimeriez partager.',sport:'Retrouvez les personnes qui pratiquent au moins un de vos sports.',profession:'Choisissez ce qui vous motive pour rencontrer des profils qui partagent cet intérêt.',random:'Choisissez une sortie ou laissez le hasard décider.',astrology:'Choisissez votre signe pour comparer les duos. Scores ludiques, sans valeur prédictive.'}[slug];
+  if(lead){
+   intro.hidden=false;intro.textContent=lead;
+   const result=document.createElement('output');result.dataset.affinityCount='';result.hidden=true;intro.after(result);
+  }
+  let search;
+  if(slug==='travel'){
+   search=document.createElement('input');search.type='search';search.placeholder='Rechercher un pays ou territoire';search.setAttribute('aria-label',search.placeholder);
+   search.className='passport-search';intro.after(search);
+   search.addEventListener('input',()=>{reflect(read());panel.querySelector('.passport-grid').scrollTop=0});
+  }
+  if(slug==='random'){
+   const draw=document.createElement('button');draw.type='button';draw.className='secondary';draw.textContent='✧ Surprenez-moi';intro.after(draw);
+   draw.addEventListener('click',()=>{if(!ready())return;const pool=inputs.filter(el=>!el.checked);inputs.forEach(el=>el.checked=false);pool[Math.floor(Math.random()*pool.length)].click()});
+  }
+  const normalized=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
   function reflect(prefs){
    const selected=prefs.choices.flat();
    for(const set of sets){
@@ -486,10 +542,16 @@
     if(!more)continue;
     const expanded=more.getAttribute('aria-expanded')==='true';
     const items=[...set.querySelectorAll('label')];
-    items.forEach((item,j)=>item.hidden=!expanded&&j>=6&&!item.querySelector('input').checked);
+    const query=normalized(search?.value||'');
+    items.forEach((item,j)=>item.hidden=!item.querySelector('input').checked&&(query?!normalized(item.textContent).includes(query):!expanded&&j>=6));
+    more.hidden=!!query;
+    if(search)status.textContent=query&&!items.some(el=>normalized(el.textContent).includes(query))?'Aucun pays trouvé.':'';
     more.textContent=expanded?'Réduire':'Voir les '+items.length+(slug==='travel'?' destinations':' sports');
    }
-   if(signFilter)signFilter.options[1].disabled=!selected.length;
+   if(signFilter){
+    signFilter.options[1].disabled=signFilter.options[2].disabled=!selected.length;
+    panel.querySelectorAll('[data-score]').forEach((el,i)=>{el.textContent=selected.length?astroScore(selected[0],signs[i])+' %':''});
+   }
    const facts=Object.entries(prefs.details).filter(([key,v])=>v&&(key!=='radiusKm'||v!==20))
     .map(([key,v])=>key==='radiusKm'?v+' km':key==='signFilter'?'Filtre : '+v:v);
    const items=[...selected,...facts];
@@ -515,7 +577,7 @@
     if(limit===1)peers.forEach(el=>el.checked=false);
     else if(peers.length>=limit){input.checked=false;status.textContent='Retirez un choix pour en ajouter un autre.';return}
    }
-   if(signFilter&&!inputs.some(el=>el.checked)&&signFilter.value==='Affinités par élément')signFilter.value='';
+   if(signFilter&&!inputs.some(el=>el.checked)&&signFilter.selectedIndex>0&&signFilter.selectedIndex<=2)signFilter.value='';
    const prefs=read();reflect(prefs);onSave(prefs);
    if(input.closest('label[hidden]'))input.closest('fieldset').querySelector('[data-more]').focus();
   }
@@ -526,7 +588,7 @@
   });
   reset.addEventListener('click',()=>{
    if(!ready())return;
-   const empty=cleanPreferences(slug);display(empty);onSave(empty);status.textContent='';
+   if(search)search.value='';const empty=cleanPreferences(slug);display(empty);onSave(empty);status.textContent='';
    panel.querySelector('summary').focus();
   });
   display(cleanPreferences(slug,value));
@@ -539,7 +601,7 @@
  const panel=document.createElement('details');panel.className='room-connections';panel.innerHTML=`<summary>${badge(t.slug)}<span>${escape(a.name)}<small>Un point commun, un premier bonjour</small></span></summary><div class="room-connections-body"><p>Le thème ouvre la conversation. Vos envies et votre accord restent essentiels ; aucune affinité amoureuse n’est garantie.</p><blockquote aria-live="polite"></blockquote><button type="button" class="secondary">${icon('refresh')} Une autre question</button><p class="room-date-idea">${escape(a.date)}</p>${a.link?`<a href="${a.link[1]}" target="_blank" rel="noopener noreferrer">${escape(a.link[0])} ↗<small>Site externe · nouvel onglet</small></a>`:''}<small>Questions à partager oralement, sans enregistrement ni envoi automatique.</small></div>`;
  let questions=shuffle(a.questions),index=0;const quote=panel.querySelector('blockquote');quote.textContent=questions[0];panel.querySelector('button').addEventListener('click',()=>{index=(index+1)%questions.length;quote.textContent=questions[index]});host.append(panel);anchorPanel(panel);return panel;
  }
- let selected='music';const api={spotifyTrackCard,stopSpotifyPlayers,landscape,badge,signatureHeading,astroAllows,themeMoment,catalog:Object.freeze(catalog),get,icon,hint,tiles,bindTiles,ambiance,mount,shuffle,cleanPreferences,mountPreferences,selected:()=>selected,select:slug=>{if(catalog.some(t=>t.slug===slug))selected=slug}};
+ let selected='music';const api={spotifyTrackCard,stopSpotifyPlayers,landscape,badge,signatureHeading,astroAllows,astroScore,themeAllows,affinityLabel,themeMoment,catalog:Object.freeze(catalog),get,icon,hint,tiles,bindTiles,ambiance,mount,shuffle,cleanPreferences,mountPreferences,selected:()=>selected,select:slug=>{if(catalog.some(t=>t.slug===slug))selected=slug}};
  if(typeof module!=='undefined'){module.exports=api;return}root.MomentoThemes=api;
  let tip,anchor;
  function hide(){if(tip)tip.hidden=true;anchor?.removeAttribute('aria-describedby');anchor=null}

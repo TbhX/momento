@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {JSDOM} from 'jsdom';
+import {mountMatchNotes,mountReportedNote} from '../development/thematic/notes-panel.mjs';
 import {createSupabaseFixture} from './helpers/supabase-fixture.mjs';
 import {id,A,B,C,CALL,scalar,actor,rpc,denied,fixture,own} from './helpers/readiness-pair.mjs';
 
@@ -45,7 +47,24 @@ for(const source of ['schemas','migrations'])test('isolated match notes require 
   await own(db);
   await db.query("insert into public.reports(id,reporter_id,target_id,encounter_id,reason,status) values($1,$2,$3,$4,$5,'reviewing')",[id(98),A,B,CALL,'Message signalé · '+first.id]);
   await actor(db,A);
-  for(let i=0;i<2;i++)assert.deepEqual(await notes('report',first.id),{blocked:true,reported:true});
+  const memberDom=new JSDOM('<main></main>',{pretendToBeVisual:true});
+  const memberHost=memberDom.window.document.querySelector('main');
+  let memberRequest;
+  const unmountMember=mountMatchNotes(memberHost,match,(name,args)=>{
+   assert.equal(name,'pilot_match_notes');assert.equal(args.p_match,match);
+   return memberRequest=notes(args.p_action,args.p_key,args.p_text,args.p_before);
+  });
+  try {
+   [...memberHost.querySelectorAll('button')].find(x=>x.textContent==='Actualiser').click();
+   await memberRequest;
+   const reportedRow=[...memberHost.querySelectorAll('article')].find(row=>row.querySelector('p')?.textContent==='bonjour');
+   assert.ok(reportedRow);reportedRow.querySelector('button').click();
+   [...memberHost.querySelectorAll('button')].find(x=>x.textContent==='Signaler et bloquer').click();
+   await memberRequest;
+   assert.match(memberHost.textContent,/échanges sont bloqués/);
+   assert.ok(!memberHost.textContent.includes('bonjour'));
+  } finally {unmountMember();memberDom.window.close()}
+  assert.deepEqual(await notes('report',first.id),{blocked:true,reported:true});
   await own(db);assert.equal(await scalar(db,"select count(*)::int from public.reports where encounter_id=$1 and reporter_id=$2 and target_id=$3 and reason='Message signalé'",[CALL,A,B]),1);
   const report=await scalar(db,"select report_id from private.pilot_note_reports where note_id=$1",[first.id]);
   assert.ok(report);
@@ -61,7 +80,20 @@ for(const source of ['schemas','migrations'])test('isolated match notes require 
   await rpc(db,'admin_report_action',[report,'reviewing','open']);
   await denied(db,()=>review(id(98)),/unavailable/);
   await actor(db,B,'aal2');await denied(db,review,/unavailable/);
-  await actor(db,C,'aal2');assert.deepEqual(await review(),{content:'bonjour'});
+  await actor(db,C,'aal2');
+  const reviewDom=new JSDOM('<main></main>',{pretendToBeVisual:true});
+  const reviewHost=reviewDom.window.document.querySelector('main');
+  let reviewRequest;
+  const unmountReview=mountReportedNote(reviewHost,report,(name,args)=>{
+   assert.equal(name,'pilot_review_note');return reviewRequest=review(args.p_report);
+  });
+  try {
+   [...reviewHost.querySelectorAll('button')].find(x=>x.textContent==='Consulter le message').click();
+   await reviewRequest;
+   assert.equal(reviewHost.querySelector('blockquote').textContent,'bonjour');
+   [...reviewHost.querySelectorAll('button')].find(x=>x.textContent==='Masquer le message').click();
+   assert.equal(reviewHost.querySelector('blockquote').textContent,'');
+  } finally {unmountReview();reviewDom.window.close()}
   await own(db);
   assert.deepEqual((await db.query("select actor_id,target_ref from private.admin_audit where action='pilot_note_review'")).rows,[{actor_id:C,target_ref:report}]);
   await db.exec("update private.runtime_settings set billing_environment='live'");

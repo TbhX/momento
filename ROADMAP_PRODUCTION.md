@@ -1,5 +1,13 @@
 # Momento — travaux de production
 
+## 21 décembre 2026 — Messagerie et consultation d’un signalement : interfaces du pilote isolé
+
+Étape 08 : panneau de messagerie avec accord explicite, actualisation, pagination de douze messages, rédaction limitée à 500 caractères et liste des seuls messages envoyés. Le signalement demande confirmation et annonce le blocage ; l’effacement du texte est distinct. En cas d’envoi non confirmé, l’interface invite à relire avant de réécrire, sans reprise automatique. Le panneau de traitement ne consulte qu’un signalement sur clic, sous les gardes SQL existantes. Les textes sont insérés comme texte, sans HTML ; fermeture, masquage de l’onglet et expiration de 30 secondes effacent l’affichage et ignorent les réponses tardives. Aucune persistance navigateur. L’intégrateur doit démonter le panneau au changement de compte, de match ou de dossier.
+
+Preuves locales : tests DOM du consentement, de la pagination, du signalement et de l’effacement, du refus, des envois incertains, des réponses tardives et de la consultation temporaire. Les tests PGlite sur schéma et historique relient aussi le panneau membre et le panneau de traitement aux RPC authentifiés simulés. Suite complète : 689 tests réussis, build Pages réussi ; aucun panneau, CSS ou RPC de messagerie pilote trouvé dans le build. Aucun avis connu signalé par pnpm audit --prod. Le navigateur Chromium local ne démarre pas ; largeur et rendu sur appareils restent à vérifier.
+
+Aucune modification de schéma ni de droits, aucun SQL distant et aucun raccordement à Pages. Le transport des messages et la conservation restent à définir avant une préproduction ; pas de messagerie réelle ou de validation physique. Le panneau existant de préparation audio demeure distinct.
+
 ## 21 décembre 2026 — Examiner un message signalé dans le pilote isolé
 
 Étape 08 : un lien privé unique remplace la détection des doublons par motif libre. Pendant le traitement d’un dossier, un administrateur ou modérateur extérieur au duo, avec session active, facteur vérifié et AAL2, peut consulter uniquement le message signalé. La consultation est journalisée sans le texte. Après effacement, seule l’indication d’effacement est renvoyée ; un dossier classé refuse la lecture.

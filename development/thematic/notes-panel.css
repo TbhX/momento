@@ -1,0 +1,17 @@
+/* Development pilot only: use Momento's rose/lavender palette. */
+.pilot-notes-panel { color: #382c40; background: #fffafd; border: 1px solid #e8dde9; border-radius: 20px; padding: 1.25rem; display: grid; gap: .75rem; min-width: 0; }
+.pilot-notes-panel [hidden] { display: none !important; }
+.pilot-notes-panel h2, .pilot-notes-panel p { margin: 0; }
+.pilot-notes-panel p { overflow-wrap: anywhere; white-space: pre-wrap; }
+.pilot-notes-panel button { font: inherit; color: inherit; border: 1px solid #dfcfdf; background: #fff; padding: .65rem .9rem; border-radius: 12px; cursor: pointer; min-height: 44px; }
+.pilot-notes-panel button:disabled { opacity: .6; cursor: default; }
+.pilot-notes-panel button:focus-visible, .pilot-notes-panel textarea:focus-visible { outline: 2px solid #855484; outline-offset: 3px; }
+.pilot-notes-actions, .pilot-notes-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.pilot-notes-list { display: grid; gap: .5rem; }
+.pilot-notes-list article, .pilot-notes-report { background: #f5eef7; padding: .8rem; border-radius: 14px; display: grid; gap: .45rem; margin: 0; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.pilot-notes-report:empty, .pilot-notes-confirm:empty { display: none; }
+.pilot-notes-list article button { justify-self: start; }
+.pilot-notes-compose { display: grid; gap: .5rem; }
+.pilot-notes-compose label { display: grid; gap: .4rem; }
+.pilot-notes-compose textarea { font: inherit; background: #fff; color: inherit; border: 1px solid #dfcfdf; border-radius: 12px; padding: .75rem; resize: vertical; width: 100%; box-sizing: border-box; }
+.pilot-notes-compose button { background: #513851; border-color: #513851; color: #fff; justify-self: end; }

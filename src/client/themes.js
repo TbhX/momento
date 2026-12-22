@@ -124,7 +124,7 @@
  // Fixed fictional picks, independent of the visitor's choices. Never use native IDs.
  function sharedPick(slug,prefs,id){
   const n=demoIndex(id),choices=prefs?.choices?.[0]||[];
-  if(n<0||!['travel','culture','sport','profession','random'].includes(slug))return '';
+  if(n<0||!['travel','culture','sport','profession','random','music','nearby'].includes(slug))return '';
   const options=preferenceFields[slug][0][1];
   const picks=slug==='travel'?[n%16,(n+5)%16,16+n%233,16+(n*31+75)%233]:
    [n%options.length,(n+1+Math.floor(n/options.length)%(options.length-1))%options.length];
@@ -132,13 +132,18 @@
  }
  function themeAllows(slug,prefs,id){
   if(slug==='astrology')return astroAllows(id,prefs);
-  if(!['travel','culture','sport','profession','random'].includes(slug)||!prefs?.choices?.[0]?.length)return true;
+  if(!['travel','culture','sport','profession','random','music','nearby'].includes(slug)||!prefs?.choices?.[0]?.length)return true;
   return !!sharedPick(slug,prefs,id)
+ }
+ function zodiacPair(prefs,id){
+  const n=demoIndex(id),own=prefs?.choices?.[0]?.[0],peer=signs[n%12];
+  const score=astroScore(own,peer);
+  return score===null?null:{own,peer,score}
  }
  function affinityLabel(slug,prefs,id){
   if(slug!=='astrology')return sharedPick(slug,prefs,id);
   const n=demoIndex(id);if(n<0)return '';
-  const peer=signs[n%12],score=astroScore(prefs?.choices?.[0]?.[0],peer);
+  const {peer,score}=zodiacPair(prefs,id)||{score:null};
   return score===null?'':peer+' · '+score+' % (jeu)'
  }
  function themeMoment(theme,prefs,id){
@@ -524,6 +529,17 @@
    intro.hidden=false;intro.textContent=lead;
    const result=document.createElement('output');result.dataset.affinityCount='';result.hidden=true;intro.after(result);
   }
+  let best;
+  if(signFilter){
+   best=document.createElement('button');best.type='button';best.className='astro-best';
+   best.textContent='Seulement les duos à 80 % et plus';
+   best.addEventListener('click',()=>{
+    if(!ready()||best.hidden)return;
+    signFilter.value=signFilter.value==='Duo 80 % et plus'?'':'Duo 80 % et plus';
+    signFilter.dispatchEvent(new Event('change',{bubbles:true}));
+   });
+   sets[0].after(best);
+  }
   let search;
   if(slug==='travel'){
    search=document.createElement('input');search.type='search';search.placeholder='Rechercher un pays ou territoire';search.setAttribute('aria-label',search.placeholder);
@@ -550,7 +566,12 @@
    }
    if(signFilter){
     signFilter.options[1].disabled=signFilter.options[2].disabled=!selected.length;
-    panel.querySelectorAll('[data-score]').forEach((el,i)=>{el.textContent=selected.length?astroScore(selected[0],signs[i])+' %':''});
+    best.hidden=!selected.length;best.setAttribute('aria-pressed',String(signFilter.value==='Duo 80 % et plus'));
+    panel.querySelectorAll('[data-score]').forEach((el,i)=>{
+     const score=astroScore(selected[0],signs[i]);
+     el.textContent=score===null?'':score+' %';
+     if(score===null)el.removeAttribute('data-tone');else el.dataset.tone=score;
+    });
    }
    const facts=Object.entries(prefs.details).filter(([key,v])=>v&&(key!=='radiusKm'||v!==20))
     .map(([key,v])=>key==='radiusKm'?v+' km':key==='signFilter'?'Filtre : '+v:v);
@@ -601,7 +622,7 @@
  const panel=document.createElement('details');panel.className='room-connections';panel.innerHTML=`<summary>${badge(t.slug)}<span>${escape(a.name)}<small>Un point commun, un premier bonjour</small></span></summary><div class="room-connections-body"><p>Le thème ouvre la conversation. Vos envies et votre accord restent essentiels ; aucune affinité amoureuse n’est garantie.</p><blockquote aria-live="polite"></blockquote><button type="button" class="secondary">${icon('refresh')} Une autre question</button><p class="room-date-idea">${escape(a.date)}</p>${a.link?`<a href="${a.link[1]}" target="_blank" rel="noopener noreferrer">${escape(a.link[0])} ↗<small>Site externe · nouvel onglet</small></a>`:''}<small>Questions à partager oralement, sans enregistrement ni envoi automatique.</small></div>`;
  let questions=shuffle(a.questions),index=0;const quote=panel.querySelector('blockquote');quote.textContent=questions[0];panel.querySelector('button').addEventListener('click',()=>{index=(index+1)%questions.length;quote.textContent=questions[index]});host.append(panel);anchorPanel(panel);return panel;
  }
- let selected='music';const api={spotifyTrackCard,stopSpotifyPlayers,landscape,badge,signatureHeading,astroAllows,astroScore,themeAllows,affinityLabel,themeMoment,catalog:Object.freeze(catalog),get,icon,hint,tiles,bindTiles,ambiance,mount,shuffle,cleanPreferences,mountPreferences,selected:()=>selected,select:slug=>{if(catalog.some(t=>t.slug===slug))selected=slug}};
+ let selected='music';const api={spotifyTrackCard,stopSpotifyPlayers,landscape,badge,signatureHeading,astroAllows,astroScore,zodiacPair,themeAllows,affinityLabel,themeMoment,catalog:Object.freeze(catalog),get,icon,hint,tiles,bindTiles,ambiance,mount,shuffle,cleanPreferences,mountPreferences,selected:()=>selected,select:slug=>{if(catalog.some(t=>t.slug===slug))selected=slug}};
  if(typeof module!=='undefined'){module.exports=api;return}root.MomentoThemes=api;
  let tip,anchor;
  function hide(){if(tip)tip.hidden=true;anchor?.removeAttribute('aria-describedby');anchor=null}

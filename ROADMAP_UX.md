@@ -4,6 +4,8 @@ Référence du 20 décembre 2026. À lire avec ROADMAP_PRODUCTION.md avant chaqu
 
 ## Ordre de livraison
 
+Points 06–07 · 22 décembre 2026 : cercle filtré et couleurs du duo reliés en répétition. Vérifier sur appareils physiques la cible annoncée au début du geste, y compris si un voisin part, est bloqué ou si le tour change. Ne jamais substituer un tiers après une sélection devenue indisponible.
+
 Point 07 · 22 décembre 2026 : filtres thématiques et radar en répétition locale, y compris un essai du déverrouillage des zones sans paiement. Reste à valider en préproduction le refus de localisation, le retrait du partage, la confidentialité des groupes après filtrages successifs et les droits sur deux appareils. Voir ROADMAP_PRODUCTION.md.
 
 - [x] **01 · Découvrir et essayer.** Un essai court en premier ; version Musique de 3 min identifiée comme démo. Concept en trois étapes, durées et commandes en détail. Premier match : préciser son caractère éphémère, proposer le profil gratuit ou la connexion selon disponibilité, puis un autre duo ou la table. Vérifier les trois personnes sans répétition, le retour au thème et l’absence de vote réel.

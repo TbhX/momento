@@ -230,3 +230,40 @@ details[open]>summary>.vibe-chevron{transform:rotate(225deg)}
 .atlas-canvas[data-mode=map] .atlas-plane i:nth-child(3){background:#28665e}
 .atlas-confirm{padding:12px;border:1px solid var(--palette-line);border-radius:16px;background:white}
 @media(prefers-reduced-motion:no-preference){.atlas-plane{transition:transform .22s ease-out}}
+
+/* A shared scale for the zodiac picker, seats and duo cards. */
+[data-tone="55"],[data-tone="58"]{--match:#ffad70}
+[data-tone="64"]{--match:#ffcf74}
+[data-tone="78"]{--match:#d7e87f}
+[data-tone="84"],[data-tone="86"]{--match:#90e6a3}
+[data-tone="92"]{--match:#56dfad}
+.theme-preferences [data-score][data-tone],.duo-score,.encounter-card[data-tone] b{
+ background:var(--match);border-radius:1em;padding:2px 6px;color:#242933;line-height:1.15;font-weight:750
+}
+.theme-preferences .astro-best{border:1px solid #9a80b2;background:white;color:#513568;border-radius:22px;min-height:44px;font:600 14px "DM Sans",sans-serif;cursor:pointer}
+.theme-preferences .astro-best[aria-pressed=true]{background:#533974;color:white}
+.theme-preferences .astro-best[aria-pressed=true]::before{content:'✓ '}
+#memberCircle #memberSeats .outside-filter{background:#ffffff09;box-shadow:none;border:1px dotted #ffffff52;opacity:.65}
+#memberCircle #memberSeats .in-filter{border:2px solid var(--match,#90e6cd);box-shadow:0 0 10px #e6fff34d}
+#memberCircle .duo-score{position:absolute;bottom:2%;left:50%;transform:translateX(-50%);font-size:clamp(10px,3cqi,14px);padding:1px 3px;pointer-events:none}
+#memberCircle:is([data-capacity="50"],[data-capacity="100"]) .duo-score{bottom:50%;transform:translate(-50%,50%);font-size:clamp(8px,2.1cqi,10px);padding:1px}
+#callDemoStage .call-peer[data-room-vibe]{background:radial-gradient(ellipse at 50% 30%,var(--glow),#1d1728 83%);box-shadow:inset 0 0 0 2px var(--match,var(--glow))}
+[data-room-vibe=music]{--glow:#923867}
+[data-room-vibe=nearby]{--glow:#22695e}
+[data-room-vibe=culture]{--glow:#925034}
+[data-room-vibe=travel]{--glow:#246479}
+[data-room-vibe=astrology]{--glow:#663f93}
+[data-room-vibe=sport]{--glow:#53742d}
+[data-room-vibe=profession]{--glow:#385a94}
+[data-room-vibe=random]{--glow:#984e71}
+.duo-ribbon{position:absolute;z-index:2;top:7px;left:7px;display:flex;align-items:center;gap:5px;max-width:calc(100% - 78px);border-radius:24px;padding:3px 9px 3px 4px;background:var(--match,var(--wash));color:#231c2e;font:600 clamp(10px,3.2cqw,14px)/1.2 "DM Sans",sans-serif;pointer-events:none}
+.duo-ribbon strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.duo-ribbon .vibe-badge{width:21px;height:21px;flex:none;border:none;background:#ffffffa8}
+.duo-ribbon .vibe-badge svg{width:16px;height:16px}
+#encounterDeck .encounter-card:not(.center){height:70%;width:min(27cqw,85px);top:4%;border:2px solid var(--match,#ffe2cc);aspect-ratio:auto}
+#encounterDeck .encounter-card.center{width:min(30cqw,94px);height:78%;top:0;aspect-ratio:auto}
+#encounterDeck .left{transform:translateX(-108%) rotate(-5deg)}
+#encounterDeck .right{transform:translateX(108%) rotate(5deg)}
+#encounterDeck .encounter-card span{font-size:clamp(9px,3.3cqw,12px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#encounterDeck .encounter-card b{position:absolute;top:3px;font-size:11px}
+#encounterDeck[data-toward=left] .left,#encounterDeck[data-toward=right] .right{outline:3px solid white;box-shadow:0 0 18px var(--match,#ffc7dd);z-index:2;scale:1.04}

@@ -233,7 +233,7 @@ test('camera on/off reacquires only that device and navigation stops a late perm
  const v=await experience(true),{window,document}=v;let calls=0,stops=0,finish;const makeStream=()=>{const track={kind:'video',enabled:true,readyState:'live',stop(){stops++;this.readyState='ended'}};return{getTracks:()=>[track],getVideoTracks:()=>[track],getAudioTracks:()=>[]}};Object.defineProperty(window.navigator,'mediaDevices',{value:{getUserMedia:async constraints=>{calls++;assert.equal(constraints.audio,false);if(calls===3)return new Promise(resolve=>finish=resolve);return makeStream()}}});openCallWithChoices(window);await window.callDemoToggleDevice('video');assert.equal(document.querySelector('#callDemoCam').getAttribute('aria-pressed'),'true');await window.callDemoToggleDevice('video');assert.equal(stops,1);assert.equal(document.querySelector('#callDemoCam').getAttribute('aria-pressed'),'false');await window.callDemoToggleDevice('video');assert.equal(calls,2);await window.callDemoToggleDevice('video');assert.equal(stops,2);const pending=window.callDemoToggleDevice('video');window.go('home');finish(makeStream());await pending;assert.equal(stops,3);assert.equal(window.callRehearsal(),undefined);assert.match(document.querySelector('h1').textContent,/Bonjour/);assert.equal(document.querySelector('.call-view'),null);v.dom.window.close();
 });
 test('swiping is free, ignores vertical gestures and cancels a stale paid opportunity',async()=>{
- const v=await experience(true),{window,document}=v;openCallWithChoices(window);window.callDemoStart();window.callSessionPeerArrived();window.callDemoLike();window.callDemoPeerLike(true);window.setCallCredit(1);window.callDemoRequest('continue');window.callDemoSendExtension();const oldToken=window.callRehearsal().records['demo-0'].requests.continue.token;const stage=document.querySelector('#callDemoStage');stage.dispatchEvent(new window.MouseEvent('pointerdown',{bubbles:true,clientX:200,clientY:200}));stage.dispatchEvent(new window.MouseEvent('pointerup',{bubbles:true,clientX:215,clientY:400}));assert.equal(window.callRehearsal().personId,'demo-0');stage.dispatchEvent(new window.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));assert.equal(window.callRehearsal().personId,'demo-1');window.callDemoExtensionAnswer('peer',true,oldToken);assert.equal(window.callWallet().videoCredits,1);assert.equal(window.callVisits(),0);assert.equal(window.callRehearsal().records['demo-0'].requests.continue.status,'cancelled');v.dom.window.close();
+ const v=await experience(true),{window,document}=v;try{openCallWithChoices(window);window.callDemoStart();window.callSessionPeerArrived();window.callDemoLike();window.callDemoPeerLike(true);window.setCallCredit(1);window.callDemoRequest('continue');window.callDemoSendExtension();const oldToken=window.callRehearsal().records['demo-0'].requests.continue.token;const stage=document.querySelector('#callDemoStage');stage.dispatchEvent(new window.MouseEvent('pointerdown',{bubbles:true,clientX:200,clientY:200}));stage.dispatchEvent(new window.MouseEvent('pointerup',{bubbles:true,clientX:215,clientY:400}));assert.equal(window.callRehearsal().personId,'demo-0');stage.dispatchEvent(new window.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));assert.equal(window.callRehearsal().personId,'demo-2');window.callDemoExtensionAnswer('peer',true,oldToken);assert.equal(window.callWallet().videoCredits,1);assert.equal(window.callVisits(),0);assert.equal(window.callRehearsal().records['demo-0'].requests.continue.status,'cancelled');}finally{v.dom.window.close()}
 });
 test('the public call illustration changes layout while its interactive rehearsal still requires a profile',async()=>{
  const v=await experience(),{window,document,calls}=v;window.go('concept');assert.ok(document.querySelector('.call-concept-sample'));const select=document.querySelector('.call-concept-sample select');select.value='stacked';window.callToggleLayout(select);assert.equal(document.querySelector('.call-concept-sample').dataset.layout,'stacked');openCallWithChoices(window);assert.ok(document.querySelector('.onboarding-card'));assert.equal(window.callRehearsal(),undefined);assert.equal(calls.some(path=>path.startsWith('/api/service')),false);v.dom.window.close();
@@ -2063,6 +2063,47 @@ test('destination search and shared activities restrict the rehearsal pool witho
    assert.equal(d.querySelector('#memberSeats .music-seat-count'),null);
    panel.querySelector('[data-clear]').click();
    assert.equal(parseInt(d.querySelector('#tableCompatibleCount').textContent,10),19);
+  }
+ }finally{w.close()}
+});
+
+test('Scorpion recolours the anonymous circle and filters both the gallery and the actual duo',async()=>{
+ const {window:w,document:d}=await experience(true);
+ try{
+  await openThemedTable(w);w.tableDemoOpen('astrology');w.pauseCallClock();w.tableFilter('all');
+  const q=sel=>d.querySelector(sel),scores=()=>[...d.querySelectorAll('#memberSeats [data-tone]')].map(b=>Number(b.dataset.tone));
+  q('#memberSeats .vacant').click();
+  const chosen=q('#memberSeats .tour-self').dataset.seat;
+  q('.theme-preferences input[value="Scorpion"]').click();
+  assert.ok(scores().includes(55)&&scores().includes(92));
+  assert.equal(scores().length,19);
+  q('.astro-best').click();
+  assert.equal(q('#memberSeats .tour-self').dataset.seat,chosen);
+  assert.ok(scores().length>0&&scores().length<19&&scores().every(n=>n>=80));
+  assert.equal(scores().length,d.querySelectorAll('#tablePhotos img').length);
+  assert.equal(q('#memberSeats img:not([src="/profile-locked.svg"])'),null);
+  const remaining=scores().length;
+  w.callDemoStart();w.callSessionPeerArrived();
+  assert.equal(w.callRehearsal().participants.length,remaining);
+  assert.match(q('.duo-ribbon').textContent,/Scorpion × .+ · (84|86|92) %/);
+  assert.ok(Number(q('.call-peer').dataset.tone)>=80);
+ }finally{w.close()}
+});
+test('central swipe follows the displayed neighbour in both directions and likes only on right',async()=>{
+ const {window:w,document:d}=await experience(true);
+ try{
+  await openThemedTable(w);w.pauseCallClock();w.setCallPremium(true);w.tableFilter('all');w.callDemoStart();w.callSessionPeerArrived();
+  for(const [side,x] of [['right',200],['left',10]]){
+   const before=w.callRehearsal().personId,deck=d.querySelector('#encounterDeck');
+   const name=deck.querySelector('.'+side+' span').textContent;
+   const center=deck.querySelector('.center');
+   for(const [type,clientX] of [['pointerdown',100],['pointermove',x],['pointerup',x]]){
+    center.dispatchEvent(new w.MouseEvent(type,{bubbles:true,clientX,clientY:100}));
+    if(type==='pointermove')assert.equal(deck.dataset.toward,side);
+   }
+   const state=w.callRehearsal();
+   assert.equal(w.MomentoSalon.people.find(p=>p.id===state.personId).name,name);
+   assert.equal(state.records[before].mine===true,side==='right');
   }
  }finally{w.close()}
 });

@@ -50,14 +50,30 @@ function memberTableMarkup(){
 function memberTableRender(t,plan){
  const premium=MomentoSalon.isPremium(salonState),preview=callDemoFlow.state.phase==='preview';
  const music=callDemoFlow.music;
+ const prefs=t.themePreferences;
+ const filtered=preview&&!!(prefs?.choices?.[0]?.length||prefs?.details?.signFilter||t.nearbyIds);
+ // Project the whole filtered pool onto the circle. Only original vacancies can be chosen.
+ if(filtered){
+  const remaining=new Set(t.participants.filter(id=>!t.seen.has(id)));
+  plan=plan.map(slot=>{
+   if(!slot.person||remaining.delete(slot.person.id))return slot;
+   return {...slot,person:null,excluded:true}
+  });
+  const extras=MomentoSalon.people.filter(p=>remaining.has(p.id));
+  for(const slot of [...plan.filter(s=>s.excluded),...plan.filter(s=>!s.person&&!s.excluded&&s.index!==t.waitSeat)]){
+   if(!extras.length)break;
+   plan[slot.index]={...slot,person:extras.shift(),excluded:false};
+  }
+ }
+ const pairs=filtered&&t.theme==='astrology'?plan.map(s=>s.person&&MomentoThemes.zodiacPair(prefs,s.person.id)):[];
  const counts=premium&&music?plan.map(s=>s.person?music.seatCount(s.person.id):0):[];
  const common=premium&&preview?plan.map(s=>s.person&&t.participants.includes(s.person.id)&&!t.seen.has(s.person.id)?MomentoThemes.affinityLabel(t.theme,t.themePreferences,s.person.id):''):[];
- const seats=$('#memberSeats'),signature=JSON.stringify([premium,preview,t.waitSeat,plan.map(s=>s.person?.id),counts,common]);
+ const seats=$('#memberSeats'),signature=JSON.stringify([premium,preview,t.waitSeat,plan.map(s=>s.excluded?false:s.person?.id),counts,common,filtered,pairs]);
  if(seats.dataset.signature===signature)return;
  seats.dataset.signature=signature;
  const people=plan.filter(s=>s.person).map(s=>s.person);
- const mine=Number.isInteger(t.waitSeat),free=plan.length-people.length-Number(mine);
- $('#memberCount').textContent=people.length+' participants · '+free+' places libres · Démo';
+ const mine=Number.isInteger(t.waitSeat),free=plan.filter(s=>!s.person&&!s.excluded).length-Number(mine);
+ $('#memberCount').textContent=people.length+(filtered?' dans vos critères':' participants')+' · '+free+(free===1?' place libre':' places libres')+' · Démo';
  const gallery=$('#tablePhotos'),circle=$('#memberCircle');
  if(!premium){gallery.hidden=true;circle.hidden=false;$('[data-member-back]').hidden=true}
  gallery.innerHTML=people.map(p=>salonPhotoMarkup(premium?p.name:'Profil privé','/home-portrait-'+(Number(p.id.slice(5))%2+1)+'.jpg',premium,true,p.id)).join('');
@@ -80,7 +96,9 @@ function memberTableRender(t,plan){
    seat.style.top=(50-radius*Math.cos(angle))+'%';
    seat.style.width=seat.style.height=size+'%';
    const label='Place '+(slot.index+1);
-   if(p){
+   if(slot.excluded){
+    seat.disabled=true;seat.className='tour-seat outside-filter';seat.setAttribute('aria-label',label+' · Hors critères');
+   }else if(p){
     const photo=photos[photoIndex++];
     const portrait=document.createElement('img');portrait.alt='';portrait.src=photo.querySelector('img').getAttribute('src');
     portrait.onerror=()=>{portrait.onerror=null;portrait.src='/profile-locked.svg'};
@@ -88,9 +106,17 @@ function memberTableRender(t,plan){
     const shared=counts[slot.index];
     const affinity=common[slot.index];
     const hint=shared?' · '+shared+' titre'+(shared>1?'s':'')+' en commun':affinity?' · '+affinity:'';
-    if(affinity){
+    const pair=pairs[slot.index];
+    if(filtered){
+     seat.classList.add('in-filter');
+     if(pair){
+      const score=document.createElement('span');score.className='duo-score';
+      seat.dataset.tone=pair.score;score.textContent=pair.score+'%';seat.append(score);
+     }
+    }
+    if(affinity&&!pair){
      const mark=document.createElement('span');mark.className='music-seat-count';mark.setAttribute('aria-hidden','true');
-     mark.textContent=t.theme==='astrology'?affinity.split(' · ')[1].split(' ')[0]+'%':'✦';seat.append(mark);seat.title=p.name+hint;
+     mark.textContent='✦';seat.append(mark);seat.title=p.name+hint;
     }
     if(shared){
      const badge=document.createElement('span');
@@ -98,7 +124,7 @@ function memberTableRender(t,plan){
      badge.textContent='♪ '+shared;seat.append(badge);
      seat.title=p.name+hint;
     }
-    seat.setAttribute('aria-label',label+' · '+(premium?p.name+hint:'Photo floutée · Premium'));
+    seat.setAttribute('aria-label',label+' · '+(premium?p.name+hint:'Photo floutée · Premium'+(pair?' · '+pair.score+' % (jeu)':'')));
     seat.setAttribute('aria-haspopup','dialog');
     seat.addEventListener('click',()=>{
      if(!seat.isConnected||!photo.isConnected||callDemoFlow?.table!==t)return;
@@ -296,7 +322,7 @@ function roundtableMount(f){
  summary.innerHTML=MomentoThemes.signatureHeading(theme.slug,'Préparer mon entrée',theme.label+(f.table.roomId?' · Avant le premier bonjour':' · Accessible 24 h/24'));
  const device=preflight.querySelector('.table-device-preparation'),mode=preflight.querySelector(':scope > label');if(mode)device.append(mode);const accessNote=$("#callAccessNote");if(accessNote)device.append(accessNote);
  tableDeviceCheck(f,device,preparation,view);
- const affinityPanel=MomentoThemes.mountPreferences(preflight.querySelector('.table-preferences'),f.table.theme,{value:f.table.themePreferences,onTrack:track=>{if(callDemoAlive(f))f.table.spotifyTrack=track},onSave:value=>{f.table.themePreferences=value;if(!['nearby','music'].includes(f.table.theme))tablePreferencesChanged()},isActive:()=>callDemoFlow===f&&salonOwner===f.owner&&accountReady});
+ const affinityPanel=MomentoThemes.mountPreferences(preflight.querySelector('.table-preferences'),f.table.theme,{value:f.table.themePreferences,onTrack:track=>{if(callDemoAlive(f))f.table.spotifyTrack=track},onSave:value=>{f.table.themePreferences=value;tablePreferencesChanged()},isActive:()=>callDemoFlow===f&&salonOwner===f.owner&&accountReady});
  if(f.table.theme==='music')affinityPanel.before(affinityPanel.querySelector('.vibe-spotify'));
  if(f.table.theme==='nearby')tableBindProximity(f,affinityPanel);
  if(f.table.theme!=='music')affinityPanel.open=true;
@@ -599,9 +625,21 @@ function tableSyncThemeMoment(f){
  }
  f.music?.refresh(visible);
  if(panel.dataset.turn===key)return;
- panel.dataset.turn=key;panel.hidden=!visible;panel.open=false;panel.replaceChildren();if(!visible)return;
+ panel.dataset.turn=key;panel.hidden=!visible;panel.open=false;panel.replaceChildren();
+ const peer=view.querySelector('.call-peer');
+ peer.querySelector('.duo-ribbon')?.remove();
+ peer.removeAttribute('data-room-vibe');peer.removeAttribute('data-tone');
+ if(!visible)return;
  const slug=f.table.theme,info=MomentoThemes.themeMoment(slug,f.table.themePreferences,f.state.personId);
  const connection=MomentoThemes.affinityLabel(slug,f.table.themePreferences,f.state.personId);
+ const pair=slug==='astrology'&&MomentoThemes.zodiacPair(f.table.themePreferences,f.state.personId);
+ const ribbon=document.createElement('div');ribbon.className='duo-ribbon theme-'+slug;
+ peer.dataset.roomVibe=slug;
+ if(pair)peer.dataset.tone=pair.score;
+ ribbon.innerHTML=MomentoThemes.badge(slug);
+ const caption=document.createElement('strong');
+ caption.textContent=pair?pair.own+' × '+pair.peer+' · '+pair.score+' %':connection||MomentoThemes.get(slug).label;
+ ribbon.append(caption);peer.append(ribbon);
  const title=document.createElement('summary');panel.className='table-theme-moment theme-'+slug;title.innerHTML=MomentoThemes.signatureHeading(slug,slug==='music'?'Notre pause musicale':'Une question à deux',connection||MomentoThemes.ambiance(slug).name);panel.append(title);
  const q=document.createElement('p');q.textContent=info.question;panel.append(q);
 }

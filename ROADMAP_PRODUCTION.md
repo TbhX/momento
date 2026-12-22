@@ -1,5 +1,13 @@
 # Momento — travaux de production
 
+## 22 décembre 2026 — Du filtre au duo
+
+En répétition, les choix principaux actualisent le cercle et les photos disponibles sans déplacer la place choisie. Les emplacements hors filtre ne deviennent pas réservables. Astro : échelle orange–vert avec pourcentages ludiques, raccourci à 80 % et plus, rappel des deux signes pendant le duo. Chaque thème colore la fenêtre et rappelle le point commun ou le thème. Photos et prénoms des voisins réservés au Premium d’essai.
+
+Le geste central et les flèches visent le voisin affiché du même côté. À droite, le like concerne la personne actuelle. Tirer un voisin au centre reste neutre. Un seul voisin restant sert aux deux directions. Les choix restent locaux : aucun ordre de rotation serveur ni géolocalisation de membre.
+
+700 tests locaux réussis, dont Scorpion jusqu’au duo et gestes dans les deux sens. Build Pages réussi, audit production sans avis connu. Rendus isolés de la table et du duo dans Chromium à 320, 390 et 1 100 px. À valider : gestes physiques, latence et changement de disponibilité entre deux appareils, droits et filtrage en préproduction. Aucun test authentifié distant ni changement SQL.
+
 ## 22 décembre 2026 — Affinités par salon et radar de proximité
 
 En répétition membre, Voyages propose 249 pays et territoires recherchables, jusqu’à trois destinations souhaitées. Culture, Sport, Univers pro et Au hasard rapprochent les profils fictifs par envie commune. Astro compare douze signes et filtre les duos avec un score ludique. Musique conserve son parcours Spotify. Les filtres respectent les exclusions et les rencontres déjà commencées.

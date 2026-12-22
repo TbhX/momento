@@ -79,29 +79,44 @@ function callDemoRefresh(f=callDemoFlow,prompts=true){if(!callDemoAlive(f))retur
  const video=$('#callDemoLocalVideo');document.querySelector('.conversation-view .call-self').classList.toggle('has-video',!!f.devices.video);if(video&&video.srcObject!==f.devices.video?.stream){video.srcObject=f.devices.video?.stream||null;if(video.srcObject)video.play().catch(()=>{})}$('#callDemoOwnLabel').textContent=f.devices.audio?'Votre micro est actif, en local':'Micro coupé · caméra au choix';callDemoClock(f);if(f.table)roundtableRefresh(f);if(prompts)callDemoMomentSync(f);if(f.waitingPeer)callSessionWait(f);
 }
 // Only fictional participants from the current rehearsal are eligible for these cards.
+function encounterNeighbours(f){
+ if(f.audience!=='demo'||f.waitingPeer||!['date','vote'].includes(f.state.phase))return [];
+ const excluded=new Set([f.state.personId,...(f.state.seen||[]),...(f.state.blocked||[]),...(f.table?.seen||[])]);
+ return f.state.round<f.state.roundLimit?(f.state.participants||[]).filter(id=>!excluded.has(id)).slice(0,2):[];
+}
+function encounterTarget(f,direction){
+ const [left,right]=encounterNeighbours(f);
+ return (direction==='like'?right||left:left)||null;
+}
 function syncEncounterDeck(f){
  const deck=$('#encounterDeck');if(!deck)return;
  const active=f.audience==='demo'&&!f.waitingPeer&&['date','vote'].includes(f.state.phase);
- const excluded=new Set([f.state.personId,...(f.state.seen||[]),...(f.state.blocked||[]),...(f.table?.seen||[])]);
- const others=active&&f.state.round<f.state.roundLimit?(f.state.participants||[]).filter(id=>!excluded.has(id)).slice(0,2):[];
+ const others=active?encounterNeighbours(f):[];
  const premium=active&&MomentoSalon.isPremium(salonState),person=active&&MomentoSalon.people.find(p=>p.id===f.state.personId);
  const key=JSON.stringify([active&&f.state.personId,premium,others]);
  if(key===f.deckKey)return;f.deckKey=key;deck.replaceChildren();deck.hidden=!person;if(!person)return;
  const hint=document.createElement('small');
- const idleHint=others.length?'Glissez un voisin au centre':premium?'Touchez pour voir la photo':'Photos · Premium';
+ const idleHint=others.length===2?'← Passer · Aimer et passer →':others.length?'Dernier voisin disponible':premium?'Touchez pour voir la photo':'Photos · Premium';
  const card=(id,center,side)=>{
   const p=MomentoSalon.people.find(item=>item.id===id);if(!p)return;
   const el=document.createElement('button');el.type='button';
   el.className='encounter-card '+side;
   const img=document.createElement('img');img.alt='';img.src='/profile-locked.svg';
-  const label=document.createElement('span'),caption=center?'En tête-à-tête':premium?'Voir':'✧ Premium';label.textContent=caption;
+  const label=document.createElement('span'),caption=center?'En tête-à-tête':premium?p.name:side==='left'?'← Duo A':'Duo B →';label.textContent=caption;
   el.setAttribute('aria-label',(center?'Rencontre en cours':side==='left'?'Participant à gauche':'Participant à droite')+(premium?' · révéler la photo illustrative':' · photo réservée au Premium'));
+  if(!center&&premium)el.setAttribute('aria-label',caption+' · '+el.getAttribute('aria-label'));
   el.append(img,label);deck.append(el);
+  const pair=f.table?.theme==='astrology'&&MomentoThemes.zodiacPair(f.table.themePreferences,id);
+  if(pair&&!center){
+   el.dataset.tone=pair.score;
+   const rating=document.createElement('b');rating.textContent=pair.score+'%';el.append(rating);
+   el.setAttribute('aria-label',el.getAttribute('aria-label')+' · '+rating.textContent);
+  }
   let dragged=false;
   function preview(dx,ready){
    if(!dx){
     el.style.removeProperty('--pull');el.classList.remove('pulling','pull-ready');
-    hint.textContent=idleHint;return;
+    deck.removeAttribute('data-toward');hint.textContent=idleHint;return;
    }
    const wait=Math.ceil(callSwipeWait(f)/1000);
    const inward=center||(side==='left')===(dx>0);
@@ -109,6 +124,8 @@ function syncEncounterDeck(f){
    const limit=allowed?(center?70:el.offsetWidth*.84):6;
    el.style.setProperty('--pull',Math.sign(dx)*Math.min(limit,Math.abs(dx))+'px');
    el.classList.add('pulling');el.classList.toggle('pull-ready',allowed&&ready);
+   if(center&&allowed&&others.length)deck.dataset.toward=dx>0&&others[1]?'right':'left';
+   else deck.removeAttribute('data-toward');
    const action=center?(dx>0?'Aimer et passer':'Passer'):'Changer de duo';
    const message=wait?'Encore '+wait+' s':!inward?'Vers le centre':ready?'Relâchez · '+action:'Continuez à glisser';
    if(hint.textContent!==message)hint.textContent=message;
@@ -193,7 +210,7 @@ function callDemoVote(fromPeer,value){
 function callDemoLike(){callDemoVote(false)}
 function callDemoPeerLike(yes){callDemoVote(true,yes)}
 function callDemoSwipe(direction){const f=callDemoFlow;if(!['like','pass'].includes(direction)||!callDemoCheck(f)||callSwipeWait(f)>0)return;if(['private','continued'].includes(f.state.phase)){modal(`<div data-call-dialog><h2>Passer à la rencontre suivante ?</h2><p>Cet échange privé s’arrête. Son accès reste utilisé.</p><button class="primary wide" onclick="callDemoConfirmSwipe('${direction}')">Passer et terminer cet échange</button><button class="secondary wide" onclick="document.querySelector('#modal').close()">Rester</button></div>`);return}callDemoConfirmSwipe(direction)}
-function callDemoConfirmSwipe(direction){const f=callDemoFlow;if(!['like','pass'].includes(direction)||!callDemoCheck(f)||callSwipeWait(f)>0)return;const priorPhase=f.state.phase,resume=priorPhase==='ended'&&!f.table&&f.state.round<f.state.roundLimit&&f.state.participants?.some(id=>!f.state.seen.includes(id)&&!f.state.blocked.includes(id));if(resume)f.state.phase='preview';if(priorPhase==='ended'?MomentoConversation.next(f.state,callDemoNow(f)):MomentoConversation.swipe(f.state,direction,callDemoNow(f))){$('#modal').close();callDemoSave(f);callDemoRefresh(f);callSessionTransition(f);$('#callDemoStage').focus({preventScroll:true})}else{if(resume)f.state.phase='ended';if(priorPhase!==f.state.phase)callDemoRefresh(f)}}
+function callDemoConfirmSwipe(direction){const f=callDemoFlow;if(!['like','pass'].includes(direction)||!callDemoCheck(f)||callSwipeWait(f)>0)return;const priorPhase=f.state.phase,resume=priorPhase==='ended'&&!f.table&&f.state.round<f.state.roundLimit&&f.state.participants?.some(id=>!f.state.seen.includes(id)&&!f.state.blocked.includes(id));if(resume)f.state.phase='preview';if(priorPhase==='ended'?MomentoConversation.next(f.state,callDemoNow(f)):MomentoConversation.swipe(f.state,direction,callDemoNow(f),encounterTarget(f,direction))){$('#modal').close();callDemoSave(f);callDemoRefresh(f);callSessionTransition(f);$('#callDemoStage').focus({preventScroll:true})}else{if(resume)f.state.phase='ended';if(priorPhase!==f.state.phase)callDemoRefresh(f)}}
 function bindEncounterGesture(surface,f,accept,swipe,reset=()=>{},capture=false,threshold=70,preview=null){
  let point=null;
  surface.addEventListener('pointerdown',e=>{

@@ -1,6 +1,7 @@
 // Isolated free audio pilot. No HTTP endpoint, live status transition or media grant.
 import {isDeepStrictEqual} from 'node:util';
 import {planWithIntroductionHistory} from './rotation.mjs';
+import {ROUND_MS,CHOICE_MS} from '../../src/domain/room-rotation.mjs';
 
 // Both reads use the same eligibility rules. The second takes a fresh database
 // timestamp and a new READ COMMITTED snapshot, after all tentative writes.
@@ -57,8 +58,19 @@ export async function reservePilotRound(db, roomId, roundIndex) {
   if ((await tx.query('select 1 from public.encounters where room_id=$1 and round_number=$2 limit 1',key)).rows.length)
    throw Error('pilot_round_conflict');
 
-  const {rows:[{now}]} = await tx.query('select clock_timestamp() as now');
-  const params=[roomId,now,roundIndex,room.min_age,room.max_age];
+  // Date truncates PostgreSQL microseconds. Preserve the exact opening instant
+  // for both stored timestamps, otherwise readiness rejects an early start.
+  const {rows:[window]} = await tx.query(`with timing as (
+   select clock_timestamp() as moment, opens_at + $2 * interval '1 millisecond' as start_at, closes_at
+   from public.rooms where id=$1)
+   select moment as now, moment::text as cutoff, start_at::text as begin_at,
+    (start_at + $3 * interval '1 millisecond')::text as end_at,
+    moment < start_at as early, start_at + $4 * interval '1 millisecond' > closes_at as incomplete
+   from timing`,[roomId,roundIndex*(ROUND_MS+CHOICE_MS),ROUND_MS,ROUND_MS+CHOICE_MS]);
+  if(window.incomplete)return {status:'closed'};
+  if(window.early)return {status:'not_started'};
+  const {now}=window;
+  const params=[roomId,window.cutoff,roundIndex,room.min_age,room.max_age];
   const {rows} = await tx.query(candidates+' limit 101',params);
   if (rows.length>room.capacity) throw Error('pilot_over_capacity');
   const participants = rows.map(p=>({
@@ -76,7 +88,7 @@ export async function reservePilotRound(db, roomId, roundIndex) {
    blockedPairs:blocks.rows.map(b=>[b.actor_id,b.target_id]),seenPairs:history.rows.map(r=>[r.user_a,r.user_b])
   });
   if (plan.status!=='proposed') return {status:plan.status};
-  const times = [new Date(plan.startsAt),new Date(plan.endsAt)], encounterIds = [];
+  const times = [window.begin_at,window.end_at], encounterIds = [];
   const confirmations = new Map(rows.map(row=>[row.id,row.confirmation_id]));
   for (const {members:[a,b]} of plan.pairs) {
    const {rows:[{id}]} = await tx.query(`insert into public.encounters(room_id,round_number,user_a,user_b,starts_at,ends_at,status)

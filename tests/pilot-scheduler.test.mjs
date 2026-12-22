@@ -30,7 +30,7 @@ for (const source of ['schemas','migrations']) test('isolated audio pilot: atomi
  }
  try {
   for(const name of ['introduced-pairs','pilot-rounds'])await db.exec(await readFile('development/thematic/'+name+'.sql','utf8'));
-  await db.query("insert into public.rooms(id,title,opens_at,closes_at,status) values($1,'Pilot',now(),now()+interval '1 hour','live')",[room]);
+  await db.query("insert into public.rooms(id,title,opens_at,closes_at,status) values($1,'Pilot',date_trunc('milliseconds',now())-interval '123 microseconds',now()+interval '1 hour','live')",[room]);
   assert.deepEqual(await reservePilotRound(db,room,0),{status:'closed'});
   await db.exec('update private.runtime_settings set admissions_enabled=true');
   for(const user of ids){
@@ -101,6 +101,8 @@ for (const source of ['schemas','migrations']) test('isolated audio pilot: atomi
   assert.deepEqual(replay,first);
   await db.exec('update private.runtime_settings set admissions_enabled=true');
   assert.equal(first.encounterIds.length,2);
+  assert.equal((await db.query(`select bool_and(e.starts_at=r.opens_at and e.ends_at=r.opens_at+interval '5 minutes') exact
+   from public.encounters e join public.rooms r on r.id=e.room_id where r.id=$1`,[room])).rows[0].exact,true);
   assert.deepEqual((await db.query('select user_a,user_b from public.encounters where room_id=$1 order by user_a',[room])).rows,
    [{user_a:ids[0],user_b:ids[2]},{user_a:ids[1],user_b:ids[3]}]);
   assert.equal(await optIn(ids[0],[0,2],false,false),true);

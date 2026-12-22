@@ -1,12 +1,26 @@
 # Momento — travaux de production
 
+## 22 décembre 2026 — Réservations audio concurrentes (étape 06)
+
+704 tests locaux réussis, build Pages réussi, aucun avis connu signalé par pnpm audit --prod.
+
+PostgreSQL 17.12 local, deux connexions et transactions indépendantes, sessions Auth simulées : 8 scénarios réussis (4 sur les déclarations, 4 sur l’historique isolé). [Procédure reproductible](scripts/staging/README.md#réservations-concurrentes-du-pilote-audio).
+
+- Départ ou blocage validé après sélection : la décision du membre persiste, la réservation échoue sans laisser de rencontre, affectation, confirmation de paire ou reçu. Une nouvelle tentative ne forme aucun duo.
+- Deux ordonnanceurs sur le même tour : attente du verrou observée, reçu identique, une rencontre entre les membres attendus et deux affectations.
+- Départ après réservation : le membre voit initialement son tour. Après le départ du pair, le reçu reste identique mais la préparation et la lecture du tour sont indisponibles, sans droit média.
+
+Ce dernier scénario a révélé que la conversion en Date pouvait faire commencer le duo quelques microsecondes avant le salon et empêcher toute préparation. Le pilote conserve maintenant les instants PostgreSQL exacts pour le pointage, le début et la fin. Régression testée avec une ouverture entre deux millisecondes.
+
+Prochaine preuve : passage de la carte au duo avec deux comptes et appareils autorisés en préproduction. Aucun SQL distant, média, paiement ni changement des accès. Le pilote reste hors de Pages.
+
 ## 22 décembre 2026 — Revalider les duos avant de réserver le tour audio
 
 704 tests locaux réussis et build Pages réussi. Aucun avis connu lors de la vérification des dépendances de production avec pnpm audit --prod.
 
 Le pilote isolé relit les deux participants de chaque paire avant validation. Un changement de sélection annule les rencontres, affectations, confirmations de paire et reçu du tour. Deux nouveaux essais bornés sont possibles avant présentation ; une instabilité persistante fait sauter le tour sans décaler le suivant. Un renouvellement de présence à choix identiques reste accepté. Aucun changement de schéma hébergé, d’accès, de média ni de paiement.
 
-Preuve : le test de départ tardif échouait avant correction. Sur schémas et historique PGlite isolés, dix perturbations couvrent départ, pointage expiré, confirmation remplacée, changement d’âge recherché, retrait du classement musical, révocation de session, MFA devenu obligatoire, blocage dans chaque sens et présentation antérieure. La relecture ne protège pas les changements ultérieurs. Prochain contrôle : deux transactions PostgreSQL indépendantes avec départ ou blocage concurrent, puis deux appareils autorisés en préproduction. Les étapes 04 et 05 restent en attente de coordonnées et d’un expéditeur validés pour les courriels.
+Preuve : le test de départ tardif échouait avant correction. Sur schémas et historique PGlite isolés, dix perturbations couvrent départ, pointage expiré, confirmation remplacée, changement d’âge recherché, retrait du classement musical, révocation de session, MFA devenu obligatoire, blocage dans chaque sens et présentation antérieure. La relecture ne protège pas les changements ultérieurs. Le contrôle concurrent est décrit ci-dessus. Il reste à passer sur deux appareils autorisés en préproduction. Les étapes 04 et 05 restent en attente de coordonnées et d’un expéditeur validés pour les courriels.
 
 ## 22 décembre 2026 — Garder le duo si la carte visée change
 

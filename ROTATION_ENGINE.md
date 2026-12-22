@@ -41,7 +41,7 @@ Dans `development/thematic/pilot-scheduler.mjs`, la transaction exige READ COMMI
 
 Si une paire devient invalide, toute la transaction est annulée, reçu compris. L’horloge peut recalculer **avant toute présentation**, après 250 puis 500 ms au maximum dans la fenêtre de départ. Après trois échecs de sélection, elle saute ce tour et garde le prochain horaire fixe. Un reçu déjà validé reste idempotent : il ne donne aucun droit média. Ce mécanisme ne remplace jamais une carte déjà montrée à un membre.
 
-Limite : la relecture détecte les changements visibles au début de la requête finale, pas ceux qui surviennent ensuite. Conserver les vérifications à la préparation et avant tout média. Les tests injectent les changements dans la transaction PGlite ; ils ne simulent pas les attentes de verrou entre deux connexions PostgreSQL.
+Limite : la relecture détecte les changements visibles au début de la requête finale, pas ceux qui surviennent ensuite. Conserver les vérifications à la préparation et avant tout média. Les tests PGlite injectent les changements dans une transaction. En complément, [le scénario PostgreSQL local](scripts/staging/README.md#réservations-concurrentes-du-pilote-audio) valide un départ ou un blocage dans une seconde transaction avant la première insertion. Il vérifie aussi via `pg_blocking_pids` que le second ordonnanceur attend effectivement le premier, puis retrouve le même reçu. Après un départ ultérieur, ce reçu ne permet plus de préparer le duo. Les bornes du tour sont calculées depuis l’ouverture exacte en SQL : une conversion JavaScript en millisecondes peut antidater le premier tour et le rendre indisponible.
 
 ## Preuves locales
 

@@ -29,3 +29,17 @@ NODE_PATH="$tools_dir/node_modules" node scripts/staging/pilot-races.mjs /usr/li
 Adapter uniquement le chemin des binaires. Le scénario crée deux bases successives dans des répertoires temporaires privés, avec un port aléatoire sur 127.0.0.1 et un mot de passe éphémère. Il vérifie le répertoire du serveur avant de charger le SQL. Aucune URL de base à fournir. Les rôles et sessions Auth sont simulés.
 
 Résultat attendu : une ligne OK par source (schemas et migrations). Un départ ou un blocage validé pendant la sélection doit survivre à l’annulation du tour et empêcher le duo à la reprise. Deux réservations simultanées doivent aboutir à un seul reçu, une rencontre et deux affectations. Après réservation, un départ doit interdire la préparation malgré le reçu conservé. Le test échoue si le verrou attendu n’est pas observé ou si le délai du tour est dépassé.
+
+## Essai à deux : PC et Android en USB
+
+Ce test audio est indépendant des comptes et des salons. Utiliser uniquement ses propres appareils et des écouteurs. Aucun identifiant Momento à saisir. Le PC sert de relais temporaire sur la boucle locale, sans Wi-Fi ni serveur distant. Ce test ne valide ni une rencontre distante ni le réseau WebRTC.
+
+1. Sur le PC, avec [Node.js](https://nodejs.org/) 22 ou plus récent, télécharger uniquement [duo.mjs](duo.mjs) avec le bouton de téléchargement du fichier GitHub. Dans le dossier du fichier ouvrir un terminal et lancer `node duo.mjs`. Deux codes privés différents s’affichent. Garder la fenêtre ouverte.
+2. Sur Android, activer le débogage USB dans les options développeur. Relier le téléphone avec un câble de données, déverrouiller et n’autoriser que son propre PC. Dans Chrome du PC, ouvrir `chrome://inspect/#devices`, cocher **Discover USB devices**, puis **Port forwarding**. Ajouter le port **8787** et la destination **127.0.0.1:8787**, cocher **Enable port forwarding**, valider. Vérifier la détection du téléphone. [Guide Chrome](https://developer.chrome.com/docs/devtools/remote-debugging/local-server). Si ADB est déjà installé, alternative : `adb reverse tcp:8787 tcp:8787`.
+3. Sur chacun, ouvrir **http://127.0.0.1:8787/** dans Chrome. Utiliser un code différent par appareil dans les cinq minutes. Autoriser les micros et garder les deux pages visibles. En cas de refus, vérifier les permissions. Pour recommencer après un départ, relancer le programme et recharger les deux pages.
+4. Parler à tour de rôle. Vérifier que le son arrive dans les deux sens, puis couper un micro : seul le son de cette personne doit cesser. Réactiver, puis quitter et vérifier la fermeture sur les deux appareils. Noter les éventuelles coupures sans communiquer les codes.
+5. Fermer le programme (Ctrl+C si nécessaire), retirer la redirection dans Chrome ou avec `adb reverse --remove tcp:8787` selon la méthode utilisée, puis désactiver le débogage USB.
+
+Limites : deux places à usage unique, cinq minutes à deux, arrêt au masquage, expiration après dix secondes sans nouvelles d’un appareil. Micro seul, données audio mono en mémoire (16 kHz, quatre blocs de 64 ms maximum en attente par destination), aucun fichier son. Ne pas exposer le port au réseau.
+
+Contrôle automatisé depuis la racine avec Python et Playwright installés : `python scripts/staging/duo-browser.py /chemin/vers/chromium`. Deux processus Chromium utilisent des micros simulés. Le test vérifie les échantillons non silencieux programmés en lecture, la coupure, la reprise et la fermeture. Il ne valide pas les haut-parleurs physiques.

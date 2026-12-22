@@ -1,5 +1,13 @@
 # Momento — travaux de production
 
+## 22 décembre 2026 — Tester le son entre deux appareils (étape 06)
+
+[Essai privé PC et Android par USB](scripts/staging/README.md#essai-à-deux--pc-et-android-en-usb) indépendant de Pages et de Supabase. Deux places à code unique, accord micro, niveau local, coupure, reprise et sortie, cinq minutes à deux. Audio relayé en mémoire sur la boucle locale du PC uniquement.
+
+709 tests locaux et build Pages réussis, aucun avis connu signalé par pnpm audit --prod. Deux processus Chromium 131 à 360 × 660 avec micros simulés : échantillons non silencieux programmés en lecture de chaque côté, silence après coupure, reprise et fermeture des deux contextes audio. Aucune écoute physique ni validation du câble Android ici.
+
+Ce banc teste les appareils, sans compte ni admission. Il ne valide pas les rencontres entre membres : la tentative WebRTC locale ne s’est pas connectée. Restent le transport distant autorisé pour le seul binôme, sa révocation et les essais sur deux comptes et appareils en préproduction. Aucun SQL distant, média public ou paiement activé.
+
 ## 22 décembre 2026 — Messagerie après un match (étape 08, pilote isolé)
 
 706 tests locaux et build Pages réussis. Aucun identifiant de route ou de fonction de messagerie pilote trouvé dans le build. Aucun avis connu signalé par pnpm audit --prod.

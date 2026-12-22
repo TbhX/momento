@@ -1,5 +1,13 @@
 # Momento — travaux de production
 
+## 22 décembre 2026 — Revalider les duos avant de réserver le tour audio
+
+704 tests locaux réussis et build Pages réussi. Aucun avis connu lors de la vérification des dépendances de production avec pnpm audit --prod.
+
+Le pilote isolé relit les deux participants de chaque paire avant validation. Un changement de sélection annule les rencontres, affectations, confirmations de paire et reçu du tour. Deux nouveaux essais bornés sont possibles avant présentation ; une instabilité persistante fait sauter le tour sans décaler le suivant. Un renouvellement de présence à choix identiques reste accepté. Aucun changement de schéma hébergé, d’accès, de média ni de paiement.
+
+Preuve : le test de départ tardif échouait avant correction. Sur schémas et historique PGlite isolés, dix perturbations couvrent départ, pointage expiré, confirmation remplacée, changement d’âge recherché, retrait du classement musical, révocation de session, MFA devenu obligatoire, blocage dans chaque sens et présentation antérieure. La relecture ne protège pas les changements ultérieurs. Prochain contrôle : deux transactions PostgreSQL indépendantes avec départ ou blocage concurrent, puis deux appareils autorisés en préproduction. Les étapes 04 et 05 restent en attente de coordonnées et d’un expéditeur validés pour les courriels.
+
 ## 22 décembre 2026 — Garder le duo si la carte visée change
 
 703 tests locaux et build Pages réussis. Aucun avis connu lors de la vérification des dépendances de production avec pnpm audit --prod.

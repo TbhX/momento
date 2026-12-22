@@ -35,6 +35,14 @@ Le champ interne `musicAffinity: {consented: true, version: 1, slots: [...]}` do
 5. Raccorder votes privés, prolongation consentie et départ des deux personnes de la rotation. Les validations et l’idempotence du débit existant restent obligatoires ; aucune règle financière n’est ajoutée ici.
 6. Tester concurrence et interruption sur une base de développement, puis deux comptes/appareils autorisés et une charge progressive. Ne pas ouvrir les admissions par simple changement de drapeau.
 
+## Dernière vérification du pilote audio isolé
+
+Dans `development/thematic/pilot-scheduler.mjs`, la transaction exige READ COMMITTED pour relire les changements validés depuis la planification. Après les écritures provisoires et avant validation, une seule requête relit tous les binômes sélectionnés à une heure commune de la base. Pour chaque rencontre planifiée, les deux confirmations doivent encore correspondre et les deux personnes rester admissibles. Les règles du premier calcul sont réutilisées. Un renouvellement récent identique est accepté ; une modification des critères ou de l’accord de classement musical invalide le calcul. Les blocages dans les deux sens et les présentations déjà effectuées sont relus.
+
+Si une paire devient invalide, toute la transaction est annulée, reçu compris. L’horloge peut recalculer **avant toute présentation**, après 250 puis 500 ms au maximum dans la fenêtre de départ. Après trois échecs de sélection, elle saute ce tour et garde le prochain horaire fixe. Un reçu déjà validé reste idempotent : il ne donne aucun droit média. Ce mécanisme ne remplace jamais une carte déjà montrée à un membre.
+
+Limite : la relecture détecte les changements visibles au début de la requête finale, pas ceux qui surviennent ensuite. Conserver les vérifications à la préparation et avant tout média. Les tests injectent les changements dans la transaction PGlite ; ils ne simulent pas les attentes de verrou entre deux connexions PostgreSQL.
+
 ## Preuves locales
 
 Dix-sept tests couvrent les horaires, présences, préférences réciproques, blocages, absence/retour, épuisement, invariance de l’entrée et déterminisme. Les 512 graphes possibles de trois femmes et trois hommes sont comparés à un calcul exhaustif indépendant du maximum. Des scénarios de dix tours complets sont exécutés séparément pour 20, 50 et 100 personnes, sans paire répétée ni double affectation. Les formats version 2 sont aussi exécutés jusqu’au dernier tour : 10/25/50 tours, soit 100/625/2 500 binômes distincts dans un groupe complet et entièrement compatible. Les scénarios vérifient la présence expirée à la milliseconde limite, le retour avec check-in frais, les horaires fixes, le déterminisme et le refus de tour supplémentaire. Ces tests ne mesurent pas une charge concurrente réelle et ne valident aucun appareil ni appel distant.

@@ -4,6 +4,8 @@ Référence du 20 décembre 2026. À lire avec ROADMAP_PRODUCTION.md avant chaqu
 
 ## Ordre de livraison
 
+Point 06 · 22 décembre 2026 : en développement isolé, nouvelle vérification collective avant validation d’un tour audio. Aucune substitution après affichage. Restent à éprouver les changements simultanés sur deux connexions PostgreSQL, puis le passage de la carte au duo sur deux appareils en préproduction. Le pilote reste séparé de Pages.
+
 Point 06 · 22 décembre 2026 : pendant un swipe, si le voisin visé change, la répétition conserve le duo et invite à refaire le geste. Même contrôle au clavier, avec une seule action par pression. Essai tactile simulé dans Chromium réussi. Reste à vérifier sur deux appareils avec des présences et des révocations réelles en préproduction.
 
 Points 06–07 · 22 décembre 2026 : cercle filtré et couleurs du duo reliés en répétition. Vérifier sur appareils physiques la cible annoncée au début du geste, y compris si un voisin part, est bloqué ou si le tour change. Ne jamais substituer un tiers après une sélection devenue indisponible.

@@ -57,11 +57,37 @@ for (const source of ['schemas','migrations']) test('isolated audio pilot: atomi
   for(const table of ['public.encounters','private.pilot_rounds','private.round_assignments'])
    assert.equal((await db.query('select count(*)::int as n from '+table)).rows[0].n,0);
   await db.exec('alter table private.pilot_rounds drop constraint fixture_reject');
+  // Deterministic interleaving: change eligibility after all assignments are
+  // written, before the final check. No real concurrent connection in PGlite.
+  const interrupted=sql=>({transaction:work=>db.transaction(tx=>work({
+   async query(statement,params){
+    const result=await tx.query(statement,params);
+    if(statement.startsWith('insert into private.pilot_rounds'))await tx.query(sql);
+    return result;
+   }
+  }))});
+  for(const sql of [
+   `update public.room_presence set active=false where user_id='${ids[0]}'`,
+   `update private.pilot_checkins set checked_at=clock_timestamp()-interval '46 seconds' where entry_id='${ids[1]}'`,
+   `update private.pilot_checkins set confirmation_id=gen_random_uuid() where entry_id='${ids[0]}'`,
+   `update private.pilot_checkins set min_age=32 where entry_id='${ids[1]}'`,
+   `update private.pilot_checkins set music_rank=false where entry_id='${ids[0]}'`,
+   `delete from auth.sessions where user_id='${ids[3]}'`,
+   `insert into auth.mfa_factors(id,user_id,status) values('${ids[0]}','${ids[0]}','verified')`,
+   `insert into public.blocks(actor_id,target_id) values('${ids[2]}','${ids[0]}')`,
+   `insert into public.blocks(actor_id,target_id) values('${ids[0]}','${ids[2]}')`,
+   `insert into private.introduced_pairs values('${ids[0]}','${ids[2]}',gen_random_uuid())`
+  ]){
+   await assert.rejects(reservePilotRound(interrupted(sql),room,0),{message:'pilot_selection_changed'},sql);
+   for(const table of ['public.encounters','private.pilot_rounds','private.round_assignments','private.pilot_pair_confirmations'])
+    assert.equal((await db.query('select count(*)::int as n from '+table)).rows[0].n,0,table);
+  }
   let first, replay;
   const stopped=await runPilotClock(db,room,{
    signal:AbortSignal.timeout(5000),
    reserve:async(...args)=>{
-    const receipt=await reservePilotRound(...args);
+    // A check-in renewal with unchanged choices must not invalidate the pair.
+    const receipt=await reservePilotRound(first?db:interrupted('update private.pilot_checkins set checked_at=clock_timestamp()'),args[1],args[2]);
     if(!first){
      first=receipt;
      throw Object.assign(Error('lost after commit'),{code:'ECONNRESET'});

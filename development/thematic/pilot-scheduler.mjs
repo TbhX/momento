@@ -1,12 +1,50 @@
 // Isolated free audio pilot. No HTTP endpoint, live status transition or media grant.
+import {isDeepStrictEqual} from 'node:util';
 import {planWithIntroductionHistory} from './rotation.mjs';
+
+// Both reads use the same eligibility rules. The second takes a fresh database
+// timestamp and a new READ COMMITTED snapshot, after all tentative writes.
+const candidates=`with cutoff as (select coalesce($2::timestamptz,clock_timestamp()) moment)
+  select u.id,u.gender,u.age,c.confirmation_id,c.session_id,c.checked_at,c.genders,c.intentions,c.min_age,c.max_age,c.music_slots,c.music_version,c.music_rank,
+   coalesce((select max(round_number) from private.round_assignments where room_id=$1 and user_id=u.id and round_number<$3),-1) last_round
+   from public.room_presence p cross join cutoff join public.profiles u on u.id=p.user_id and u.status='active'
+   join public.room_entries n on (n.id,n.user_id,n.room_id)=(p.entry_id,p.user_id,p.room_id)
+   join private.pilot_checkins c on c.entry_id=n.id
+   join auth.sessions s on s.id=c.session_id and s.user_id=u.id
+   where p.room_id=$1 and u.age between $4 and $5 and p.active and p.expires_at>cutoff.moment and n.media_mode='audio' and n.admission_type='free'
+   and (s.not_after is null or s.not_after>cutoff.moment)
+   and (c.assurance='aal2' or not exists(select 1 from auth.mfa_factors f where f.user_id=u.id and f.status='verified'))
+   and not exists(select 1 from private.extended_calls x where x.closed_at is null and x.ends_at>cutoff.moment and u.id in(x.user_a,x.user_b))
+   and c.checked_at<=cutoff.moment and c.checked_at>cutoff.moment-interval '45 seconds'
+`;
+
+async function validateSelection(tx,params,initial,encounterIds){
+ if(!encounterIds.length)return;
+ const [roomId,,roundIndex,minAge,maxAge]=params;
+ const {rows}=await tx.query(`${candidates}
+  and exists (
+   select 1 from public.encounters e
+   join private.pilot_pair_confirmations pc on pc.encounter_id=e.id
+   where e.id=any($6::uuid[]) and e.room_id=$1 and e.round_number=$3 and e.status='scheduled'
+   and (u.id,c.confirmation_id) in ((e.user_a,pc.confirmation_a),(e.user_b,pc.confirmation_b))
+   and not exists(select 1 from public.blocks b where (b.actor_id,b.target_id)
+    in ((e.user_a,e.user_b),(e.user_b,e.user_a)))
+   and not exists(select 1 from private.introduced_pairs i where (i.user_a,i.user_b)=(e.user_a,e.user_b))
+  )`,[roomId,null,roundIndex,minAge,maxAge,encounterIds]);
+ // Renewing the same check-in is fine; changing preferences, identity or
+ // ranking consent invalidates the plan even if the pair is still possible.
+ const original=new Map(initial.map(({checked_at,...item})=>[item.id,item]));
+ if(rows.length!==encounterIds.length*2||rows.some(({checked_at,...item})=>!isDeepStrictEqual(original.get(item.id),item)))
+  throw Object.assign(Error('pilot_selection_changed'),{code:'PILOT_SELECTION_CHANGED'});
+}
 
 export async function reservePilotRound(db, roomId, roundIndex) {
  if (!Number.isInteger(roundIndex) || roundIndex < 0 || roundIndex >= 10) throw Error('invalid_pilot_round');
  return db.transaction(async tx => {
-  const gates = await tx.query(`select 1 from private.runtime_settings
+  const gates = await tx.query(`select current_setting('transaction_isolation') as isolation from private.runtime_settings
    where singleton and admissions_enabled and billing_environment='test' for share`);
   if (!gates.rows.length) return {status:'closed'};
+  if (gates.rows[0].isolation!=='read committed') throw Error('pilot_requires_fresh_snapshot');
   const {rows:[room]} = await tx.query(`select opens_at,closes_at,capacity,theme_slug,min_age,max_age from public.rooms r
    where id=$1 and status in ('published','live') and 'audio'=any(allowed_modes)
    and round_seconds=300 and break_seconds=30 and theme_slug is distinct from 'nearby'
@@ -20,17 +58,8 @@ export async function reservePilotRound(db, roomId, roundIndex) {
    throw Error('pilot_round_conflict');
 
   const {rows:[{now}]} = await tx.query('select clock_timestamp() as now');
-  const {rows} = await tx.query(`select u.id,u.gender,u.age,c.confirmation_id,c.checked_at,c.genders,c.intentions,c.min_age,c.max_age,c.music_slots,c.music_version,c.music_rank,
-   coalesce((select max(round_number) from private.round_assignments where room_id=$1 and user_id=u.id and round_number<$3),-1) last_round
-   from public.room_presence p join public.profiles u on u.id=p.user_id and u.status='active'
-   join public.room_entries n on (n.id,n.user_id,n.room_id)=(p.entry_id,p.user_id,p.room_id)
-   join private.pilot_checkins c on c.entry_id=n.id
-   join auth.sessions s on s.id=c.session_id and s.user_id=u.id
-   where p.room_id=$1 and u.age between $4 and $5 and p.active and p.expires_at>$2 and n.media_mode='audio' and n.admission_type='free'
-   and (s.not_after is null or s.not_after>$2)
-   and (c.assurance='aal2' or not exists(select 1 from auth.mfa_factors f where f.user_id=u.id and f.status='verified'))
-   and not exists(select 1 from private.extended_calls x where x.closed_at is null and x.ends_at>$2 and u.id in(x.user_a,x.user_b))
-   limit 101`,[roomId,now,roundIndex,room.min_age,room.max_age]);
+  const params=[roomId,now,roundIndex,room.min_age,room.max_age];
+  const {rows} = await tx.query(candidates+' limit 101',params);
   if (rows.length>room.capacity) throw Error('pilot_over_capacity');
   const participants = rows.map(p=>({
    id:p.id,gender:p.gender,age:p.age,lastMatchedRound:p.last_round,checkedInAt:p.checked_at.getTime(),
@@ -58,6 +87,7 @@ export async function reservePilotRound(db, roomId, roundIndex) {
   }
   // Seal even an empty round; a slow or failed writer rolls everything back.
   await tx.query('insert into private.pilot_rounds values($1,$2,$3,$4,$5)',[...key,...times,encounterIds]);
+  await validateSelection(tx,params,rows,encounterIds);
   const ended = await tx.query("select clock_timestamp() >= $1::timestamptz + interval '10 seconds' as late",[times[0]]);
   if (ended.rows[0].late) throw Error('pilot_boundary_missed');
   return {status:'reserved',encounterIds};

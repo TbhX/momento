@@ -35,6 +35,18 @@ test('pilot clock: retry only inside the boundary and surface permanent failures
  assert.equal(count,3);
 });
 
+test('pilot clock retries an unsealed selection, skips persistent churn and keeps the next fixed start',async()=>{
+ const f=fixture(0,990000), attempts=[];
+ await f.run({reserve:async(...args)=>{
+  const index=args[2];
+  attempts.push(index);
+  if(attempts.length===1||index===1)throw Object.assign(Error('pilot_selection_changed'),{code:'PILOT_SELECTION_CHANGED'});
+  return f.reserve(...args);
+ }});
+ assert.deepEqual(attempts,[0,0,1,1,1,2]);
+ assert.deepEqual(f.calls,[[0,250],[2,660000]]);
+});
+
 test('pilot clock: cancellation during a read prevents dispatch',async()=>{
  const controller=new AbortController();
  const db={query:async()=>{controller.abort();return {rows:[{}]};}};

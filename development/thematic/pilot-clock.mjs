@@ -4,7 +4,7 @@ import {ROUND_MS,CHOICE_MS} from '../../src/domain/room-rotation.mjs';
 import {reservePilotRound} from './pilot-scheduler.mjs';
 
 const interval=ROUND_MS+CHOICE_MS;
-const transient=new Set(['ECONNRESET','ETIMEDOUT','40001','40P01']);
+const transient=new Set(['ECONNRESET','ETIMEDOUT','40001','40P01','PILOT_SELECTION_CHANGED']);
 
 // Cancellation interrupts sleep and prevents new work; an in-flight transaction
 // completes under the scheduler's locks. Restarting reuses the sealed receipt.
@@ -40,7 +40,8 @@ export async function runPilotClock(db,roomId,{signal,wait=sleep,reserve=reserve
     retries=0;
    }
   }catch(error){
-   if(error.message==='pilot_boundary_missed'){
+   // A changing roster can cost this round, not the rest of the event.
+   if(error.message==='pilot_boundary_missed'||(error.code==='PILOT_SELECTION_CHANGED'&&retries>=2)){
     next++;
     retries=0;
     continue;

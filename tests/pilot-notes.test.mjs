@@ -3,12 +3,23 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {JSDOM} from 'jsdom';
 import {mountMatchNotes,mountReportedNote} from '../development/thematic/notes-panel.mjs';
+import {notesTransport} from '../development/thematic/notes-client.mjs';
+import {notesService} from '../development/thematic/notes-worker.mjs';
 import {createSupabaseFixture} from './helpers/supabase-fixture.mjs';
 import {id,A,B,C,CALL,scalar,actor,rpc,denied,fixture,own} from './helpers/readiness-pair.mjs';
 
 for(const source of ['schemas','migrations'])test('isolated match notes require mutual consent, active sessions and an unblocked pair · '+source,async()=>{
  const db=await createSupabaseFixture(source),match=id(41);
  const notes=(action,key=null,text=null,before=null)=>rpc(db,'pilot_match_notes',[match,action,key,text,before]);
+ const origin='https://pilot.example';
+ const transport=notesTransport((path,init)=>notesService(new Request(origin+path,{
+  ...init,headers:{...init.headers,Origin:origin}
+ }),{origin,readJSON:r=>r.json(),supabase:{rpc:async(name,args)=>{
+  const data=await rpc(db,name,name==='pilot_review_note'?[args.p_report]:
+   [args.p_match,args.p_action,args.p_key,args.p_text,args.p_before]);
+  return {data};
+ }}}));
+ const viaHTTP=(p_action,p_key=null,p_text=null,p_before=null)=>transport('pilot_match_notes',{p_match:match,p_action,p_key,p_text,p_before});
  try{
   await db.exec(await readFile('development/thematic/match-notes.sql','utf8'));
   await fixture(db);await own(db);
@@ -20,12 +31,12 @@ for(const source of ['schemas','migrations'])test('isolated match notes require 
   await actor(db,A);await denied(db,()=>notes('allow'),/unavailable/);
   await own(db);await db.exec(`insert into public.encounter_votes(encounter_id,user_id,interested) values('${CALL}','${B}',true)`);
   await actor(db,C);await denied(db,()=>notes('read'),/unavailable/);
-  await actor(db,A);assert.deepEqual(await notes('allow'),{enabled:false});
+  await actor(db,A);assert.deepEqual(await viaHTTP('allow'),{enabled:false});
   assert.deepEqual(await notes('send',id(100),'salut'),{enabled:false});
-  await actor(db,B);assert.deepEqual(await notes('allow'),{enabled:true});
+  await actor(db,B);assert.deepEqual(await viaHTTP('allow'),{enabled:true});
   assert.deepEqual((await notes('read')).items,[]);
   for(const body of ['   ','\n','a'.repeat(501)])await denied(db,()=>notes('send',id(99),body),/invalid_request/);
-  const first=await notes('send',id(100),'bonjour');
+  const first=await viaHTTP('send',id(100),'bonjour');
   assert.deepEqual(await notes('send',id(100),'bonjour'),first);
   await denied(db,()=>notes('send',id(100),'autre'),/request_conflict/);
   for(let i=1;i<=12;i++)await notes('send',id(100+i),'B'+i);
@@ -34,7 +45,7 @@ for(const source of ['schemas','migrations'])test('isolated match notes require 
   assert.equal((await notes('read',null,null,items.at(-1).id)).items[0].id,first.id);
   await actor(db,B);await notes('erase',items[0].id);
   await denied(db,()=>notes('send',id(112),'B12'),/request_conflict/);
-  await actor(db,A);await notes('withdraw');await actor(db,B);assert.deepEqual(await notes('read'),{enabled:false});
+  await actor(db,A);await viaHTTP('withdraw');await actor(db,B);assert.deepEqual(await viaHTTP('read'),{enabled:false});
   await actor(db,A);await notes('allow');
   await own(db);await db.exec("update private.runtime_settings set billing_environment='live'");
   await actor(db,A);await denied(db,()=>notes('read'),/unavailable/);
@@ -52,7 +63,7 @@ for(const source of ['schemas','migrations'])test('isolated match notes require 
   let memberRequest;
   const unmountMember=mountMatchNotes(memberHost,match,(name,args)=>{
    assert.equal(name,'pilot_match_notes');assert.equal(args.p_match,match);
-   return memberRequest=notes(args.p_action,args.p_key,args.p_text,args.p_before);
+   return memberRequest=transport(name,args);
   });
   try {
    [...memberHost.querySelectorAll('button')].find(x=>x.textContent==='Actualiser').click();
@@ -85,7 +96,7 @@ for(const source of ['schemas','migrations'])test('isolated match notes require 
   const reviewHost=reviewDom.window.document.querySelector('main');
   let reviewRequest;
   const unmountReview=mountReportedNote(reviewHost,report,(name,args)=>{
-   assert.equal(name,'pilot_review_note');return reviewRequest=review(args.p_report);
+   assert.equal(name,'pilot_review_note');return reviewRequest=transport(name,args);
   });
   try {
    [...reviewHost.querySelectorAll('button')].find(x=>x.textContent==='Consulter le message').click();

@@ -1,5 +1,15 @@
 # Momento — travaux de production
 
+## 22 décembre 2026 — Messagerie après un match (étape 08, pilote isolé)
+
+706 tests locaux et build Pages réussis. Aucun identifiant de route ou de fonction de messagerie pilote trouvé dans le build. Aucun avis connu signalé par pnpm audit --prod.
+
+Le pilote utilise le contrôle de session et de MFA du Worker avant les opérations de conversation et de consultation d’un message signalé. Le navigateur n’envoie ni acteur ni rôle. Les appels utilisent la clé membre, des requêtes POST de même origine et des réponses sans cache. La vue ne reçoit ni identifiant d’expéditeur, ni clé de requête, ni jeton. L’envoi incertain n’est pas rejoué automatiquement.
+
+Preuves locales : 30 tests ciblés réussis. Cookies et Auth simulés : refus hors session, après révocation, en cas de MFA manquante, d’origine étrangère et de paramètres inattendus. Les panneaux passent par les objets Request/Response et les fonctions SQL sur déclarations et historique PGlite isolés. Le retrait d’accord ferme la conversation. La lecture d’un signalement reste soumise au rôle et au second facteur vérifié. Aucun message réel ni changement Supabase distant.
+
+Blocages : les étapes 04–05 attendent les coordonnées et l’expéditeur validés ; l’audio et Spotify restent à vérifier en préproduction. Avant la messagerie réelle : fixer la durée de conservation et le traitement des signalements, intégrer les données personnelles à l’export et vérifier les retraits avec deux sessions autorisées. Le délai de masquage de l’interface ne vaut pas purge serveur.
+
 ## 22 décembre 2026 — Réservations audio concurrentes (étape 06)
 
 704 tests locaux réussis, build Pages réussi, aucun avis connu signalé par pnpm audit --prod.

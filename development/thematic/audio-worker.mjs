@@ -1,6 +1,7 @@
 // Only the isolated pilot entry point installs this adapter. No production binding.
 import {withExternalAuth} from '../../worker/external-auth.mjs';
 import {accountFailure} from '../../worker/supabase-server.mjs';
+import {notesService} from './notes-worker.mjs';
 
 const uuid=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const fail=()=>{throw accountFailure('pilot_unavailable',503)};
@@ -51,4 +52,7 @@ export async function audioService(request,{supabase,origin,readJSON}){
  return Response.json(receipt(data,expected,action),{headers:{'Cache-Control':'private, no-store'}});
 }
 
-export const pilotWorker=withExternalAuth({fetch:()=>new Response(null,{status:404})},{memberService:audioService});
+async function memberService(request, context){
+ return await audioService(request,context) ?? notesService(request,context);
+}
+export const pilotWorker=withExternalAuth({fetch:()=>new Response(null,{status:404})},{memberService});

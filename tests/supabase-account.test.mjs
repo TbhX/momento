@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import {pilotWorker} from '../development/thematic/audio-worker.mjs';
+import {notesTransport} from '../development/thematic/notes-client.mjs';
 import {audioTransport} from '../development/thematic/audio-client.mjs';
 import assert from 'node:assert/strict';
 import {withExternalAuth,externalAuthConfiguration} from '../worker/external-auth.mjs';
@@ -34,6 +35,7 @@ function fixture(){
     case 'save_profile':f.profile={id,display_name:body.p_name,age:body.p_age,city:body.p_city,status:'active',created_at:'2026-10-20T08:00:00Z',profession:'',bio:'',gender:'unspecified'};return json(f.profile);
     case 'commit_profile_media':{const old=f.media.find(m=>m.kind===body.p_kind)?.object_path??null;f.media=f.media.filter(m=>m.kind!==body.p_kind);if(body.p_path)f.media.push({kind:body.p_kind,object_path:body.p_path,updated_at:'2026-10-20T09:00:00Z'});return json(old);}
     case 'room_photo_path':return json(f.roomPhoto??null);
+    case 'pilot_match_notes':case 'pilot_review_note':
     case 'pilot_audio_turn':return json(f.pilot);
     case 'account_status':return json({premium:false,admin:false,unlimited:false,dailyLimit:1,used:0,bookingLimit:1});
     case 'export_hosted_rooms':return json({owned:[],registrations:[]});
@@ -240,6 +242,59 @@ test('Spotify connection preserves active-session and MFA guards, secure cookies
  user.factors=[{factor_type:'totp',status:'verified',id:'fixture'}];try{assert.equal((await connect()).status,403)}finally{delete user.factors}
  r=await worker.fetch(req('/api/auth/logout',{method:'POST',cookie:b.header()}),e);assert.equal(r.status,200);assert.ok(r.headers.getSetCookie().some(c=>c.startsWith('__Host-momento-spotify-flow=')&&c.includes('Max-Age=0')));
 }));
+
+test('isolated notes require active member cookies, MFA and CSRF; Pages never handles pilot writes',async()=>run(async c=>{
+ const path='/api/service/pilot-notes';
+ const body={p_match:id,p_action:'send',p_text:'Salut',p_key:sid,p_before:null};
+ const post=(payload=body,headers={},suffix='')=>pilotWorker.fetch(req(path+suffix,{method:'POST',cookie:c.b.header(),headers,body:payload}),c.e);
+ const calls=()=>c.f.calls.filter(x=>/pilot_(match_notes|review_note)$/.test(x.path));
+ assert.equal((await pilotWorker.fetch(req(path,{method:'POST',body}),c.e)).status,401);
+ assert.equal((await c.worker.fetch(req(path,{method:'POST',body,cookie:c.b.header()}),c.e)).status,503);
+ assert.equal((await post(body,{Origin:'https://other.invalid'})).status,403);
+ assert.equal((await post(body,{'X-Momento-Request':'0'})).status,403);
+ assert.equal((await post(body,{},'?text=unexpected')).status,400);
+ assert.equal((await post('x'.repeat(4097))).status,413);
+ for(const changes of [{sender:id},{p_key:null},{p_before:sid},{p_text:' '},{p_text:'a'.repeat(501)},{p_action:'read'},{p_action:'review'}])
+  assert.equal((await post({...body,...changes})).status,400);
+ c.f.active=false;assert.equal((await post()).status,401);c.f.active=true;
+ user.factors=[{factor_type:'totp',status:'verified',id:'fixture'}];
+ try{
+  assert.equal((await post()).status,403);
+  assert.equal((await post({p_report:id},{},'/review')).status,403);
+ }finally{delete user.factors}
+ assert.equal(calls().length,0);
+ c.f.pilot={enabled:true,id:sid,sender:id,token:'private'};
+ const response=await post();
+ assert.match(response.headers.get('cache-control'),/no-store/);
+ assert.deepEqual(await response.json(),{enabled:true,id:sid});
+ assert.equal(calls()[0].apikey,pub);assert.deepEqual(calls()[0].body,body);
+ const read={...body,p_action:'read',p_key:null,p_text:null};
+ const item={id:sid,mine:false,content:'Bonjour',sent_at:'2026-12-01T10:00:00.000Z'};
+ c.f.pilot={enabled:true,items:[{...item,sender:id,request_id:sid}]};
+ assert.deepEqual(await (await post(read)).json(),{enabled:true,items:[item]});
+ c.f.pilot.items.push(item);
+ assert.equal((await post(read)).status,503);
+ c.f.pilot.enabled=false;
+ assert.deepEqual(await (await post(read)).json(),{enabled:false});
+ c.f.pilot={content:'Bonjour',sender:id};
+ assert.deepEqual(await (await post({p_report:sid},{},'/review')).json(),{content:'Bonjour'});
+ assert.equal(calls().at(-1).apikey,pub);
+}));
+
+test('notes client never follows redirects, caches, or replays an uncertain send',async()=>{
+ let count=0;
+ const transport=notesTransport(async(path,options)=>{
+  count++;
+  assert.equal(path,'/api/service/pilot-notes');
+  assert.equal(options.credentials,'same-origin');assert.equal(options.cache,'no-store');
+  assert.equal(options.redirect,'error');assert.equal(options.method,'POST');
+  assert.equal(options.headers['X-Momento-Request'],'1');
+  throw Error('lost');
+ });
+ await assert.rejects(transport('other',{}),/invalid_operation/);
+ await assert.rejects(transport('pilot_match_notes',{p_action:'send',p_text:'Bonjour'}),/lost/);
+ assert.equal(count,1);
+});
 
 test('audio pilot uses authenticated cookies, rejects cross-site and revoked sessions and strips private fields',async()=>run(async c=>{
  const path='/api/service/pilot-audio/'+id;

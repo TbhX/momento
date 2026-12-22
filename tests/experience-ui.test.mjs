@@ -2107,3 +2107,68 @@ test('central swipe follows the displayed neighbour in both directions and likes
   }
  }finally{w.close()}
 });
+
+test('a neighbour disappearing mid-swipe never redirects a like, even after a deck refresh',async()=>{
+ const {window:w,document:d}=await experience(true);
+ try{
+  await openThemedTable(w);w.pauseCallClock();w.tableFilter('all');w.callDemoStart();w.callSessionPeerArrived();
+  const state=w.callRehearsal(),current=state.personId,round=state.round;
+  const send=(node,type,x)=>node.dispatchEvent(new w.MouseEvent(type,{bubbles:true,clientX:x,clientY:100}));
+  const next=()=>state.participants.filter(id=>id!==current&&!state.seen.includes(id)&&!state.blocked.includes(id));
+  const stage=d.querySelector('#callDemoStage');
+  for(const selector of ['#callDemoStage','#encounterDeck .center']){
+   const node=d.querySelector(selector);
+   send(node,'pointerdown',70);
+   state.blocked.push(next()[1]);
+   if(node===stage)w.callDemoRefresh();
+   send(node,'pointerup',175);
+   assert.equal(state.personId,current);
+   assert.equal(state.round,round);
+   assert.notEqual(state.records[current].mine,true);
+  }
+  const expected=next()[1];
+  send(stage,'pointerdown',70);send(stage,'pointerup',175);
+  assert.equal(state.personId,expected);
+  assert.equal(state.records[current].mine,true);
+ }finally{w.close()}
+});
+
+test('keyboard ignores a stale neighbour and key repeats, then accepts a fresh choice',async()=>{
+ const {window:w,document:d}=await experience(true);
+ try{
+  await openThemedTable(w);w.pauseCallClock();w.tableFilter('all');w.callDemoStart();w.callSessionPeerArrived();
+  const state=w.callRehearsal(),current=state.personId;
+  const [left,right,other]=state.participants.filter(id=>id!==current&&!state.seen.includes(id));
+  const press=repeat=>d.querySelector('#callDemoStage').dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowRight',repeat,bubbles:true}));
+  state.blocked.push(left);
+  press(false);press(true);
+  assert.equal(state.personId,current);
+  assert.notEqual(state.records[current].mine,true);
+  press(false);
+  assert.equal(state.personId,other);
+  assert.notEqual(state.personId,right);
+  press(true);assert.equal(state.personId,other);
+ }finally{w.close()}
+});
+
+test('staying in a private extension invalidates its previous leave button',async()=>{
+ const {window:w,document:d}=await experience(true);
+ try{
+  openCallWithChoices(w);w.pauseCallClock();w.callDemoStart();w.callSessionPeerArrived();
+  const state=w.callRehearsal(),current=state.personId;
+  w.callDemoLike();w.callDemoPeerLike(true);w.setCallCredit(1);
+  w.callDemoRequest('continue');w.callDemoSendExtension();
+  w.callDemoExtensionAnswer('peer',true,state.records[current].requests.continue.token);
+  assert.equal(state.phase,'continued');
+  w.callDemoSwipe('pass');
+  const old=d.querySelector('[data-end-duo]');
+  d.querySelector('[data-stay-duo]').click();
+  assert.equal(d.querySelector('#modal').open,false);
+  w.callDemoSwipe('pass');old.click();
+  assert.equal(state.personId,current);assert.equal(state.phase,'continued');
+  d.querySelector('[data-end-duo]').click();
+  assert.notEqual(state.personId,current);
+  assert.equal(w.callWallet().videoCredits,0);
+  assert.equal(w.callWallet().orders.length,0);
+ }finally{w.close()}
+});

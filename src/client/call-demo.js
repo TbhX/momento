@@ -84,8 +84,8 @@ function encounterNeighbours(f){
  const excluded=new Set([f.state.personId,...(f.state.seen||[]),...(f.state.blocked||[]),...(f.table?.seen||[])]);
  return f.state.round<f.state.roundLimit?(f.state.participants||[]).filter(id=>!excluded.has(id)).slice(0,2):[];
 }
-function encounterTarget(f,direction){
- const [left,right]=encounterNeighbours(f);
+function encounterTarget(neighbours,direction){
+ const [left,right]=neighbours||[];
  return (direction==='like'?right||left:left)||null;
 }
 function syncEncounterDeck(f){
@@ -94,7 +94,12 @@ function syncEncounterDeck(f){
  const others=active?encounterNeighbours(f):[];
  const premium=active&&MomentoSalon.isPremium(salonState),person=active&&MomentoSalon.people.find(p=>p.id===f.state.personId);
  const key=JSON.stringify([active&&f.state.personId,premium,others]);
- if(key===f.deckKey)return;f.deckKey=key;deck.replaceChildren();deck.hidden=!person;if(!person)return;
+ if(key===f.deckKey)return;
+ f.deckKey=key;
+ // Keep the displayed order separate from the mutable pool until the next render.
+ f.displayedNeighbours=others;
+ deck.removeAttribute('data-toward');
+ deck.replaceChildren();deck.hidden=!person;if(!person)return;
  const hint=document.createElement('small');
  const idleHint=others.length===2?'← Passer · Aimer et passer →':others.length?'Dernier voisin disponible':premium?'Touchez pour voir la photo':'Photos · Premium';
  const card=(id,center,side)=>{
@@ -130,9 +135,9 @@ function syncEncounterDeck(f){
    const message=wait?'Encore '+wait+' s':!inward?'Vers le centre':ready?'Relâchez · '+action:'Continuez à glisser';
    if(hint.textContent!==message)hint.textContent=message;
   }
-  bindEncounterGesture(el,f,()=>true,direction=>{
+  bindEncounterGesture(el,f,()=>true,(direction,shown)=>{
    dragged=true;
-   if(center){callDemoSwipe(direction);return}
+   if(center){callDemoSwipe(direction,shown);return}
    // Pull a neighbour into the middle. Changing partners never sends a like.
    if((side==='left')!==(direction==='like')||!callDemoCheck(f)||callSwipeWait(f)>0)return;
    syncEncounterDeck(f);
@@ -209,15 +214,50 @@ function callDemoVote(fromPeer,value){
 }
 function callDemoLike(){callDemoVote(false)}
 function callDemoPeerLike(yes){callDemoVote(true,yes)}
-function callDemoSwipe(direction){const f=callDemoFlow;if(!['like','pass'].includes(direction)||!callDemoCheck(f)||callSwipeWait(f)>0)return;if(['private','continued'].includes(f.state.phase)){modal(`<div data-call-dialog><h2>Passer à la rencontre suivante ?</h2><p>Cet échange privé s’arrête. Son accès reste utilisé.</p><button class="primary wide" onclick="callDemoConfirmSwipe('${direction}')">Passer et terminer cet échange</button><button class="secondary wide" onclick="document.querySelector('#modal').close()">Rester</button></div>`);return}callDemoConfirmSwipe(direction)}
-function callDemoConfirmSwipe(direction){const f=callDemoFlow;if(!['like','pass'].includes(direction)||!callDemoCheck(f)||callSwipeWait(f)>0)return;const priorPhase=f.state.phase,resume=priorPhase==='ended'&&!f.table&&f.state.round<f.state.roundLimit&&f.state.participants?.some(id=>!f.state.seen.includes(id)&&!f.state.blocked.includes(id));if(resume)f.state.phase='preview';if(priorPhase==='ended'?MomentoConversation.next(f.state,callDemoNow(f)):MomentoConversation.swipe(f.state,direction,callDemoNow(f),encounterTarget(f,direction))){$('#modal').close();callDemoSave(f);callDemoRefresh(f);callSessionTransition(f);$('#callDemoStage').focus({preventScroll:true})}else{if(resume)f.state.phase='ended';if(priorPhase!==f.state.phase)callDemoRefresh(f)}}
+function callDemoSwipe(direction,shown=callDemoFlow?.displayedNeighbours){
+ const f=callDemoFlow;
+ if(!f||!['like','pass'].includes(direction)||!callDemoCheck(f)||callSwipeWait(f)>0)return;
+ if(['private','continued'].includes(f.state.phase)){
+  const {personId,round,phase}=f.state;
+  modal(`<div data-call-dialog><h2>Passer à la rencontre suivante ?</h2><p>Cet échange privé s’arrête. Son accès reste utilisé.</p><button class="primary wide" data-end-duo>Passer et terminer cet échange</button><button class="secondary wide" data-stay-duo>Rester</button></div>`);
+  const dialog=$('#modal'),end=dialog.querySelector('[data-end-duo]');
+  end.addEventListener('click',()=>{
+   if(!dialog.open||!end.isConnected||!callDemoAlive(f)||f.state.personId!==personId||f.state.round!==round||f.state.phase!==phase)return;
+   callDemoConfirmSwipe(direction,shown);
+  });
+  dialog.querySelector('[data-stay-duo]').addEventListener('click',()=>dialog.close());
+  return;
+ }
+ callDemoConfirmSwipe(direction,shown);
+}
+function callDemoConfirmSwipe(direction,shown=callDemoFlow?.displayedNeighbours){
+ const f=callDemoFlow;
+ if(!f||!['like','pass'].includes(direction)||!callDemoCheck(f)||callSwipeWait(f)>0)return;
+ const priorPhase=f.state.phase;
+ const target=encounterTarget(shown,direction);
+ // A refresh during the gesture must not silently select a replacement or cast a vote.
+ if(['date','vote'].includes(priorPhase)&&target!==encounterTarget(encounterNeighbours(f),direction)){
+  syncEncounterDeck(f);
+  callNotice('info','Les cartes ont changé. Glissez à nouveau pour choisir.');
+  return;
+ }
+ const resume=priorPhase==='ended'&&!f.table&&f.state.round<f.state.roundLimit&&f.state.participants?.some(id=>!f.state.seen.includes(id)&&!f.state.blocked.includes(id));
+ if(resume)f.state.phase='preview';
+ const changed=priorPhase==='ended'?MomentoConversation.next(f.state,callDemoNow(f)):MomentoConversation.swipe(f.state,direction,callDemoNow(f),target);
+ if(changed){
+  $('#modal').close();callDemoSave(f);callDemoRefresh(f);callSessionTransition(f);$('#callDemoStage').focus({preventScroll:true});
+ }else{
+  if(resume)f.state.phase='ended';
+  if(priorPhase!==f.state.phase)callDemoRefresh(f);
+ }
+}
 function bindEncounterGesture(surface,f,accept,swipe,reset=()=>{},capture=false,threshold=70,preview=null){
  let point=null;
  surface.addEventListener('pointerdown',e=>{
   if(e.isPrimary===false||e.button>0)return;
   point=null;reset();
   if(callDemoHidden()||!callDemoAlive(f)||$('#modal')?.open||!accept(e)||['preview','ended'].includes(f.state.phase))return;
-  point={epoch:f.gestureEpoch,id:e.pointerId,x:e.clientX,y:e.clientY,person:f.state.personId,round:f.state.round,phase:f.state.phase};
+  point={shown:f.displayedNeighbours,epoch:f.gestureEpoch,id:e.pointerId,x:e.clientX,y:e.clientY,person:f.state.personId,round:f.state.round,phase:f.state.phase};
   if(capture&&e.pointerId!=null&&e.isTrusted)surface.setPointerCapture?.(e.pointerId);
  });
  const cancel=e=>{
@@ -239,12 +279,12 @@ function bindEncounterGesture(surface,f,accept,swipe,reset=()=>{},capture=false,
   if(callDemoHidden()||start.epoch!==f.gestureEpoch||!callDemoAlive(f)||!surface.isConnected||$('#modal')?.open||start.person!==f.state.personId||start.round!==f.state.round||start.phase!==f.state.phase)return;
   const x=e.clientX-start.x,y=e.clientY-start.y;
   if(Math.hypot(x,y)>12)reset(true);
-  if(Math.abs(x)>threshold&&Math.abs(x)>Math.abs(y)*1.4)swipe(x>0?'like':'pass');
+  if(Math.abs(x)>threshold&&Math.abs(x)>Math.abs(y)*1.4)swipe(x>0?'like':'pass',start.shown);
  });
 }
 function callDemoBindSwipe(f){const stage=$('#callDemoStage');if(!stage)return;
  bindEncounterGesture(stage,f,e=>!e.target.closest('button,a,input,select,textarea,summary,[contenteditable],[data-call-moment],[data-call-reactions],.encounter-deck'),callDemoSwipe);
- stage.onkeydown=event=>{if($('#modal')?.open||event.target!==stage||f.state.phase==='preview')return;if(['ArrowLeft','ArrowRight'].includes(event.key)){event.preventDefault();callDemoSwipe(event.key==='ArrowRight'?'like':'pass')}}}
+ stage.onkeydown=event=>{if($('#modal')?.open||event.target!==stage||f.state.phase==='preview')return;if(['ArrowLeft','ArrowRight'].includes(event.key)){event.preventDefault();if(event.repeat)return;callDemoSwipe(event.key==='ArrowRight'?'like':'pass')}}}
 function callDemoRequest(action){if(action==='continue'){callDemoExtensionCompose();return}const f=callDemoFlow;if(!callDemoCheck(f))return;callMomentDetach();const result=MomentoConversation.request(f.state,action,callDemoNow(f));if(result.error){toast(result.error);return}if(result.done){toast('Vous êtes déjà amis dans cet essai.');return}callDemoSave(f);callDemoRequestSheet(f,action,result.request.token)}
 function callDemoRequestSheet(f,action,token){if(!callDemoAlive(f))return;const q=MomentoConversation.record(f.state).requests[action];if(q?.token!==token)return;const cost=MomentoConversation.cost(f.state,action,MomentoSalon.isPremium(salonState)),needsPass=cost&&MomentoShop.balance(salonState.shop,'videoCredits')<1;
  modal(`<div class="conversation-request" data-call-dialog><span class="home-eyebrow">VOTRE DEMANDE · DÉMONSTRATION</span><h2>${callDemoLabels[action]}</h2><p>Avec ${escapeHTML(callDemoPerson(f).name)}, profil fictif. Chaque personne reste libre de refuser.</p>${action==='continue'?'<p>Vous quittez la rotation pour un moment privé de 3 minutes. À la fin de votre aparté, la découverte reprend automatiquement si le salon et les personnes restantes le permettent.</p>':''}${q.status==='pending'?`<div class="notice">Demande envoyée dans la simulation. Aucun accès utilisé.</div><button class="primary wide" onclick="callDemoReply('${action}',${token},true)">Simuler son acceptation</button><button class="secondary wide" onclick="callDemoReply('${action}',${token},false)">Simuler son refus</button>`:q.status==='declined'?'<div class="notice">Proposition refusée. Aucun accès consommé et aucun achat effectué.</div>':q.status==='done'?'<p>Cette étape est déjà confirmée.</p>':`<div class="notice"><b>Son accord est confirmé dans la simulation.</b><p>${cost?needsPass?'Aucun accès disponible. Ajoutez puis utilisez un accès fictif à '+shopMoney(MomentoShop.catalog.video.cents)+'.':'Coût : 1 accès privé de votre solde d’essai.':MomentoSalon.isPremium(salonState)?'Inclus avec votre Premium d’essai.':'Ce lien est déjà débloqué : aucun nouvel accès nécessaire.'}</p></div>${action!=='friend'?'<label class="check"><input type="checkbox" id="callDemoBothPresent"> Confirmer la présence et l’accord simulés des deux personnes.</label>':''}<p id="callDemoConfirmError" role="alert"></p><button class="primary wide" onclick="callDemoCommit('${action}',${token},${needsPass?'true':'false'})">${needsPass?'Simuler l’achat à '+shopMoney(MomentoShop.catalog.video.cents)+' et confirmer':cost?'Utiliser 1 accès d’essai et confirmer':'Confirmer sans nouvel achat'}</button><p class="micro">Aucun débit réel. Le destinataire ne paie pas pour accepter. Aucun achat ne garantit un match ou une réponse.</p>`}<button class="text-button" onclick="callDemoCancelRequest('${action}',${token})">${q.status==='declined'?'Fermer':'Annuler'}</button></div>`);$('#modal').onclose=()=>{if($('#modal').open||!callDemoAlive(f)||MomentoConversation.record(f.state).requests[action]?.token!==token)return;MomentoConversation.cancel(f.state,action,token);callDemoSave(f)};

@@ -1,5 +1,13 @@
 # Momento — travaux de production
 
+## 22 décembre 2026 — Garder le duo si la carte visée change
+
+703 tests locaux et build Pages réussis. Aucun avis connu lors de la vérification des dépendances de production avec pnpm audit --prod.
+
+Le geste conserve les voisins affichés au premier contact. Après synchronisation du tour, la cible doit encore correspondre à la direction choisie. Sinon les cartes sont actualisées et un message invite à recommencer, sans vote ni changement de duo. Les flèches maintenues ne font plus défiler plusieurs rencontres. La confirmation de sortie d’un aparté est liée au dialogue et à son tour.
+
+Reproduction locale avant correction : un voisin retiré en cours de geste entraînait le passage à un tiers, et une flèche maintenue enchaînait les passages. Les deux scénarios et le refus d’une ancienne confirmation passent maintenant. Chromium à 390 px, gestes tactiles simulés sur la zone d’appel isolée : départ de la cible, aucun vote, puis nouveau geste accepté. Pas de test sur appareil physique ni de modification SQL distante. En préproduction, revalider la cible au moment de l’affectation côté serveur, notamment après blocage et départ simultanés.
+
 ## 22 décembre 2026 — Du filtre au duo
 
 En répétition, les choix principaux actualisent le cercle et les photos disponibles sans déplacer la place choisie. Les emplacements hors filtre ne deviennent pas réservables. Astro : échelle orange–vert avec pourcentages ludiques, raccourci à 80 % et plus, rappel des deux signes pendant le duo. Chaque thème colore la fenêtre et rappelle le point commun ou le thème. Photos et prénoms des voisins réservés au Premium d’essai.

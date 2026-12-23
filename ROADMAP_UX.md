@@ -4,6 +4,8 @@ Référence du 20 décembre 2026. À lire avec ROADMAP_PRODUCTION.md avant chaqu
 
 ## Ordre de livraison
 
+Point 06 · 23 décembre 2026 : priorité au parcours du site avec un compte sur PC et un autre sur téléphone, sans câble. « Ouvrir sur mon téléphone » permet de retrouver le thème ou une invitation publiée. QR vérifiés par décodage logiciel. La démo reste indépendante sur chaque écran. Étape ouverte jusqu’à la validation du duo audio privé sur deux appareils.
+
 Point 06 · 22 décembre 2026 : [essai audio local sur PC et Android](scripts/staging/README.md#essai-à-deux--pc-et-android-en-usb) disponible hors du site. Son vérifié avec deux navigateurs et micros simulés. Reste à écouter sur matériel réel et à valider séparément une rencontre authentifiée en préproduction.
 
 Point 08 · 22 décembre 2026 : les panneaux du pilote passent par un transport HTTP protégé, testé avec Auth simulée et SQL local. Aucun envoi automatique après une réponse perdue. Masquer un texte après 30 secondes ne le supprime pas en base. Reste à valider la conservation, l’export du compte et deux sessions en préproduction. Aucun accès public à la messagerie.

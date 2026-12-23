@@ -343,6 +343,14 @@ function roundtableMount(f){
  const nav=document.createElement('div');nav.className='wish-step-nav';
  nav.innerHTML='<small data-step-label role="status"></small><button type="button" class="secondary" data-wish-next>Continuer →</button><button type="button" class="text-button" data-wish-back>← Mes envies</button>';
  preflight.append(nav);nav.before($('#tablePreferenceError'));
+ if(!f.table.roomId&&MomentoThemes.catalog.some(item=>item.slug===theme.slug)){
+  const url=location.origin+'/?salon='+encodeURIComponent(theme.slug)+'#table-ronde';
+  const phone=invitationPhone(nav,url,'Scannez pour essayer le même thème avec un autre compte. Les deux démos sont indépendantes : vous ne vous verrez pas et ne vous entendrez pas.',()=>callDemoAlive(f)&&accountReady&&f.state.phase==='preview');
+  const link=document.createElement('input');
+  link.readOnly=true;link.value=url;link.setAttribute('aria-label','Lien de la démonstration');
+  link.addEventListener('click',()=>link.select());
+  phone.append(link);
+ }
  const closed=document.createElement('section');closed.className='wish-ended';closed.hidden=true;closed.innerHTML='<h2>Ce salon est terminé</h2><p>Choisissez une autre table pour préparer votre rencontre.</p><button type="button" class="primary">Voir les salons</button>';preparation.before(closed);closed.querySelector('button').addEventListener('click',()=>go('salon'));
  function step(n,focus=false){
    if(n==='1')f.table.stopCheck();

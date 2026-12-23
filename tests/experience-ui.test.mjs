@@ -2172,3 +2172,41 @@ test('staying in a private extension invalidates its previous leave button',asyn
   assert.equal(w.callWallet().orders.length,0);
  }finally{w.close()}
 });
+
+test('QR demo shares just the theme and preserves a selectable link on failure',async()=>{
+ const v=await experience(true,{},false,'?salon=travel#table-ronde');
+ try{
+  const {window:w,document:d}=v,phone=d.querySelector('.invitation-phone');
+  const url=w.location.origin+'/?salon=travel#table-ronde';
+  assert.equal(phone.querySelector('input').value,url);
+  w.loadInvitationQR=async()=>{throw Error('offline')};
+  phone.open=true;await new Promise(r=>setTimeout(r,20));
+  assert.match(phone.textContent,/indépendantes/);
+  assert.match(phone.textContent,/indisponible/);
+  assert.equal(phone.querySelector('input').value,url);
+ }finally{v.dom.window.close()}
+});
+
+test('QR for published invitation uses the exact link and ignores late loading',async()=>{
+ const v=await experience(true);
+ try{
+  const {window:w,document:d}=v,fetch=w.fetch;
+  const room={id:'00000000-0000-4000-8000-000000000001',title:'Voyages',theme:'travel',status:'published',opensAt:new Date(Date.now()+86400000).toISOString(),capacity:20,women:0,men:0,waiting:0,shareCode:'00000000-0000-4000-8000-000000000002'};
+  w.fetch=(path,options)=>path==='/api/service/hosted'?Promise.resolve(Response.json({rooms:[room]})):fetch(path,options);
+  await w.go('hosted');w.hostedShare(room.id);
+  const mod=await import('../src/vendor/invitation-qr.mjs'),phone=d.querySelector('.invitation-phone');
+  let resolve;
+  w.loadInvitationQR=()=>new Promise(r=>{resolve=r});
+  phone.open=true;await new Promise(r=>setTimeout(r,20));
+  phone.open=false;resolve(mod);await new Promise(r=>setTimeout(r,20));
+  assert.equal(phone.querySelector('svg'),null);
+  assert.equal(d.querySelector('.hosted-share-image').hidden,false);
+  w.loadInvitationQR=async()=>mod;
+  phone.open=true;await new Promise(r=>setTimeout(r,20));
+  const expected=d.createElement('div');expected.innerHTML=mod.invitationQR(w.location.origin+'/salon/'+room.shareCode);
+  assert.equal(phone.querySelector('path').getAttribute('d'),expected.querySelector('path').getAttribute('d'));
+  d.querySelector('#modal').close();
+  await new Promise(r=>setTimeout(r,20));
+  assert.equal(phone.isConnected,false);
+ }finally{v.dom.window.close()}
+});

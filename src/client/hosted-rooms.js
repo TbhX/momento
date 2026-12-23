@@ -58,14 +58,43 @@ async function hostedAction(id,action,maxCredits=0){
  try{await api(action==='publish-test'?'/hosted/publish-test':'/hosted/action',action==='publish-test'?{room:id}:{room:id,action,maxCredits});if(gen!==liveGeneration)return;$('#modal').close();hostedState=await api('/hosted');if(gen!==liveGeneration)return;hostedRenderList();hostedUpdatePreview();toast('Votre choix est enregistré.')}
  catch(e){if(gen===liveGeneration)toast(e.message)}finally{if(gen===liveGeneration){hostedBusy=false;$('#modal').querySelectorAll('button').forEach(b=>b.disabled=false)}}
 }
+function loadInvitationQR(){return import('/invitation-qr.js')}
+function invitationPhone(anchor,url,hint,active,preview){
+ const panel=document.createElement('details');
+ panel.className='invitation-phone';
+ panel.innerHTML='<summary>Ouvrir sur mon téléphone</summary><p>'+txt(hint)+'</p><div aria-live="polite"></div>';
+ const output=panel.querySelector('div');
+ let revision=0;
+ panel.addEventListener('toggle',async()=>{
+  const current=++revision;
+  output.replaceChildren();
+  if(preview)preview.hidden=panel.open;
+  if(!panel.open||!active())return;
+  const valid=()=>current===revision&&panel.open&&panel.isConnected&&active();
+  output.textContent='Création du QR code…';
+  try{
+   const {invitationQR}=await loadInvitationQR();
+   if(valid())output.innerHTML=invitationQR(url);
+  }catch{
+   if(valid())output.textContent='QR code indisponible. Utilisez le lien.';
+  }
+ });
+ anchor.after(panel);
+ return panel;
+}
 function hostedShare(id){
  const r=hostedState?.rooms.find(x=>x.id===id);if(!r||r.status!=='published')return;
  const url=location.origin+'/salon/'+r.shareCode,theme=MomentoThemes.get(r.theme);
  modal(`<section class="hosted-share"><h2>Un lien, un premier bonjour.</h2><img class="hosted-share-image" src="/share-${theme.slug}-link-v1.png" width="1200" height="630" alt="Momento · ${txt(theme.title)}"><label>Lien de votre salon<input id="hostedShareLink" readonly value="${txt(url)}"></label><div class="home-actions">${navigator.share?`<button class="primary" data-hosted-share="native">Partager…</button>`:''}<button class="secondary" data-hosted-share="copy">Copier le lien</button></div><p>Le lien utilise le visuel du thème pour son aperçu. L’affichage final dépend du réseau.</p><div class="hosted-share-formats"><a href="/share-home-square-v1.png" download="momento-publication.png">Image carrée · 1080 × 1080 ↓</a><a href="/share-home-story-v1.png" download="momento-story.png">Story · 1080 × 1920 ↓</a></div><p class="hosted-fine">Pour une publication ou une story, ajoutez votre lien en légende ou avec un sticker. Ces deux images présentent Momento, sans les détails de votre événement. Chaque invité doit créer son compte et réserver.</p><p id="hostedShareStatus" role="status"></p></section>`);
- const dialog=$('#modal'),panel=dialog.querySelector('.hosted-share'),status=panel.querySelector('[role="status"]'),input=panel.querySelector('input'),generation=liveGeneration,title=r.title;
+ const dialog=$('#modal'),panel=dialog.querySelector('.hosted-share'),status=panel.querySelector('#hostedShareStatus'),input=panel.querySelector('input'),generation=liveGeneration,title=r.title;
  let closed=false,busy=false;
- dialog.onclose=()=>{closed=true};
+ let phone;
+ dialog.onclose=()=>{closed=true;phone?.remove()};
  const active=()=>!closed&&dialog.open&&panel.isConnected&&dialog.querySelector('.hosted-share')===panel&&generation===liveGeneration&&accountReady&&hostedState?.rooms.some(room=>room.id===id&&room.status==='published'&&location.origin+'/salon/'+room.shareCode===url);
+ if(/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(r.shareCode)){
+  const preview=panel.querySelector('.hosted-share-image');
+  phone=invitationPhone(preview,url,'Scannez pour ouvrir l’invitation. Connectez-vous avec l’autre compte et confirmez la réservation.'+(r.isTest?' Salon de test, sans appel réel.':''),active,preview);
+ }
  const buttons=[...panel.querySelectorAll('[data-hosted-share]')];
  for(const button of buttons){
   const action=button.dataset.hostedShare;

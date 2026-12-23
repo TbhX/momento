@@ -7,6 +7,7 @@ import {dirname,join} from 'node:path';
 const effects=await build({entryPoints:['src/vendor/background-entry.js'],bundle:true,write:false,format:'iife',platform:'browser',target:['es2020'],minify:true,legalComments:'eof',plugins:[{name:'livekit-global',setup(build){build.onResolve({filter:/^livekit-client$/},()=>({path:'livekit-client',namespace:'livekit-global'}));build.onLoad({filter:/.*/,namespace:'livekit-global'},()=>({contents:'module.exports=globalThis.LivekitClient;',loader:'js'}))}}]});
 const assets={};for(const name of await readdir('src/client'))assets['/'+name]=/\.(png|jpg|mp4|gif)$/.test(name)?{binary:(await readFile('src/client/'+name)).toString('base64')}:await readFile('src/client/'+name,'utf8');
 assets['/bistro-3d-engine.js']=(await build({entryPoints:['src/vendor/bistro-3d-entry.js'],bundle:true,write:false,format:'iife',platform:'browser',target:['es2020'],minify:true,legalComments:'eof'})).outputFiles[0].text;
+assets['/invitation-qr.js']=(await build({entryPoints:['src/vendor/invitation-qr.mjs'],bundle:true,write:false,format:'esm',platform:'browser',target:['es2020'],minify:true,legalComments:'eof'})).outputFiles[0].text;
 // Serve only the variable fonts used by the app, with their original licenses.
 assets['/fonts.css']='';
 for(const family of ['dm-sans','manrope']){

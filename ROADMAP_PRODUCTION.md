@@ -1,5 +1,13 @@
 # Momento — travaux de production
 
+## 23 décembre 2026 — Du PC au téléphone avec deux comptes (étape 06)
+
+Dans la préparation de la démo, « Ouvrir sur mon téléphone » transmet seulement le thème. Dans Mes rendez-vous → Partager, le QR reprend le lien d’invitation publié. Le navigateur charge le générateur local à la demande. Le lien reste disponible si le chargement échoue. Le scan ne transfère ni session ni préférences et ne réserve aucune place.
+
+711 tests locaux et build Pages réussis. Contrôles locaux : retour au thème, lien utilisable sans générateur, fermeture pendant le chargement, concordance avec l’invitation. Décodage indépendant avec jsQR des matrices du build Pages pour Musique, Voyages et une invitation fictive. Aucun avis connu signalé par pnpm audit --prod.
+
+Reste à scanner sur téléphone physique. Deux démos ne communiquent pas. Prochaine priorité : en préproduction, relier deux comptes au même duo audio autorisé, vérifier le consentement, l’arrêt au départ et la révocation. Le banc USB reste facultatif. Aucun changement SQL distant, appel entre membres, paiement ou ouverture.
+
 ## 22 décembre 2026 — Tester le son entre deux appareils (étape 06)
 
 [Essai privé PC et Android par USB](scripts/staging/README.md#essai-à-deux--pc-et-android-en-usb) indépendant de Pages et de Supabase. Deux places à code unique, accord micro, niveau local, coupure, reprise et sortie, cinq minutes à deux. Audio relayé en mémoire sur la boucle locale du PC uniquement.

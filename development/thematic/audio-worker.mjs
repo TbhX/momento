@@ -38,6 +38,21 @@ export async function audioService(request,{supabase,origin,readJSON}){
   if(request.headers.get('Origin')!==origin||request.headers.get('X-Momento-Request')!=='1'
     ||request.headers.get('Sec-Fetch-Site')==='cross-site')throw accountFailure('invalid_origin',403);
   const body=await readJSON(request,512);
+  if(body?.action==='check-in'){
+   const {genders,intentions,minAge,maxAge}=body;
+   const list=(items,allowed)=>Array.isArray(items)&&items.length>0&&items.length<=allowed.length
+    &&new Set(items).size===items.length&&items.every(item=>allowed.includes(item));
+   if(Object.keys(body).length!==5||!list(genders,['woman','man','nonbinary','other','unspecified'])
+    ||!list(intentions,['love','friendship'])||!Number.isInteger(minAge)||!Number.isInteger(maxAge)
+    ||minAge<18||maxAge>100||minAge>maxAge)throw accountFailure('invalid_request',400);
+   const {data,error}=await supabase.rpc('pilot_check_in',{
+    p_room:room,p_genders:genders,p_intentions:intentions,p_min:minAge,p_max:maxAge
+   });
+   if(error?.message==='rate_limit')throw accountFailure('rate_limit',429);
+   if(error||typeof data!=='boolean')return fail();
+   if(!data)throw accountFailure('presence_required',409);
+   return Response.json({checkedIn:true,mediaEnabled:false},{headers:{'Cache-Control':'private, no-store'}});
+  }
   if(Object.keys(body).length!==2||!['prepare','heartbeat','leave'].includes(body.action)
      ||typeof body.expected!=='string'||!uuid.test(body.expected))throw accountFailure('invalid_request',400);
   ({action,expected}=body);

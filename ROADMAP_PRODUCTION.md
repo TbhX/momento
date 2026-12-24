@@ -1,5 +1,13 @@
 # Momento — travaux de production
 
+## 24 décembre 2026 — Deux confirmations pour un duo (étape 06, développement isolé)
+
+Après admission audio gratuite, le formulaire de présence transmet uniquement les genres recherchés, intentions et bornes d’âge. Le Worker du pilote réutilise la session membre. Le SQL vérifie le salon ouvert, la présence et le mode test ; il refuse de remplacer une session récente ou d’effacer des choix musicaux. Réponse limitée à la confirmation, médias désactivés. Aucun quota consommé par cette étape.
+
+715 tests locaux et build Pages réussis. Aucune trace de la route ou du RPC du pilote audio dans le build. Preuves locales : formulaire avec double clic et départ pendant la requête ; cookies et Auth simulés, refus sans session, après révocation, sans second facteur requis, sur origine étrangère ou acteur injecté. Deux clients via Request/Response et deux sessions simulées sur PGlite (déclarations et historique isolés) : même tour attribué, masqué si préparation fermée, deux accords distincts, fermeture au départ. Aucun avis connu signalé par pnpm audit --prod.
+
+Limites : aucune migration distante. Pilote exclu du site. Restent à relier en préproduction l’admission, la confirmation et l’horloge, à renouveler la présence de 45 secondes avec consentement, puis à tester le transport audio limité au duo et son arrêt sur révocation avec deux vrais appareils. Les étapes 04–05 attendent toujours les coordonnées et l’expéditeur validés.
+
 ## 23 décembre 2026 — Du PC au téléphone avec deux comptes (étape 06)
 
 Dans la préparation de la démo, « Ouvrir sur mon téléphone » transmet seulement le thème. Dans Mes rendez-vous → Partager, le QR reprend le lien d’invitation publié. Le navigateur charge le générateur local à la demande. Le lien reste disponible si le chargement échoue. Le scan ne transfère ni session ni préférences et ne réserve aucune place.

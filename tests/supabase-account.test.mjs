@@ -36,7 +36,7 @@ function fixture(){
     case 'commit_profile_media':{const old=f.media.find(m=>m.kind===body.p_kind)?.object_path??null;f.media=f.media.filter(m=>m.kind!==body.p_kind);if(body.p_path)f.media.push({kind:body.p_kind,object_path:body.p_path,updated_at:'2026-10-20T09:00:00Z'});return json(old);}
     case 'room_photo_path':return json(f.roomPhoto??null);
     case 'pilot_match_notes':case 'pilot_review_note':
-    case 'pilot_audio_turn':return json(f.pilot);
+    case 'pilot_check_in':case 'pilot_audio_turn':return json(f.pilot);
     case 'account_status':return json({premium:false,admin:false,unlimited:false,dailyLimit:1,used:0,bookingLimit:1});
     case 'export_hosted_rooms':return json({owned:[],registrations:[]});
     case 'export_call_readiness':return f.readinessExportError?Response.json({message:f.readinessExportError},{status:400}):json([{encounterId:'fixture-encounter',mode:'audio',preparedAt:'2026-11-17T00:00:00Z',checkedAt:'2026-11-17T00:00:00Z',leftAt:null}]);
@@ -334,3 +334,27 @@ test('audio transport does not replay a failed mutation or follow a redirect',as
  });
  await assert.rejects(send('leave',sid),/connection reset/);assert.equal(attempts,1);
 });
+
+test('pilot check-in requires active cookies, MFA and same origin; no actor or media grant',async()=>run(async c=>{
+ const path='/api/service/pilot-audio/'+id;
+ const body={action:'check-in',genders:['woman'],intentions:['love'],minAge:18,maxAge:35};
+ const post=(extra={},headers={})=>pilotWorker.fetch(req(path,{method:'POST',cookie:c.b.header(),body:{...body,...extra},headers}),c.e);
+ const calls=()=>c.f.calls.filter(x=>x.path.endsWith('/pilot_check_in'));
+ assert.equal((await pilotWorker.fetch(req(path,{method:'POST',body}),c.e)).status,401);
+ assert.equal((await post({},{Origin:'https://other.invalid'})).status,403);
+ assert.equal((await post({},{'X-Momento-Request':'0'})).status,403);
+ for(const bad of [{user:id},{genders:[]},{intentions:['love','love']},{maxAge:17},{minAge:'20'},{minAge:36},{premium:true}])
+  assert.equal((await post(bad)).status,400);
+ c.f.active=false;assert.equal((await post()).status,401);c.f.active=true;
+ user.factors=[{factor_type:'totp',status:'verified',id:'fixture'}];
+ try{assert.equal((await post()).status,403)}finally{delete user.factors}
+ assert.equal(calls().length,0);
+ c.f.pilot=false;assert.equal((await post()).status,409);
+ c.f.pilot={mediaEnabled:true};assert.equal((await post()).status,503);
+ c.f.pilot=true;
+ const response=await post();
+ assert.match(response.headers.get('cache-control'),/no-store/);
+ assert.deepEqual(await response.json(),{checkedIn:true,mediaEnabled:false});
+ assert.equal(calls()[0].apikey,pub);
+ assert.deepEqual(calls()[0].body,{p_room:id,p_genders:['woman'],p_intentions:['love'],p_min:18,p_max:35});
+}));

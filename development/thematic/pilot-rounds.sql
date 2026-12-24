@@ -183,3 +183,47 @@ returns jsonb language sql security invoker set search_path='' as $$
 $$;
 revoke all on function public.pilot_music_common(uuid,uuid) from public,anon,service_role;
 grant execute on function public.pilot_music_common(uuid,uuid) to authenticated;
+
+-- Member-facing check-in, only in the isolated pilot. Never admits a member.
+create function private.pilot_check_in(p_room uuid, p_genders text[], p_intentions text[], p_min int, p_max int)
+returns boolean language plpgsql security definer set search_path='' as $$
+declare
+ entry uuid;
+begin
+ if not private.is_active_member() or not private.has_active_session() then return false; end if;
+ perform private.community_read_limit();
+ if (p_min between 18 and 100 and p_max between p_min and 100
+  and array_ndims(p_genders)=1 and cardinality(p_genders) between 1 and 5
+  and p_genders <@ array['woman','man','nonbinary','other','unspecified']
+  and cardinality(p_genders)=(select count(distinct g) from unnest(p_genders) g)
+  and array_ndims(p_intentions)=1 and cardinality(p_intentions) between 1 and 2
+  and p_intentions <@ array['love','friendship']
+  and cardinality(p_intentions)=(select count(distinct i) from unnest(p_intentions) i)
+ ) is not true then return false; end if;
+ perform 1 from private.runtime_settings where singleton and admissions_enabled and billing_environment='test' for share;
+ if not found then return false; end if;
+ perform 1 from public.rooms r where r.id=p_room and r.status in ('published','live')
+  and r.opens_at<=clock_timestamp() and r.closes_at>clock_timestamp()
+  and 'audio'=any(r.allowed_modes) and r.round_seconds=300 and r.break_seconds=30
+  and r.theme_slug is distinct from 'nearby'
+  and not exists(select 1 from private.hosted_rooms h where h.room_id=r.id) for share;
+ if not found then return false; end if;
+ select p.entry_id into entry from public.room_presence p where p.room_id=p_room
+  and p.user_id=auth.uid() and p.active and p.expires_at>clock_timestamp() for update;
+ if not found then return false; end if;
+ -- Never replace another live session or silently reset music consent.
+ if exists(select 1 from private.pilot_checkins c where c.entry_id=entry and
+   (c.music_slots is not null or (c.checked_at>clock_timestamp()-interval '45 seconds'
+    and c.session_id<>(auth.jwt()->>'session_id')::uuid))) then return false; end if;
+ return private.pilot_confirm_audio(p_room,array(select unnest(p_genders) order by 1),
+  array(select unnest(p_intentions) order by 1),p_min,p_max);
+end $$;
+revoke all on function private.pilot_check_in(uuid,text[],text[],int,int) from public,anon,authenticated,service_role;
+grant execute on function private.pilot_check_in(uuid,text[],text[],int,int) to authenticated;
+
+create function public.pilot_check_in(p_room uuid, p_genders text[], p_intentions text[], p_min int, p_max int)
+returns boolean language sql security invoker set search_path='' as $$
+ select private.pilot_check_in(p_room,p_genders,p_intentions,p_min,p_max);
+$$;
+revoke all on function public.pilot_check_in(uuid,text[],text[],int,int) from public,anon,authenticated,service_role;
+grant execute on function public.pilot_check_in(uuid,text[],text[],int,int) to authenticated;

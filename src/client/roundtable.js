@@ -668,6 +668,7 @@ function renderThemeLobby(){
   if(theme.slug==='nearby'){
    const radar=document.createElement('div');
    radar.className='lobby-radar';
+   radar.innerHTML='<svg class="lobby-france" aria-hidden="true" viewBox="0 0 300 300"><path d="M142 19l17 -5 5 13 13 2 6 9 10 2 6 9 9 -5 2 12 19 8 12 -1 9 7 28 6 -10 18 -4 28 -12 -3 -12 12 4 5 -14 12 -2 14 12 -4 6 12 -5 9 10 12 -8 6 5 15 14 3 -18 15 -13 8 -25 -7 -12 2 -12 -7 -18 8 -2 21 -12 -3 -11 4 -29 -9 -12 1 -11 -7 -12 -1 -17 -11 9 -13 9 -43 4 -10 -3 -20 -10 -8 -2 -12 -14 -7 -4 -9 -27 -11 -3 -9 -9 -3 8 -4 -9 -5 2 -6 22 -5 10 7 6 -6 8 6 15 -2 -5 -24 12 1 4 12 20 3 10 -8 15 -5 12 -10Z M267 246l6 -5 2 -10 3 22 -7 23 -10 -9 1 -16Z"/></svg>';
    const scan=document.createElement('span');
    scan.setAttribute('aria-hidden','true');
    list.before(radar);radar.append(scan,list);
@@ -679,6 +680,31 @@ function renderThemeLobby(){
   waiting.className='lobby-wait';waiting.hidden=true;
   waiting.textContent='En attente des participants. Gardez cette page visible pour voir les arrivées.';
   (panel.querySelector('.lobby-radar')||list).after(waiting);
+  const phrases={hello:'👋 Bonjour !',welcome:'✨ Bienvenue !',coffee:'☕ On discute ?',wave:'😊 Ça va ?'};
+  const chat=document.createElement('section');
+  chat.hidden=true;chat.className='lobby-chat';
+  chat.innerHTML='<strong>Chat de la table</strong><div role="status"></div><div class="lobby-replies"></div><small>Votre dernier message reste visible à cette table pendant votre présence.</small>';
+  waiting.after(chat);
+  const own=chat.querySelector('[role=status]'),replies=chat.querySelector('.lobby-replies');
+  for(const [code,label] of Object.entries({...phrases,clear:'Retirer'})){
+   const button=document.createElement('button');
+   button.type='button';button.textContent=label;button.dataset.greeting=code;
+   button.hidden=code==='clear';replies.append(button);
+   button.onclick=async()=>{
+    if(!started||stopped||!currentMember()||document.hidden||button.disabled)return;
+    const token=visit;
+    const valid=()=>token===visit&&!stopped&&started&&currentMember()&&!document.hidden;
+    for(const item of replies.children)item.disabled=true;
+    try{
+     const result=await send(code);
+     if(!valid())return;
+     if(!result.sent)throw Error();
+     own.textContent=code==='clear'?'':'Vous · '+label;
+     replies.lastElementChild.hidden=code==='clear';
+    }catch{if(valid())own.textContent='Envoi non confirmé. Réessayez.'}
+    finally{if(valid())for(const item of replies.children)item.disabled=false}
+   };
+  }
   function hidePortrait(){
    if(openPortrait)document.querySelector('#modal [data-table-portrait]')?.closest('dialog')?.close();
    document.querySelector('#modal [data-table-portrait]')?.remove();
@@ -687,15 +713,24 @@ function renderThemeLobby(){
   function seatFor(name,index,data){
    const seat=document.createElement('li');
    seat.textContent=name;
-   if(index===0||typeof data.premium!=='boolean')return seat;
+   if(index===0)return seat;
+   const code=data.greetings?.[index-1];
+   if(Object.hasOwn(phrases,code)){
+    const bubble=document.createElement('span');bubble.className='lobby-message';
+    bubble.textContent=phrases[code];seat.append(bubble);
+   }
+   if(typeof data.premium!=='boolean')return seat;
    const key=data.premium&&data.portraits?.[index-1];
-   if(data.premium&&!(typeof key==='string'&&/^[a-f0-9-]{36}$/i.test(key)))return seat;
+   if(data.premium&&!(typeof key==='string'&&/^[a-f0-9-]{36}$/i.test(key))){
+    const missing=document.createElement('small');missing.style.display='block';
+    missing.textContent='Pas de photo disponible';seat.append(missing);return seat;
+   }
    const photo=document.createElement('button');photo.type='button';photo.className='lobby-photo';
    photo.textContent=key?'Voir la photo':'✧ Photo Premium';
    photo.setAttribute('aria-label',photo.textContent+' · '+name);
    photo.onclick=()=>{
     if(!currentMember()||!seat.isConnected||document.hidden)return;
-    if(!key){salonPhotoUpsell();return}
+    if(!key){roomPremiumOffers($('#modal'),'premium',true);return}
     openPortrait=key;
     modal('<div data-table-portrait><h2></h2><img class="salon-photo-full" alt=""><p hidden>Photo indisponible</p></div>');
     const view=document.querySelector('[data-table-portrait]'),image=view.querySelector('img');
@@ -706,7 +741,23 @@ function renderThemeLobby(){
    };
    seat.append(photo);return seat;
   }
+  function updatePlan(premium){
+   if(typeof premium!=='boolean'||panel.dataset.memberPlan===String(premium))return;
+   if(panel.dataset.memberPlan!==undefined)closeTableOffer();
+   panel.dataset.memberPlan=String(premium);
+   syncPlanBadge();
+  }
+  function closeTableOffer(){
+   document.querySelector('#modal[open] [data-table-offer]')?.closest('dialog')?.close();
+  }
   function clearRoster(){
+   closeTableOffer();
+   if(panel.dataset.memberPlan!==undefined){
+    delete panel.dataset.memberPlan;
+    syncPlanBadge();
+   }
+   chat.hidden=true;own.textContent='';replies.lastElementChild.hidden=true;
+   for(const item of replies.children)item.disabled=false;
    hidePortrait();waiting.hidden=true;notice.hidden=true;list.replaceChildren();signature='';
   }
   const filters=document.createElement('section');
@@ -777,11 +828,13 @@ function renderThemeLobby(){
     if(data.unavailable)return resetLaunch('Cette table est complète ou fermée. Lancez la table en placement automatique.');
     if(!data.active)return resetLaunch('Votre présence a expiré. Relancez la table pour reprendre l’attente.');
     const names=data.names;
+    updatePlan(data.premium);
+    chat.hidden=false;
     panel.querySelector('p').textContent='Pour vous retrouver, choisissez '+theme.label+' · '+data.capacity+' places · Table '+data.number+'.';
-    if(theme.slug==='nearby')panel.querySelector('p').textContent='Table de '+data.capacity+' places · Radar décoratif, sans localisation.';
+    if(theme.slug==='nearby')panel.querySelector('p').textContent='Table de '+data.capacity+' places · France · sans géolocalisation.';
     list.classList.toggle('lobby-pair',names.length<2);
     panel.querySelector('h1').textContent=theme.label+' · Table '+data.number;
-    const next=JSON.stringify([names,data.premium,data.portraits]);
+    const next=JSON.stringify([names,data.premium,data.portraits,data.greetings]);
     if(signature!==next){
      if(openPortrait&&(!data.premium||!data.portraits?.includes(openPortrait)))hidePortrait();
      waiting.hidden=names.length>0;
@@ -793,10 +846,15 @@ function renderThemeLobby(){
      previousCount=names.length;signature=next;
     }else notice.hidden=true;
     timer=setTimeout(()=>refresh('renew'),8000);
-   }catch{
+   }catch(error){
     if(!stopped&&currentMember()){
-     void send('leave').catch(()=>{});
-     resetLaunch('Connexion interrompue. Relancez la table pour réessayer.');
+     if(![401,403,429].includes(error.status))void send('leave').catch(()=>{});
+     const message=error.code==='mfa_required'?'Confirmez votre connexion avant de relancer la table.':
+      error.status===401?'Session expirée. Reconnectez-vous pour rejoindre la table.':
+      error.status===429?'Trop de demandes. Réessayez dans '+error.retryAfter+' s.':
+      error.status===403?'Accès refusé. Vérifiez votre profil et votre connexion.':
+      'Connexion interrompue. Relancez la table pour réessayer.';
+     resetLaunch(message);
     }
    }
   }

@@ -16,14 +16,18 @@ create index if not exists theme_lobby_tables on private.theme_lobby(theme,capac
 alter table private.theme_lobby add column if not exists portrait_id uuid not null default gen_random_uuid();
 create unique index if not exists theme_lobby_portrait on private.theme_lobby(portrait_id);
 
+-- One preset per active visit; no free text or message history.
+alter table private.theme_lobby add column if not exists greeting text
+ check(greeting in ('hello','welcome','coffee','wave'));
+
 create or replace function private.theme_tables_action(p_theme text,p_action text,p_visit uuid,p_capacity int,p_number int)
 returns jsonb language plpgsql security definer set search_path='' as $$
-declare me uuid:=auth.uid(); sid uuid; t timestamptz:=clock_timestamp(); names jsonb; portraits jsonb; premium boolean; chosen int;
+declare me uuid:=auth.uid(); sid uuid; t timestamptz:=clock_timestamp(); names jsonb; portraits jsonb; greetings jsonb; premium boolean; chosen int;
 begin
  if not private.is_active_member() then raise exception 'registration_required'; end if;
  sid:=(auth.jwt()->>'session_id')::uuid;
  if p_visit is null or p_theme is null or p_theme not in ('music','nearby','culture','travel','astrology','sport','profession','random')
- or p_action is null or p_action not in ('join','renew','leave','list') or p_capacity is null or p_capacity not in (20,50,100) or p_number is null or p_number<0 then raise exception 'invalid_request'; end if;
+ or p_action is null or p_action not in ('join','renew','leave','list','hello','welcome','coffee','wave','clear') or p_capacity is null or p_capacity not in (20,50,100) or p_number is null or p_number<0 then raise exception 'invalid_request'; end if;
  perform private.community_read_limit();
  if p_action='leave' then
   delete from private.theme_lobby where member_id=me and session_id=sid and visit=p_visit and theme=p_theme;
@@ -34,6 +38,12 @@ begin
    from (select table_no n,count(*) seats from private.theme_lobby
     where theme=p_theme and capacity=p_capacity and expires_at>t and table_no>p_number
     group by table_no order by table_no limit 13) page),'[]'::jsonb));
+ end if;
+ if p_action in ('hello','welcome','coffee','wave','clear') then
+  update private.theme_lobby set greeting=nullif(p_action,'clear')
+   where member_id=me and session_id=sid and visit=p_visit and theme=p_theme
+    and capacity=p_capacity and expires_at>clock_timestamp();
+  return jsonb_build_object('sent',found);
  end if;
  if p_action='join' then
   -- Serialize placement only within a theme and format. No room or admission is created.
@@ -56,7 +66,7 @@ begin
    end if;
   end if;
   insert into private.theme_lobby(member_id,session_id,visit,theme,strong,joined_at,expires_at,capacity,table_no) values(me,sid,p_visit,p_theme,coalesce(auth.jwt()->>'aal'='aal2',false),t,t+interval '25 seconds',p_capacity,chosen)
-  on conflict(member_id) do update set portrait_id=excluded.portrait_id,capacity=p_capacity,table_no=chosen,session_id=sid,visit=p_visit,theme=p_theme,strong=excluded.strong,joined_at=t,expires_at=excluded.expires_at;
+  on conflict(member_id) do update set greeting=null,portrait_id=excluded.portrait_id,capacity=p_capacity,table_no=chosen,session_id=sid,visit=p_visit,theme=p_theme,strong=excluded.strong,joined_at=t,expires_at=excluded.expires_at;
  else
   update private.theme_lobby set expires_at=t+interval '25 seconds'
    where member_id=me and session_id=sid and visit=p_visit and theme=p_theme and capacity=p_capacity and expires_at>t returning table_no into chosen;
@@ -64,8 +74,10 @@ begin
  end if;
  premium:=private.has_premium();
  select coalesce(jsonb_agg(first_name order by joined_at,member_id),'[]'::jsonb),
-  coalesce(jsonb_agg(portrait order by joined_at,member_id),'[]'::jsonb) into names,portraits from (
-  select split_part(btrim(p.display_name),' ',1) first_name,l.joined_at,l.member_id,
+  coalesce(jsonb_agg(portrait order by joined_at,member_id),'[]'::jsonb),
+  jsonb_agg(greeting order by joined_at,member_id)
+  into names,portraits,greetings from (
+  select split_part(btrim(p.display_name),' ',1) first_name,l.greeting,l.joined_at,l.member_id,
    case when premium and exists(select 1 from public.profile_media m where m.user_id=l.member_id and m.kind='avatar') then l.portrait_id end portrait
   from private.theme_lobby l join public.profiles p on p.id=l.member_id and p.status='active'
   join auth.sessions s on s.id=l.session_id and s.user_id=l.member_id and (s.not_after is null or s.not_after>t)
@@ -74,6 +86,7 @@ begin
   order by l.joined_at,l.member_id limit 99
  ) visible;
  return jsonb_build_object('active',true,'number',chosen,'capacity',p_capacity,'names',names,'premium',premium) ||
+  case when greetings is not null then jsonb_build_object('greetings',greetings) else '{}'::jsonb end ||
   case when premium then jsonb_build_object('portraits',portraits) else '{}'::jsonb end;
 end $$;
 create or replace function public.theme_tables_action(p_theme text,p_action text,p_visit uuid,p_capacity int,p_number int)

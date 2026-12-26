@@ -23,6 +23,15 @@ for(const source of ['schemas','migrations'])test('theme presence, independent a
   assert.deepEqual((await send(B,'join','sport')).names,[]);
   assert.deepEqual((await send(B,'join')).names,['Lou']);
   assert.deepEqual((await send(A,'renew')).names,['Ali']);
+  assert.deepEqual(await send(A,'hello'),{sent:true});
+  assert.deepEqual((await send(B,'renew')).greetings,['hello']);
+  assert.deepEqual(await send(A,'wave','music',B),{sent:false});
+  assert.deepEqual(await send(A,'wave','sport'),{sent:false});
+  await assert.rejects(send(A,'custom'),/invalid_request/);
+  await send(A,'clear');
+  assert.deepEqual((await send(B,'renew')).greetings,[null]);
+  await send(A,'coffee');await send(A,'join');
+  assert.deepEqual((await send(B,'renew')).greetings,[null]);
   const path=B+'/avatar-'+id(99)+'.jpg';
   await db.query("insert into public.profile_media(user_id,kind,object_path) values($1,'avatar',$2)",[B,path]);
   const portrait=key=>db.transaction(async tx=>{await actor(tx,A);return rpc(tx,'theme_portrait_path',[key])});
@@ -73,7 +82,9 @@ for(const source of ['schemas','migrations'])test('theme presence, independent a
   assert.equal((await send(B,'renew')).active,false);
   assert.deepEqual((await send(A,'renew')).names,[]);
   await send(B,'join');
+  await send(B,'welcome');
   await db.query('insert into public.blocks(actor_id,target_id) values($1,$2)',[B,A]);
+  assert.equal((await send(A,'renew')).greetings,undefined);
   for(const u of [A,B])assert.deepEqual((await send(u,'renew')).names,[]);
   await db.exec('delete from public.blocks');
   await db.query("insert into auth.mfa_factors(id,user_id,status) values($1,$1,'verified')",[B]);
@@ -84,6 +95,7 @@ for(const source of ['schemas','migrations'])test('theme presence, independent a
   assert.deepEqual((await send(A,'renew')).names,[]);
   await db.exec("update private.theme_lobby set expires_at=now()-interval '1 second'");
   assert.equal((await send(A,'renew')).active,false);
+  assert.deepEqual(await send(A,'hello'),{sent:false});
   assert.equal(await scalar(db,'select count(*)::int from public.room_entries'),0);
  }finally{await db.close()}
 });

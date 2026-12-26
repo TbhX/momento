@@ -2242,6 +2242,10 @@ test('two member screens share the same real roster across arrival and exit, nev
    for(let i=0;!v.renew&&i<100;i++)await new Promise(r=>setTimeout(r,10));
    assert.ok(v.renew,v.document.querySelector('.theme-lobby').textContent);
    if(id===A){
+    assert.ok(v.document.querySelector('.lobby-radar .lobby-france'));
+    assert.equal(v.document.querySelector('.lobby-chat').hidden,false);
+    await v.document.querySelector('[data-greeting=hello]').onclick();
+    assert.match(v.document.querySelector('.lobby-chat [role=status]').textContent,/Bonjour/);
     await v.renew();
     assert.match(v.document.querySelector('.theme-lobby [role=status]').textContent,/Table ouverte/);
     assert.deepEqual([...v.document.querySelectorAll('.theme-lobby li')].map(li=>li.textContent),['Lou (vous)']);
@@ -2255,6 +2259,15 @@ test('two member screens share the same real roster across arrival and exit, nev
   assert.equal(phone.document.querySelector('.lobby-photo')?.textContent,'✧ Photo Premium');
   assert.equal(phone.document.querySelector('img[src*="/api/profile-photo/table/"]'),null);
   assert.deepEqual(roster(phone),['Ali (vous)','Lou']);
+  assert.match(phone.document.querySelector('.lobby-message').textContent,/Bonjour/);
+  phone.document.querySelector('.lobby-photo').click();
+  assert.ok(phone.document.querySelector('#modal[open] .table-price'));
+  assert.equal(phone.document.querySelector('#modal [data-formula]'),null);
+  phone.document.querySelector('[data-room-close]').click();
+  phone.document.querySelector('#headerWallet').click();
+  phone.document.querySelector('[data-room-close]').click();
+  await phone.renew();
+  assert.deepEqual(roster(phone),['Ali (vous)','Lou']);
   await pc.renew();
   assert.deepEqual(roster(pc),['Lou (vous)','Ali']);
   assert.equal(pc.document.querySelector('.lobby-radar>span'),radar);
@@ -2263,6 +2276,7 @@ test('two member screens share the same real roster across arrival and exit, nev
   await db.query("insert into public.entitlements(user_id,environment,kind,ends_at) values($1,'test','premium',now()+interval '1 day')",[A]);
   await db.query("insert into public.profile_media(user_id,kind,object_path) values($1,'avatar',$2)",[B,B+'/avatar-'+A+'.jpg']);
   await pc.renew();
+  assert.equal(pc.document.querySelector('#shellPlanStatus').textContent,'Premium');
   pc.document.querySelector('.lobby-photo').click();
   assert.ok(pc.document.querySelector('[data-table-portrait] img'));
 

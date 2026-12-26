@@ -35,7 +35,7 @@ export async function supabaseCommunityAPI(request,env,{context,origin,readJSON}
  if(path==='/community/lobby'){
   mutation(request,origin);
   const body=await readJSON(request);
-  if(!body||Object.keys(body).some(k=>!['theme','action','visit','capacity','number'].includes(k))||!['join','renew','leave','list'].includes(body.action)||
+  if(!body||Object.keys(body).some(k=>!['theme','action','visit','capacity','number'].includes(k))||!['join','renew','leave','list','hello','welcome','coffee','wave','clear'].includes(body.action)||
    !['music','nearby','culture','travel','astrology','sport','profession','random'].includes(body.theme))throw accountFailure('invalid_request',400);
   const {capacity=20,number=0}=body;
   if(![20,50,100].includes(capacity)||!Number.isInteger(number)||number<0||number>2147483647)throw accountFailure('invalid_request',400);

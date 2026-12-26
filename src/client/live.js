@@ -8,6 +8,7 @@ function resetPrivateServiceState(){if(typeof favoriteVisit!=='undefined')favori
 function api(path,body){
  const reading=body===undefined;if(reading&&pendingServiceReads.has(path))return pendingServiceReads.get(path).promise;
  if(!reading)invalidateServiceReads();const epoch=serviceEpoch,controller=new AbortController();
+ const deadline=path==='/community/lobby'?setTimeout(()=>controller.abort(),12000):null;
  const promise=(async()=>{
   const r=await fetch('/api/service'+path,{method:reading?'GET':'POST',credentials:'same-origin',cache:'no-store',signal:controller.signal,headers:reading?{}:{'Content-Type':'application/json','X-Momento-Request':'1'},...(reading?{}:{body:JSON.stringify(body)})});
   let data;try{data=await r.json()}catch{throw Error('Service indisponible. Réessayez dans un instant.')}
@@ -15,7 +16,7 @@ function api(path,body){
   if(data.error==='mfa_enrollment_required'&&typeof MomentoSecurity!=='undefined')void MomentoSecurity.open();
   if(data.error==='mfa_required'&&typeof MomentoSecurity!=='undefined')void MomentoSecurity.challenge();
   if(!r.ok)throw Object.assign(Error(errors[data.error]||'Cette action est indisponible pour le moment. Actualisez ou réessayez.'),{code:data.error,status:r.status,retryAfter:Math.min(86400,Math.max(1,Number(r.headers.get('Retry-After'))||60))});return data;
- })().finally(()=>{if(!reading)invalidateServiceReads();else if(pendingServiceReads.get(path)?.promise===promise)pendingServiceReads.delete(path)});
+ })().finally(()=>{if(deadline!==null)clearTimeout(deadline);if(!reading)invalidateServiceReads();else if(pendingServiceReads.get(path)?.promise===promise)pendingServiceReads.delete(path)});
  if(reading)pendingServiceReads.set(path,{promise,controller});return promise;
 }
 function leaveLiveRoom(){if(typeof closeThemeLobby==='function')closeThemeLobby();if(typeof adminResetRehearsalClear==='function')adminResetRehearsalClear();if(typeof MomentoRoomSeats!=='undefined')MomentoRoomSeats.stop();if(typeof communityCleanup==='function')communityCleanup();if(typeof hostedCleanup==='function')hostedCleanup();if(typeof callDemoCleanup==='function')callDemoCleanup();if(typeof callCleanupLayout==='function')callCleanupLayout();if(typeof appearanceCleanup==='function')appearanceCleanup();if(typeof salonCleanup==='function')salonCleanup();if(typeof stopVideoExperience==='function')stopVideoExperience();liveGeneration++;clearTimeout(livePoll);livePoll=null;liveRoomKey='';liveEventId=null;const frame=$('#liveVideo');if(frame)frame.remove()}

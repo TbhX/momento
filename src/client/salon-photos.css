@@ -6,7 +6,7 @@
 .room-premium .micro{font-size:13px;text-align:center}
 .room-premium button{min-height:44px}
 .room-offers{display:grid;gap:8px;margin:18px 0}
-.room-offers button{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px;text-align:left;background:linear-gradient(115deg,#fff1f4,#f2f4ff);border:1px solid #e6d5e0;border-radius:16px;font-weight:650;color:#452c47}
+.room-offers .table-price,.room-offers button{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px;text-align:left;background:linear-gradient(115deg,#fff1f4,#f2f4ff);border:1px solid #e6d5e0;border-radius:16px;font-weight:650;color:#452c47}
 .room-offers button:enabled:is(:hover,:focus-visible){border-color:#90375f;box-shadow:0 3px 12px #69214a18}
 .room-offers small{display:block;color:#705468;font-size:12px;font-weight:400}
 .room-offers strong{white-space:nowrap;color:#823053}

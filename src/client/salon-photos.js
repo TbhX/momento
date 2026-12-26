@@ -35,12 +35,14 @@ function roomAccessOffers(kind='entry',previewOnly=false){
 }
 function roomPremiumOffers(dialog,kind='premium',previewOnly=false){
  const extra=kind==='entry';
+ const memberTable=previewOnly&&document.querySelector('.theme-lobby');
  const flow=callDemoFlow, wallet=salonState?.shop, lobby=document.querySelector('#salonLobbyPreview');
  const current=()=>!previewOnly&&dialog.open&&accountReady&&wallet&&salonState?.shop===wallet&&((flow&&callDemoAlive(flow))||(!flow&&lobby?.isConnected));
  const demo=!previewOnly&&accountReady&&wallet&&((flow&&callDemoAlive(flow))||(!flow&&lobby?.isConnected))&&!MomentoSalon.isPremium(salonState);
  const labels=extra?{entry:'1 entrée supplémentaire',entries:'3 entrées supplémentaires'}:{week:'7 jours',month:'1 mois',year:'1 an'};
  const offers=Object.entries(labels).map(([sku,label])=>{
   const product=MomentoShop.catalog[sku];
+  if(memberTable)return '<div class="table-price"><span>'+label+'</span><strong>'+shopMoney(product.cents)+'</strong></div>';
   const disabled=!demo||sku==='week'&&wallet.trialUsed;
   return `<button type="button" data-formula="${sku}" ${disabled?'disabled':''}>
    <span>${label}<small>${sku==='week'?(demo&&wallet.trialUsed?'Déjà utilisée':'Sans renouvellement'):extra?'À utiliser à votre rythme':sku==='month'?'Mensuel':'Annuel'}</small></span>
@@ -59,6 +61,16 @@ function roomPremiumOffers(dialog,kind='premium',previewOnly=false){
   <div class="room-offers">${offers}</div>
   ${extra?'<button type="button" class="secondary wide" data-access-premium>Découvrir aussi Premium</button>':''}
   <p class="micro">${demo?((extra?'Achats simulés':'Abonnement simulé')+' · Aucun débit.'+(flow&&flow.state.phase!=='preview'?' Le chrono continue.':'')):'Tarifs indicatifs · Les achats réels ne sont pas encore ouverts.'}</p>`);
+ if(memberTable){
+  dialog.querySelector('.room-premium').dataset.tableOffer='';
+  dialog.querySelector('[data-room-close]').textContent='Retour à la table';
+  dialog.querySelector('p').textContent=memberTable.dataset.memberPlan==='true'
+   ?'Premium actif. Choisissez « Voir la photo » si le membre a ajouté une photo.'
+   :'La table est gratuite. Les photos disponibles sont réservées aux comptes Premium. Le Premium de démo ne s’applique pas ici.';
+  if(memberTable.dataset.memberPlan==='true'){
+   dialog.querySelector('.room-offers').remove();dialog.querySelector('.micro').remove();
+  }
+ }
  if(extra)dialog.querySelector('[data-access-premium]').onclick=()=>roomPremiumOffers(dialog,'premium',previewOnly);
  if(!demo)return;
  for(const button of dialog.querySelectorAll('[data-formula]'))button.onclick=()=>{

@@ -1,5 +1,7 @@
 # Supabase dans Momento
 
+Migration 21 : `20261226141013_table_greetings` appliquée et archivée. Message prédéfini lié à la visite active, avec les mêmes restrictions de visibilité que le prénom.
+
 Migration 20 : `20261226133643_theme_portraits` appliquée et archivée, ne pas rejouer. Placement par numéro croissant et consultation des portraits sur demande pour les membres Premium présents à la même table. Droits relus ; catégories des advisors sécurité inchangées.
 
 Migration 19 : `20261226075350_theme_tables` appliquée et archivée, ne pas rejouer. Placement sous verrou transactionnel par thème et capacité, sélection de table vérifiée côté serveur. Les paramètres de rencontre restent fermés.

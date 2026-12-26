@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 26 décembre 2026 — Chat rapide dès l’attente
+
+Quatre messages prédéfinis, un seul visible par membre, retirable, sans historique. Visibilité identique à celle du prénom, renouvelée toutes les huit secondes. Carte stylisée de France métropolitaine et radar sans position. À table, le badge suit la réponse du serveur, la consultation des tarifs ne quitte pas la table. Délai réseau limité à 12 secondes.
+
+Test local à deux fenêtres via Worker et PGlite : message envoyé seul puis reçu à l’arrivée, portefeuille et offre Premium sans perte de présence, photo après attribution locale et départ. SQL sur déclarations et historique : vérification de la visite, du thème et du retrait. Chromium local avec API simulée : lancement au toucher (390 × 760) et au clic (1366 × 768), envoi et retour du portefeuille. Migration 21 appliquée, RLS active, accès direct membre et appel anonyme refusés, deux avertissements comme avant. À valider sur deux appareils. Pas de texte libre, de géolocalisation, de débit ou de média distant.
+
 ## 26 décembre 2026 — Ouvrir la table seul
 
 Le premier membre peut lancer la table sans consulter la liste. La présence reste volontaire et gratuite. Garder la page visible pour attendre ; la masquer termine la présence. La liste se renouvelle toutes les huit secondes. Après une interruption, les prénoms disparaissent et une action explicite relance le placement avec une nouvelle visite.

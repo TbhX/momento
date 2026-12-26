@@ -374,3 +374,12 @@ section.theme-lobby{margin:clamp(8px,3vh,36px) auto;width:min(480px,100%);box-si
 .theme-lobby .lobby-pair li{box-sizing:border-box;font-weight:700;max-width:95%}
 .theme-lobby [role=status]{font-weight:650;color:#514066}
 .theme-lobby [data-try-demo]{border-top:1px solid #e6dbe8;font-size:13px}
+
+.theme-lobby .lobby-wait{max-width:34ch;margin:0 auto 10px;font-size:14px;line-height:1.45;color:#554866}
+.theme-lobby .lobby-pair:has(li:only-child)::after{content:"Place libre";border:1px dashed #aa8baa;border-radius:22px;background:#fffc;padding:10px 18px;font-size:14px;color:#614362}
+.theme-lobby .lobby-arrival{margin:8px auto;padding:10px;border-radius:18px;background:#d6faeb;color:#205947;font-weight:700}
+.theme-lobby .lobby-photo{display:block;color:#71375d;background:#f9eefa;border:none;min-height:36px;border-radius:16px;margin-top:5px;padding:6px 12px;font-weight:650;cursor:pointer}
+@media(prefers-reduced-motion:no-preference){
+ .theme-lobby .lobby-pair:has(li:only-child)::after{animation:lobby-breathe 2.4s ease-in-out infinite alternate}
+ @keyframes lobby-breathe{to{box-shadow:0 0 0 6px #cc9bd441}}
+}

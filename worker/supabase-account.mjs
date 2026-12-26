@@ -163,6 +163,13 @@ export async function supabaseAccountAPI(request,env,context,userId,{readJSON,me
  if(path.startsWith('/api/me/'))return profileMedia(request,env,context,userId,path,origin,readJSON,mediaCodec);
  if(path.startsWith('/api/profile-photo/')){
   if(request.method!=='GET')throw accountFailure('method_not_allowed',405);
+  if(path.startsWith('/api/profile-photo/table/')){
+   const portrait=path.slice('/api/profile-photo/table/'.length);
+   if(!UUID.test(portrait))throw accountFailure('not_found',404);
+   const image=await userRPC(context.supabase,'theme_portrait_path',{p_portrait:portrait});
+   if(!image)throw accountFailure('not_found',404);
+   return downloadImage(serverClient(env),image);
+  }
   if(path.startsWith('/api/profile-photo/room/')){
    const parts=path.slice('/api/profile-photo/room/'.length).split('/');
    if(parts.length!==2||!parts.every(v=>UUID.test(v)))throw accountFailure('not_found',404);

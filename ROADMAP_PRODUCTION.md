@@ -1,5 +1,21 @@
 # Momento — travaux de production
 
+## 26 décembre 2026 — Attente sur la table des membres
+
+Le propriétaire confirme que les deux participants se voient. En solo, une place libre et une consigne invitent à rester au premier plan. La prochaine arrivée déclenche un message visuel au renouvellement. Après départ du dernier voisin, retour automatique à l’attente. Pas de quota, appareil ou son. Preuve locale : deux fenêtres, arrivée et départ sur la même base isolée.
+
+**Photos Premium en attente de migration.** Le client ne montre les commandes que si le serveur renvoie la capacité correspondante. Le membre gratuit ne reçoit aucune adresse de photo. Le membre Premium peut ouvrir sur demande les portraits disponibles, par identifiant de présence renouvelé à chaque entrée. Le serveur vérifie les deux sessions, le thème, le format, la table, le Premium, les blocages et les échéances avant tout accès au stockage. Contrôles locaux sur les deux sources, y compris révocation et ancien lien. Historique distant arrêté à 19. Après autorisation, relire la fonction en place et préparer un seul delta à partir de `development/theme-portraits.sql`, qui inclut déjà la priorité de placement. Ne pas appliquer ensuite l’ancienne variante de placement seule. Archiver la version attribuée et relire droits et advisors.
+
+**Appels : développement isolé uniquement.** `development/thematic/table-invites.*` teste une proposition au second membre présent, acceptation explicite, expiration à 30 secondes et blocage. Sans route ni média en production. Reste à raccorder le transport authentifié, l’admission, la rotation, les droits et la coupure du flux sur deux appareils. Aucun test audio réel.
+
+## 26 décembre 2026 — Priorité à la première table disponible
+
+**En attente d’application SQL distante.** La production conserve la priorité à la table la plus occupée. Le delta testé est dans `development/first-available-table.sql`, hors historique appliqué. Pour livraison commune avec les photos, utiliser uniquement le delta combiné indiqué ci-dessus.
+
+Le correctif compare les numéros des tables actives du même thème et de la capacité choisie. Une place libérée à la table 1 est proposée avant la table 2, même si la seconde compte plus de membres. Le choix manuel d’une autre table disponible reste possible. Le renouvellement ne déplace personne. Les tables vides disparaissent. Les préférences des rencontres en démo ne filtrent pas ces présences.
+
+719 tests et build Pages réussis avec le delta candidat. Essais locaux pour 20, 50 et 100 places : première table pleine, nouvelle table, libération, retour automatique à la première table moins fréquentée, choix manuel et renouvellement. Rejeu du delta deux fois sur déclarations et historique. La concurrence en charge et l’essai sur deux appareils physiques restent à valider.
+
 ## 26 décembre 2026 — Le parcours membre ne démarre plus sur la démo
 
 Après sélection d’un thème ou retour de connexion, la table des membres remplace la page de répétition. Pas de profil fictif ni de compte automatiquement inscrit. Rejoindre affiche le prénom du membre et uniquement les prénoms renvoyés par le serveur pour sa table. Le thème, le format et le numéro restent visibles. En duo, les deux prénoms sont face à face. Le passage à la démo est explicite et le retour Spotify de la répétition conserve son sélecteur.
@@ -8,7 +24,7 @@ Preuve isolée : deux fenêtres JSDOM avec profils distincts, route communautair
 
 ## 26 décembre 2026 — Tables multiples par thème (remplace le plafond de la première version)
 
-Dans le panneau des membres, choisir le format 20, 50 ou 100 places. Le placement automatique remplit la table la plus occupée qui a de la place, puis ouvre la suivante si nécessaire. Numérotation par thème et format, sans plafond métier du nombre de tables. Les tables vides disparaissent, les numéros peuvent être réutilisés. Liste à la demande par lots de 12, compteurs de présences non expirées, aucun prénom avant de rejoindre. Une table précise pleine ou disparue ne provoque aucun transfert. Les prénoms visibles sont filtrés par table, blocage et session. Les anciens clients restent sur le format 20.
+Dans le panneau des membres, choisir le format 20, 50 ou 100 places. La version appliquée remplit la table la plus occupée ayant de la place, puis ouvre la suivante si nécessaire. Numérotation par thème et format, sans plafond métier du nombre de tables. Les tables vides disparaissent, les numéros peuvent être réutilisés. Liste à la demande par lots de 12, compteurs de présences non expirées, aucun prénom avant de rejoindre. Une table précise pleine ou disparue ne provoque aucun transfert. Les prénoms visibles sont filtrés par table, blocage et session. Les anciens clients restent sur le format 20.
 
 Preuves : 718 tests et build Pages réussis. SQL isolé sur les deux sources, delta rejoué deux fois : débordement à 21, 51 et 101, refus de la table complète puis reprise d’une place, séparation des listes. DOM : sélection de la deuxième table de 50. Migration 19 appliquée, droits et fermetures relus. À valider : arrivées simultanées en préproduction, départ et retour sur deux appareils, puis raccordement distinct aux admissions, quotas, rotations et médias. Ces tables ne créent ni rencontre ni paiement.
 

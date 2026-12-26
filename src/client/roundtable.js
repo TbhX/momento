@@ -664,7 +664,44 @@ function renderThemeLobby(){
  demo.onclick=()=>{if(currentMember())tableDemoOpen(theme.slug)};
   const [join,exit]=panel.querySelectorAll('button'),status=panel.querySelector('[role=status]'),list=panel.querySelector('ul');
   const visit=crypto.randomUUID();
-  let stopped=false,timer,started=false;
+  let stopped=false,timer,started=false,previousCount=0,signature='',openPortrait=null;
+  const notice=document.createElement('div');
+  notice.className='lobby-arrival';notice.setAttribute('role','status');notice.hidden=true;
+  list.before(notice);
+  const waiting=document.createElement('div');
+  waiting.className='lobby-wait';waiting.hidden=true;
+  waiting.textContent='Votre place est gardée. Laissez cette page visible pour être prévenu dès la prochaine arrivée.';
+  list.after(waiting);
+  function hidePortrait(){
+   if(openPortrait)document.querySelector('#modal [data-table-portrait]')?.closest('dialog')?.close();
+   document.querySelector('#modal [data-table-portrait]')?.remove();
+   openPortrait=null;
+  }
+  function seatFor(name,index,data){
+   const seat=document.createElement('li');
+   seat.textContent=name;
+   if(index===0||typeof data.premium!=='boolean')return seat;
+   const key=data.premium&&data.portraits?.[index-1];
+   if(data.premium&&!(typeof key==='string'&&/^[a-f0-9-]{36}$/i.test(key)))return seat;
+   const photo=document.createElement('button');photo.type='button';photo.className='lobby-photo';
+   photo.textContent=key?'Voir la photo':'✧ Photo Premium';
+   photo.setAttribute('aria-label',photo.textContent+' · '+name);
+   photo.onclick=()=>{
+    if(!currentMember()||!seat.isConnected||document.hidden)return;
+    if(!key){salonPhotoUpsell();return}
+    openPortrait=key;
+    modal('<div data-table-portrait><h2></h2><img class="salon-photo-full" alt=""><p hidden>Photo indisponible</p></div>');
+    const view=document.querySelector('[data-table-portrait]'),image=view.querySelector('img');
+    view.querySelector('h2').textContent=name;
+    image.onerror=()=>{image.hidden=true;view.querySelector('p').hidden=false};
+    image.alt='Photo de '+name;image.src='/api/profile-photo/table/'+key;
+    view.closest('dialog').addEventListener('close',()=>{view.remove();if(openPortrait===key)openPortrait=null},{once:true});
+   };
+   seat.append(photo);return seat;
+  }
+  function clearRoster(){
+   hidePortrait();waiting.hidden=true;notice.hidden=true;list.replaceChildren();signature='';
+  }
   const filters=document.createElement('section');
   filters.className='lobby-filters';
   filters.innerHTML='<label>Format<select><option value="20">20 places</option><option value="50">50 places</option><option value="100">100 places</option></select></label><label>Table<select><option value="0">Placement automatique</option></select></label><button type="button" class="secondary">Voir les tables disponibles</button>';
@@ -695,7 +732,7 @@ function renderThemeLobby(){
   browse.onclick=()=>loadTables(!cursor);
   function close(){
    if(stopped)return;
-   stopped=true;clearTimeout(timer);list.replaceChildren();
+   stopped=true;clearTimeout(timer);clearRoster();
    document.removeEventListener('visibilitychange',visibility);
    window.removeEventListener('pagehide',visibility);
    closeThemeLobby=null;
@@ -720,18 +757,25 @@ function renderThemeLobby(){
      demo.hidden=false;exit.textContent='Changer de thème';browse.textContent='Actualiser les tables';
      status.textContent='Cette table est complète ou fermée. Choisissez une autre table.';return;
     }
-    if(!data.active){status.textContent='Présence terminée. Revenez sur la table pour la rejoindre.';list.replaceChildren();return}
+    if(!data.active){status.textContent='Présence terminée. Revenez sur la table pour la rejoindre.';clearRoster();return}
     const names=data.names;
     panel.querySelector('p').textContent='Pour vous retrouver, choisissez '+theme.label+' · '+data.capacity+' places · Table '+data.number+'.';
     list.classList.toggle('lobby-pair',names.length<2);
     panel.querySelector('h1').textContent=theme.label+' · Table '+data.number;
-    status.textContent=names.length?(names.length+1)+' personnes visibles · '+data.capacity+' places':'En attente d’un autre membre · '+data.capacity+' places';
-    list.replaceChildren(...[((accountProfile?.name||'').trim().split(/\s+/)[0]+' (vous)').trim(),...names].map(name=>{
-     const seat=document.createElement('li');seat.textContent=name;return seat;
-    }));
+    const next=JSON.stringify([names,data.premium,data.portraits]);
+    if(signature!==next){
+     if(openPortrait&&(!data.premium||!data.portraits?.includes(openPortrait)))hidePortrait();
+     waiting.hidden=names.length>0;
+     notice.hidden=!signature||names.length<=previousCount;
+     if(!notice.hidden)notice.textContent=names.length===1?names[0]+' vient de rejoindre votre table !':'De nouveaux membres sont arrivés !';
+     status.textContent=names.length?(names.length+1)+' personnes visibles · '+data.capacity+' places':'En attente des participants · '+data.capacity+' places';
+     const self=(accountProfile?.name||'').trim().split(/\s+/)[0];
+     list.replaceChildren(...[self?self+' (vous)':'Vous',...names].map((name,index)=>seatFor(name,index,data)));
+     previousCount=names.length;signature=next;
+    }else notice.hidden=true;
     timer=setTimeout(()=>refresh('renew'),8000);
    }catch{
-    if(!stopped){list.replaceChildren();list.classList.remove('lobby-pair');status.textContent='Présence indisponible. Quittez la table puis réessayez.'}
+    if(!stopped){clearRoster();list.classList.remove('lobby-pair');status.textContent='Présence indisponible. Quittez la table puis réessayez.'}
    }
   }
   join.onclick=()=>{

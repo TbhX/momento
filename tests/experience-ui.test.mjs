@@ -2241,12 +2241,25 @@ test('two member screens share the same real roster across arrival and exit, nev
    for(let i=0;!v.renew&&i<100;i++)await new Promise(r=>setTimeout(r,10));
    assert.ok(v.renew,v.document.querySelector('.theme-lobby').textContent);
   }
-  const [pc,phone]=devices,roster=v=>Array.from(v.document.querySelectorAll('.theme-lobby li'),x=>x.textContent);
+  const [pc,phone]=devices,roster=v=>Array.from(v.document.querySelectorAll('.theme-lobby li'),x=>x.firstChild.textContent);
+  assert.equal(pc.document.querySelector('.lobby-wait').hidden,false);
+  assert.equal(phone.document.querySelector('.lobby-photo')?.textContent,'✧ Photo Premium');
+  assert.equal(phone.document.querySelector('img[src*="/api/profile-photo/table/"]'),null);
   assert.deepEqual(roster(phone),['Ali (vous)','Lou']);
   await pc.renew();
   assert.deepEqual(roster(pc),['Lou (vous)','Ali']);
+  assert.match(pc.document.querySelector('.lobby-arrival').textContent,/Ali vient/);
+  assert.equal(pc.document.querySelector('.lobby-wait').hidden,true);
+  await db.query("insert into public.entitlements(user_id,environment,kind,ends_at) values($1,'test','premium',now()+interval '1 day')",[A]);
+  await db.query("insert into public.profile_media(user_id,kind,object_path) values($1,'avatar',$2)",[B,B+'/avatar-'+A+'.jpg']);
+  await pc.renew();
+  pc.document.querySelector('.lobby-photo').click();
+  assert.ok(pc.document.querySelector('[data-table-portrait] img'));
+
   await phone.window.go('home');
   await pc.renew();
   assert.deepEqual(roster(pc),['Lou (vous)']);
+  assert.equal(pc.document.querySelector('[data-table-portrait]'),null);
+  assert.equal(pc.document.querySelector('.lobby-wait').hidden,false);
  }finally{for(const v of devices)v.dom.window.close();await db.close()}
 });

@@ -354,10 +354,8 @@
  @keyframes member-arrival{from{opacity:.55;scale:.94}}
 }
 
-.theme-lobby-open.secondary{display:block;margin:0 auto 12px;min-height:44px;background:#e1faf0;color:#155843;border:1px solid #a2dfcb}
-.roundtable-demo:not([data-wish-preview=true]) .theme-lobby-open{display:none}
-dialog.theme-lobby{width:min(410px,92vw);box-sizing:border-box;max-height:88dvh;overflow:auto;text-align:center;border:0;border-radius:28px;padding:24px;color:#422e51;background:linear-gradient(135deg,#fff1f6,#eff7ff);box-shadow:0 20px 70px #33163b42}
-.theme-lobby::backdrop{background:#29183199;backdrop-filter:blur(8px)}
+section.theme-lobby{margin:clamp(8px,3vh,36px) auto;width:min(480px,100%);box-sizing:border-box;max-height:100%;overflow:auto;text-align:center;border:0;border-radius:28px;padding:24px;color:#422e51;background:linear-gradient(135deg,#fff1f6,#eff7ff);box-shadow:0 20px 70px #33163b42}
+
 .theme-lobby p,.theme-lobby [role=status]{font-size:14px;line-height:1.5}
 .theme-lobby ul{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0;list-style:none}
 .theme-lobby li{max-width:100%;overflow-wrap:anywhere;padding:10px 14px;border-radius:22px;background:white;box-shadow:0 3px 12px #50346212}
@@ -369,3 +367,10 @@ dialog.theme-lobby{width:min(410px,92vw);box-sizing:border-box;max-height:88dvh;
 .lobby-filters label{display:grid;gap:5px;text-align:left;font-weight:650;font-size:14px;min-width:0}
 .lobby-filters select{width:100%;min-width:0;border:1px solid #dfd4e5;background:white;border-radius:14px;padding:12px;font:inherit;font-size:16px;color:#422e51}
 .theme-lobby ul{max-height:38dvh;overflow:auto;padding:6px}
+
+.theme-lobby h1{font-size:clamp(24px,5vw,36px);line-height:1.15;margin:10px auto}
+.theme-lobby ul:empty{display:none}
+.theme-lobby .lobby-pair{box-sizing:border-box;align-items:center;justify-content:space-between;flex-direction:column;flex-wrap:nowrap;aspect-ratio:1;width:min(100%,32dvh);margin:14px auto;background:radial-gradient(circle,#fff 0 29%,#f3dfe9 30%,#e0e9fa 58%,#fff 59% 61%,transparent 62%)}
+.theme-lobby .lobby-pair li{box-sizing:border-box;font-weight:700;max-width:95%}
+.theme-lobby [role=status]{font-weight:650;color:#514066}
+.theme-lobby [data-try-demo]{border-top:1px solid #e6dbe8;font-size:13px}

@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 26 décembre 2026 — Le parcours membre ne démarre plus sur la démo
+
+Après sélection d’un thème ou retour de connexion, la table des membres remplace la page de répétition. Pas de profil fictif ni de compte automatiquement inscrit. Rejoindre affiche le prénom du membre et uniquement les prénoms renvoyés par le serveur pour sa table. Le thème, le format et le numéro restent visibles. En duo, les deux prénoms sont face à face. Le passage à la démo est explicite et le retour Spotify de la répétition conserve son sélecteur.
+
+Preuve isolée : deux fenêtres JSDOM avec profils distincts, route communautaire et même base PGlite. Chaque fenêtre voit deux prénoms après renouvellement, puis la première n’en voit plus qu’un au départ de la seconde. Aucun changement de schéma ni activation d’appel. Reste à confirmer sur PC et téléphone connectés avec la page au premier plan sur les deux appareils.
+
 ## 26 décembre 2026 — Tables multiples par thème (remplace le plafond de la première version)
 
 Dans le panneau des membres, choisir le format 20, 50 ou 100 places. Le placement automatique remplit la table la plus occupée qui a de la place, puis ouvre la suivante si nécessaire. Numérotation par thème et format, sans plafond métier du nombre de tables. Les tables vides disparaissent, les numéros peuvent être réutilisés. Liste à la demande par lots de 12, compteurs de présences non expirées, aucun prénom avant de rejoindre. Une table précise pleine ou disparue ne provoque aucun transfert. Les prénoms visibles sont filtrés par table, blocage et session. Les anciens clients restent sur le format 20.

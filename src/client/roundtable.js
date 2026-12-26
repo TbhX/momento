@@ -343,8 +343,10 @@ function roundtableMount(f){
  const nav=document.createElement('div');nav.className='wish-step-nav';
  nav.innerHTML='<small data-step-label role="status"></small><button type="button" class="secondary" data-wish-next>Continuer →</button><button type="button" class="text-button" data-wish-back>← Mes envies</button>';
  preflight.append(nav);nav.before($('#tablePreferenceError'));
- if(!f.table.roomId&&MomentoThemes.catalog.some(item=>item.slug===theme.slug)){
-  mountThemeLobby(f,theme,preparation);
+ if(!f.table.roomId){
+  const members=document.createElement('button');
+  members.type='button';members.className='secondary';members.textContent='Retour à la table des membres';
+  members.onclick=()=>go('table');preparation.querySelector('summary').after(members);
  }
  const closed=document.createElement('section');closed.className='wish-ended';closed.hidden=true;closed.innerHTML='<h2>Ce salon est terminé</h2><p>Choisissez une autre table pour préparer votre rencontre.</p><button type="button" class="primary">Voir les salons</button>';preparation.before(closed);closed.querySelector('button').addEventListener('click',()=>go('salon'));
  function step(n,focus=false){
@@ -420,9 +422,9 @@ function tableSynchronizeEvent(f){if(!f?.table)return;if(f.state.phase==='previe
 
 function renderRoundtablePreview(){
  const t=MomentoThemes.get(MomentoThemes.selected());
- app.innerHTML=`<section class="roundtable-public table-public-teaser theme-discovery" data-room-theme="${t.slug}"><div class="table-public-heading"><span class="home-eyebrow">LE BAR MOMENTO · SPEED DATING</span><h1>À quelle table <em>vous installer ?</em></h1><p>${accountReady?'Rencontres réelles à venir':'Démo disponible · rencontres réelles à venir'}</p>${publicTourActions()}<p>Salons thématiques accessibles 24 h/24 · en démo</p></div><div class="lounge-board round-board">
+ app.innerHTML=`<section class="roundtable-public table-public-teaser theme-discovery" data-room-theme="${t.slug}"><div class="table-public-heading"><span class="home-eyebrow">LE BAR MOMENTO · SPEED DATING</span><h1>À quelle table <em>vous installer ?</em></h1><p>${accountReady?'Choisissez un thème pour retrouver les membres en ligne.':'Démo disponible · rencontres réelles à venir'}</p>${publicTourActions()}<p>${accountReady?'Tables de 20, 50 ou 100 places':'Salons thématiques accessibles 24 h/24 · en démo'}</p></div><div class="lounge-board round-board">
  <button class="tour-coaster" type="button" data-open-theme aria-haspopup="dialog" aria-label="Découvrir le salon ${escapeHTML(t.label)}">${escapeHTML(t.label)}<small>Découvrir →</small></button>
- ${MomentoThemes.tiles('tablePreviewTheme',t.slug)}</div><dialog class="lounge-window" aria-labelledby="themeSelectionTitle"><form method="dialog" class="lounge-window-bar"><span>Bar Momento</span><button aria-label="Fermer la fiche du salon" autofocus>Fermer ×</button></form><section class="theme-selection theme-${t.slug}" aria-labelledby="themeSelectionTitle"><div class="theme-selection-symbol">${MomentoThemes.badge(t.slug)}</div><div><span class="home-eyebrow">${t.label}</span><h2 id="themeSelectionTitle">${t.title}</h2>${t.slug==='nearby'?'<p>Radar simulé · sans géolocalisation</p>':''}<p>Démo 24 h/24 · Audio ou vidéo</p><p>${accountReady?'Aperçu gratuit. Une entrée d’essai par jour en Gratuit, sans plafond en Premium.':'Sans micro ni caméra. Aucun compte nécessaire.'}</p><div class="vibe-invitation"><strong>${MomentoThemes.ambiance(t.slug).name}</strong><q>${escapeHTML(tourConversation(t.slug)[0])}</q></div></div></section><footer class="theme-selection-actions">${accountReady?'<button type="button" class="primary" data-lounge-join>Préparer mes envies ↗</button><button type="button" class="secondary" data-theme-favorite aria-pressed="false">♡ Favori</button>':'<button type="button" class="primary" data-public-tour>Essayer un tour →</button>'}</footer></dialog></section>`;
+ ${MomentoThemes.tiles('tablePreviewTheme',t.slug)}</div><dialog class="lounge-window" aria-labelledby="themeSelectionTitle"><form method="dialog" class="lounge-window-bar"><span>Bar Momento</span><button aria-label="Fermer la fiche du salon" autofocus>Fermer ×</button></form><section class="theme-selection theme-${t.slug}" aria-labelledby="themeSelectionTitle"><div class="theme-selection-symbol">${MomentoThemes.badge(t.slug)}</div><div><span class="home-eyebrow">${t.label}</span><h2 id="themeSelectionTitle">${t.title}</h2>${t.slug==='nearby'?'<p>Radar simulé · sans géolocalisation</p>':''}<p>${accountReady?'Table des membres · sans appel':'Démo 24 h/24 · Audio ou vidéo'}</p><p>${accountReady?'Retrouvez les personnes qui ont rejoint la même table. Accès gratuit.':'Sans micro ni caméra. Aucun compte nécessaire.'}</p><div class="vibe-invitation"><strong>${MomentoThemes.ambiance(t.slug).name}</strong><q>${escapeHTML(tourConversation(t.slug)[0])}</q></div></div></section><footer class="theme-selection-actions">${accountReady?'<button type="button" class="primary" data-lounge-join>Voir les tables des membres ↗</button><button type="button" class="secondary" data-theme-favorite aria-pressed="false">♡ Favori</button>':'<button type="button" class="primary" data-public-tour>Essayer un tour →</button>'}</footer></dialog></section>`;
  bindPublicTour();MomentoThemes.bindTiles(app,tablePreviewTheme);
  const board=app.querySelector('.round-board');
  const tiles=board.querySelectorAll('[data-theme]');
@@ -647,18 +649,19 @@ function tableSyncThemeMoment(f){
  const q=document.createElement('p');q.textContent=info.question;panel.append(q);
 }
 
-function mountThemeLobby(f,theme,preparation){
- const button=document.createElement('button');
- button.type='button';button.className='secondary theme-lobby-open';
- button.textContent='● Voir les membres en ligne · '+theme.label;
- preparation.before(button);
- button.addEventListener('click',()=>{
-  if(!callDemoAlive(f)||f.state.phase!=='preview'||f.table.waiting||document.hidden||f.table.closeLobby)return;
-  f.table.stopCheck?.();
-  const panel=document.createElement('dialog');
-  panel.className='theme-lobby';panel.setAttribute('aria-labelledby','lobbyTitle');
-  panel.innerHTML='<span class="home-eyebrow">TABLE DES MEMBRES</span><h2 id="lobbyTitle"></h2><p>En rejoignant cette table, vous montrez votre prénom aux membres de votre table. Aucune entrée consommée, aucun appel.</p><div role="status"></div><ul></ul><button class="primary" type="button">Rejoindre la table</button><button class="text-button" type="button">Retour à la démo</button>';
-  panel.querySelector('h2').textContent=theme.label;
+let closeThemeLobby=null;
+function renderThemeLobby(){
+ if(!accountReady)return;
+ leaveLiveRoom();stop();page='table';publicView='member';syncExperienceShell('member');setExperiencePage(page);
+ const theme=MomentoThemes.get(MomentoThemes.selected()),owner=accountReference;
+ const panel=document.createElement('section');
+ panel.className='theme-lobby';panel.dataset.roomTheme=theme.slug;
+ panel.innerHTML='<span class="home-eyebrow">TABLE DES MEMBRES</span><h1></h1><p>Votre prénom sera visible uniquement à cette table. Aucun appel. Aucune entrée consommée.</p><div role="status"></div><ul aria-label="Membres présents"></ul><button class="primary" type="button">Rejoindre la table</button><button class="text-button" type="button">Changer de thème</button><button type="button" class="text-button" data-try-demo>Essayer la démo · profils fictifs</button>';
+ panel.querySelector('h1').textContent=theme.label;
+ app.replaceChildren(panel);
+ const demo=panel.querySelector('[data-try-demo]');
+ const currentMember=()=>accountReady&&accountReference===owner&&panel.isConnected;
+ demo.onclick=()=>{if(currentMember())tableDemoOpen(theme.slug)};
   const [join,exit]=panel.querySelectorAll('button'),status=panel.querySelector('[role=status]'),list=panel.querySelector('ul');
   const visit=crypto.randomUUID();
   let stopped=false,timer,started=false;
@@ -694,44 +697,50 @@ function mountThemeLobby(f,theme,preparation){
    if(stopped)return;
    stopped=true;clearTimeout(timer);list.replaceChildren();
    document.removeEventListener('visibilitychange',visibility);
-   window.removeEventListener('pagehide',close);
-   panel.remove();f.table.closeLobby=null;
+   window.removeEventListener('pagehide',visibility);
+   closeThemeLobby=null;
    if(started)void send('leave').catch(()=>{});
-   if(button.isConnected)button.focus();
+   panel.remove();
   }
-  function visibility(){if(document.hidden)close()}
+  function visibility(event){
+   if((document.hidden||event.type==='pagehide')&&started){
+    close();
+    if(accountReady&&accountReference===owner&&page==='table')renderThemeLobby();
+   }
+  }
   async function refresh(action){
    try{
     const data=await send(action);
-    if(stopped||!callDemoAlive(f)||document.hidden||!panel.isConnected){
-     if(action==='join'&&callDemoAlive(f))void send('leave').catch(()=>{});
+    if(stopped||!currentMember()||document.hidden){
+     if(action==='join'&&accountReady&&accountReference===owner)void send('leave').catch(()=>{});
      close();return;
     }
     if(data.unavailable){
      started=false;filters.hidden=false;join.hidden=false;choice.length=1;cursor=0;browse.disabled=false;
-     exit.textContent='Retour à la démo';browse.textContent='Actualiser les tables';
+     demo.hidden=false;exit.textContent='Changer de thème';browse.textContent='Actualiser les tables';
      status.textContent='Cette table est complète ou fermée. Choisissez une autre table.';return;
     }
     if(!data.active){status.textContent='Présence terminée. Revenez sur la table pour la rejoindre.';list.replaceChildren();return}
     const names=data.names;
-    panel.querySelector('h2').textContent=theme.label+' · Table '+data.number;
+    panel.querySelector('p').textContent='Pour vous retrouver, choisissez '+theme.label+' · '+data.capacity+' places · Table '+data.number+'.';
+    list.classList.toggle('lobby-pair',names.length<2);
+    panel.querySelector('h1').textContent=theme.label+' · Table '+data.number;
     status.textContent=names.length?(names.length+1)+' personnes visibles · '+data.capacity+' places':'En attente d’un autre membre · '+data.capacity+' places';
-    list.replaceChildren(...['Vous',...names].map(name=>{
+    list.replaceChildren(...[((accountProfile?.name||'').trim().split(/\s+/)[0]+' (vous)').trim(),...names].map(name=>{
      const seat=document.createElement('li');seat.textContent=name;return seat;
     }));
     timer=setTimeout(()=>refresh('renew'),8000);
    }catch{
-    if(!stopped){list.replaceChildren();status.textContent='Présence indisponible. Quittez la table puis réessayez.'}
+    if(!stopped){list.replaceChildren();list.classList.remove('lobby-pair');status.textContent='Présence indisponible. Quittez la table puis réessayez.'}
    }
   }
   join.onclick=()=>{
-   if(stopped||started||document.hidden||!callDemoAlive(f))return;
-   started=true;filters.hidden=true;join.hidden=true;exit.textContent='Quitter la table';exit.focus();
+   if(stopped||started||document.hidden||!currentMember())return;
+   started=true;demo.hidden=true;filters.hidden=true;join.hidden=true;exit.textContent='Quitter la table';exit.focus();
    status.textContent='Connexion…';void refresh('join');
   };
-  f.table.closeLobby=close;exit.onclick=close;panel.onclose=close;
+  closeThemeLobby=close;
+  exit.onclick=()=>{if(currentMember())go(started?'table':'tablePreview')};
   document.addEventListener('visibilitychange',visibility);
-  window.addEventListener('pagehide',close);
-  document.body.append(panel);panel.showModal();
- });
+  window.addEventListener('pagehide',visibility);
 }

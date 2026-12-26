@@ -49,12 +49,12 @@ test('the eight discovery themes reach public round tables and native paged filt
   await window.go('tablePreview');assert.equal(document.querySelector('[data-theme="travel"]').getAttribute('aria-pressed'),'true');assert.equal(document.querySelector('#themeSelectionTitle').textContent,'La prochaine escale');document.querySelector('.lounge-board [data-theme="music"]').click();assert.equal(document.querySelector('#themeSelectionTitle').textContent,'Sur la même fréquence');assert.equal(document.querySelectorAll('.table-seat').length,0);
  }finally{v.dom.window.close()}
 });
-test('every home theme opens its own member invitation and preparation even with an empty catalogue',async()=>{
+test('every home theme opens its member table without demo profiles even with an empty catalogue',async()=>{
  const v=await experience(true),{window:w,document:d}=v;
  try{for(const theme of w.MomentoThemes.catalog){await w.go('home');await w.homeThemeOpen(theme.slug);
  assert.equal(d.querySelector('dialog[open] h2')?.textContent,theme.title);d.querySelector('[data-lounge-join]').click();
- assert.equal(d.querySelector('.roundtable-demo')?.dataset.roomTheme,theme.slug);assert.equal(d.querySelector('.table-preparation-panel')?.hidden,false);
- assert.equal(d.querySelector('#callDemoPreflight')?.hidden,false);assert.equal(w.callVisits(),0);
+ assert.equal(d.querySelector('.theme-lobby')?.dataset.roomTheme,theme.slug);assert.equal(d.querySelector('.roundtable-demo,.member-table'),null);
+ assert.equal(d.querySelector('#callDemoPreflight'),null);assert.ok(d.querySelector('.theme-lobby .primary'));
  }}finally{v.dom.window.close()}
 });
 test('icon explanations work with focus and touch, dismiss on Escape and close on navigation',async()=>{
@@ -313,9 +313,9 @@ test('public table and salon-builder deep links remain public during anonymous a
 const themedTime='2026-12-08T19:30:00Z';
 function openThemedTable(w,at=themedTime){
  w.Date.now=()=>Date.parse(at);
- return w.go('table');
+ return w.tableDemoOpen();
 }
-async function scheduledTable(w){await w.go('table');w.openScheduledFixture()}
+async function scheduledTable(w){await w.tableDemoOpen();w.openScheduledFixture()}
 test('preferences and event departure precede any proposed person, entry, timer or device',async()=>{
  const v=await experience(true),{window,document}=v;
  try{await scheduledTable(window);window.pauseCallClock();assert.equal(window.callRehearsal().phase,'preview');assert.equal(window.callVisits(),0);assert.equal(document.querySelector('.conversation-view').hidden,true);assert.equal(document.querySelector('#callDemoName').textContent,'Le premier bonjour se prépare.');assert.equal(document.querySelector('#tableInspectedSeats .salon-photo-card>b').textContent,'Profil privé');assert.doesNotMatch(document.querySelector('#tableSeats').textContent,/\bans\b|Paris|Designer/);assert.equal(document.querySelector('#tableInspectedSeats img').getAttribute('src'),'/profile-locked.svg');assert.equal(document.querySelector('#tableInspectedSeats [data-photo-src]'),null);
@@ -1087,7 +1087,7 @@ test('a public theme survives the password return through the normal account and
   assert.ok(d.querySelector('#authEmailForm'));
  }finally{v.dom.window.close()}
  const member=await experience(true,{},false,'?salon=travel#table-ronde');try{
-  assert.equal(member.document.querySelector('.roundtable-demo')?.dataset.roomTheme,'travel');
+  assert.equal(member.document.querySelector('.theme-lobby')?.dataset.roomTheme,'travel');
   assert.equal(member.window.location.search,'');
  }finally{member.dom.window.close()}
  const visitor=await experience(false,{},false,'?salon=travel#table-ronde');try{
@@ -1117,7 +1117,7 @@ test('the themed return waits for successful MFA and rereads the member session 
   assert.equal(form.elements.code.value,'');assert.equal(reads,1);assert.equal(w.ready(),false);
   form.elements.code.value='654321';form.requestSubmit();await wait();
   assert.equal(reads,2);assert.equal(w.ready(),true);
-  assert.equal(d.querySelector('.roundtable-demo')?.dataset.roomTheme,'travel');assert.equal(w.location.search,'');
+  assert.equal(d.querySelector('.theme-lobby')?.dataset.roomTheme,'travel');assert.equal(w.location.search,'');
  }finally{v.dom.window.close()}
 });
 
@@ -1661,13 +1661,13 @@ test('email sign-in resumes the requested theme without a home detour or early p
   finish(Response.json({accountRef:'local-qa',persistence:'supabase',profile:{name:'Alice',city:'Paris',age:30}}));
   await new Promise(r=>setImmediate(r));
   assert.equal(d.querySelector('#appWorkspace'),shell);assert.equal(w.history.length,length);
-  assert.equal(w.location.hash,'#table-ronde');assert.equal(d.querySelector('.roundtable-demo')?.dataset.roomTheme,'travel');
+  assert.equal(w.location.hash,'#table-ronde');assert.equal(d.querySelector('.theme-lobby')?.dataset.roomTheme,'travel');
   assert.equal(v.calls.filter(path=>path==='/api/me').length,2);
  }finally{w.close()}
 });
 
 test('Spotify popup targets the existing picker and ignores a late return after navigation',async()=>{
- const v=await experience(true,{},false,'?salon=music#table-ronde'),{window:w,document:d}=v;
+ const v=await experience(true,{},false,'?salon=music#table-ronde'),{window:w,document:d}=v;d.querySelector('[data-try-demo]').click();
  try{
   let channel,popup,likes=0;
   w.BroadcastChannel=class{
@@ -1704,7 +1704,7 @@ test('Spotify popup targets the existing picker and ignores a late return after 
 });
 
 test('a blocked Spotify popup uses the normal redirect and no window identifier',async()=>{
- const v=await experience(true,{},false,'?salon=music#table-ronde'),{window:w,document:d}=v;
+ const v=await experience(true,{},false,'?salon=music#table-ronde'),{window:w,document:d}=v;d.querySelector('[data-try-demo]').click();
  try{
   let external,headers;
   w.BroadcastChannel=class{close(){}};w.open=()=>null;
@@ -1716,7 +1716,7 @@ test('a blocked Spotify popup uses the normal redirect and no window identifier'
 });
 
 test('Momento favorites prioritize shared titles before choosing audio and reserve names for Premium',async()=>{
- const v=await experience(true,{},false,'?salon=music#table-ronde'),{window:w,document:d}=v;
+ const v=await experience(true,{},false,'?salon=music#table-ronde'),{window:w,document:d}=v;d.querySelector('[data-try-demo]').click();
  try{
   w.pauseCallClock();w.tableFilter('all');
   d.querySelector('[data-pick-favorites]').click();
@@ -1755,7 +1755,7 @@ test('Momento favorites prioritize shared titles before choosing audio and reser
 });
 
 test('music consent is independent, a cancelled edit is ignored and clearing removes all affinities',async()=>{
- const v=await experience(true,{},false,'?salon=music#table-ronde'),{window:w,document:d}=v;
+ const v=await experience(true,{},false,'?salon=music#table-ronde'),{window:w,document:d}=v;d.querySelector('[data-try-demo]').click();
  try{
   w.pauseCallClock();w.tableFilter('all');w.setCallPremium(true);w.elapseCall(1);
   const open=()=>d.querySelector('[data-pick-favorites]').click();
@@ -1776,7 +1776,7 @@ test('music consent is independent, a cancelled edit is ignored and clearing rem
 });
 
 test('a local music file is only attached during a duo and released after the exit review',async()=>{
- const v=await experience(true,{},false,'?salon=music#table-ronde'),{window:w,document:d}=v;
+ const v=await experience(true,{},false,'?salon=music#table-ronde'),{window:w,document:d}=v;d.querySelector('[data-try-demo]').click();
  try{
   w.pauseCallClock();w.tableFilter('all');
   const input=d.querySelector('[data-song-file]'),urls=[],paused=[];
@@ -2178,7 +2178,7 @@ test('theme presence is opt-in and clears names on exit',async()=>{
  try{
   const {window:w,document:d}=v,calls=[];
   w.api=async(path,body)=>{calls.push(body);return body.action==='list'?{tables:[{number:1,occupied:50},{number:2,occupied:4}]}:{active:true,names:['<Ali>'],number:2,capacity:50}};
-  d.querySelector('.theme-lobby-open').click();
+  assert.equal(d.querySelector('.roundtable-demo,.member-table'),null);
   assert.equal(calls.length,0);
   const [size,choice]=d.querySelectorAll('.lobby-filters select');
   size.value='50';await size.onchange();
@@ -2188,7 +2188,7 @@ test('theme presence is opt-in and clears names on exit',async()=>{
   assert.equal(calls[0].theme,'travel');
   assert.equal(d.querySelector('.theme-lobby li:last-child').textContent,'<Ali>');
   d.querySelector('.theme-lobby .text-button').click();
-  assert.equal(d.querySelector('.theme-lobby'),null);
+  assert.equal(d.querySelector('.theme-lobby li'),null);
   assert.deepEqual(calls.map(x=>x.action),['list','join','leave']);assert.equal(calls[1].capacity,50);assert.equal(calls[1].number,2);
   assert.equal(calls[0].visit,calls[1].visit);
  }finally{v.dom.window.close()}
@@ -2216,4 +2216,37 @@ test('QR for published invitation uses the exact link and ignores late loading',
   await new Promise(r=>setTimeout(r,20));
   assert.equal(phone.isConnected,false);
  }finally{v.dom.window.close()}
+});
+
+test('two member screens share the same real roster across arrival and exit, never a demo',async()=>{
+ const {createSupabaseFixture}=await import('./helpers/supabase-fixture.mjs');
+ const {actor,rpc,A,B}=await import('./helpers/readiness-pair.mjs');
+ const {supabaseCommunityAPI}=await import('../worker/supabase-community.mjs');
+ const db=await createSupabaseFixture(),devices=[];
+ try{
+  for(const [id,name] of [[A,'Lou'],[B,'Ali']]){
+   await db.query('insert into auth.users(id) values($1)',[id]);
+   await db.query('insert into auth.sessions(id,user_id) values($1,$1)',[id]);
+   await db.query("insert into public.profiles(id,display_name,age,city,terms_version,privacy_version) values($1,$2,28,'Paris','test','test')",[id,name]);
+   const origin='https://momento.example';
+   const v=await experience(true,{},false,'?salon=travel#table-ronde',{intercept(path,options){
+    if(path==='/api/me')return Response.json({accountRef:id,persistence:'supabase',profile:{name,age:28,city:'Paris',gender:'unspecified'}});
+    if(path==='/api/service/community/lobby')return supabaseCommunityAPI(new Request(origin+path,{method:options.method,headers:{...options.headers,Origin:origin},body:options.body}),{},{origin,readJSON:r=>r.json(),context:{supabase:{rpc:async(fn,args)=>({data:await db.transaction(async tx=>{await actor(tx,id);return rpc(tx,fn,Object.values(args))})})}}});
+   }});
+   devices.push(v);
+   const original=v.window.setTimeout;
+   v.window.setTimeout=(fn,ms,...args)=>ms===8000?(v.renew=fn,0):original(fn,ms,...args);
+   assert.equal(v.document.querySelector('.roundtable-demo,.member-table,.table-seat'),null);
+   v.document.querySelector('.theme-lobby .primary').click();
+   for(let i=0;!v.renew&&i<100;i++)await new Promise(r=>setTimeout(r,10));
+   assert.ok(v.renew,v.document.querySelector('.theme-lobby').textContent);
+  }
+  const [pc,phone]=devices,roster=v=>Array.from(v.document.querySelectorAll('.theme-lobby li'),x=>x.textContent);
+  assert.deepEqual(roster(phone),['Ali (vous)','Lou']);
+  await pc.renew();
+  assert.deepEqual(roster(pc),['Lou (vous)','Ali']);
+  await phone.window.go('home');
+  await pc.renew();
+  assert.deepEqual(roster(pc),['Lou (vous)']);
+ }finally{for(const v of devices)v.dom.window.close();await db.close()}
 });

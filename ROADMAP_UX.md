@@ -4,6 +4,8 @@ Référence du 20 décembre 2026. À lire avec ROADMAP_PRODUCTION.md avant chaqu
 
 ## Ordre de livraison
 
+Point 06 · 26 décembre 2026 — Correction après essai : la table des membres est désormais la destination normale du thème après connexion. Aucune liste fictive derrière le panneau. Le choix « Essayer la démo · profils fictifs » lance la répétition séparément. Rejoindre explicitement la même table depuis deux comptes reste nécessaire.
+
 Point 06 · 26 décembre 2026 — Plusieurs tables par thème. Choisir 20, 50 ou 100 places puis rejoindre directement ou consulter les tables actives de ce format. Pour se retrouver, vérifier le thème, la capacité et le numéro. Le placement automatique privilégie les tables déjà occupées, sans garantir que deux arrivées iront ensemble.
 
 Point 06 · 26 décembre 2026 : depuis la préparation d’un thème, « Voir les membres en ligne » puis « Rejoindre la table » sur chaque appareil. Le QR de démonstration est retiré. Présence volontaire séparée des appels et des invitations privées. Essai physique à effectuer.

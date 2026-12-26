@@ -50,7 +50,7 @@ async function initAccount({resume=false}={}){
  const target=resuming?(['signin','signup'].includes(requested)?'home':requested):
   requested==='salon'&&page==='tablePreview'?'salon':['signin','signup'].includes(page)?'home':page!=='home'?page:requested;
  const navigation=go(resuming&&serviceReturn||target);
- if(resuming&&musicHint&&page==='table')revealMusicPicker(musicHint);
+ if(resuming&&musicHint&&page==='table'){tableDemoOpen('music');revealMusicPicker(musicHint)}
  await Promise.all([statusRead,navigation]);
  }else{
   if(['invite','table','hosted','friends','videos','shop','callDemo'].includes(requested))pendingMemberPage=requested;

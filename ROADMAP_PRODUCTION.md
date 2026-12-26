@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 26 décembre 2026 — Tables multiples par thème (remplace le plafond de la première version)
+
+Dans le panneau des membres, choisir le format 20, 50 ou 100 places. Le placement automatique remplit la table la plus occupée qui a de la place, puis ouvre la suivante si nécessaire. Numérotation par thème et format, sans plafond métier du nombre de tables. Les tables vides disparaissent, les numéros peuvent être réutilisés. Liste à la demande par lots de 12, compteurs de présences non expirées, aucun prénom avant de rejoindre. Une table précise pleine ou disparue ne provoque aucun transfert. Les prénoms visibles sont filtrés par table, blocage et session. Les anciens clients restent sur le format 20.
+
+Preuves : 718 tests et build Pages réussis. SQL isolé sur les deux sources, delta rejoué deux fois : débordement à 21, 51 et 101, refus de la table complète puis reprise d’une place, séparation des listes. DOM : sélection de la deuxième table de 50. Migration 19 appliquée, droits et fermetures relus. À valider : arrivées simultanées en préproduction, départ et retour sur deux appareils, puis raccordement distinct aux admissions, quotas, rotations et médias. Ces tables ne créent ni rencontre ni paiement.
+
 ## 26 décembre 2026 — Présences par thème sans QR
 
 Deux comptes avec profil peuvent choisir le même thème, ouvrir « Voir les membres en ligne » puis rejoindre volontairement la table. Le panneau affiche uniquement le premier mot du nom des autres membres visibles (19 au maximum), sans identifiant, photo ni profil fictif. Une seule table par compte. Actualisation toutes les 8 secondes après réponse ; départ à la fermeture ou au masquage, expiration serveur après 25 secondes sans renouvellement. Ce salon thématique est partagé par les membres qui le rejoignent, pas privé entre deux appareils.

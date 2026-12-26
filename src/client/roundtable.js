@@ -657,12 +657,39 @@ function mountThemeLobby(f,theme,preparation){
   f.table.stopCheck?.();
   const panel=document.createElement('dialog');
   panel.className='theme-lobby';panel.setAttribute('aria-labelledby','lobbyTitle');
-  panel.innerHTML='<span class="home-eyebrow">TABLE DES MEMBRES</span><h2 id="lobbyTitle"></h2><p>En rejoignant cette table, vous montrez votre prénom aux autres membres présents sur ce thème. Aucune entrée consommée, aucun appel.</p><div role="status"></div><ul></ul><button class="primary" type="button">Rejoindre la table</button><button class="text-button" type="button">Retour à la démo</button>';
+  panel.innerHTML='<span class="home-eyebrow">TABLE DES MEMBRES</span><h2 id="lobbyTitle"></h2><p>En rejoignant cette table, vous montrez votre prénom aux membres de votre table. Aucune entrée consommée, aucun appel.</p><div role="status"></div><ul></ul><button class="primary" type="button">Rejoindre la table</button><button class="text-button" type="button">Retour à la démo</button>';
   panel.querySelector('h2').textContent=theme.label;
   const [join,exit]=panel.querySelectorAll('button'),status=panel.querySelector('[role=status]'),list=panel.querySelector('ul');
   const visit=crypto.randomUUID();
   let stopped=false,timer,started=false;
-  const send=action=>api('/community/lobby',{theme:theme.slug,action,visit});
+  const filters=document.createElement('section');
+  filters.className='lobby-filters';
+  filters.innerHTML='<label>Format<select><option value="20">20 places</option><option value="50">50 places</option><option value="100">100 places</option></select></label><label>Table<select><option value="0">Placement automatique</option></select></label><button type="button" class="secondary">Voir les tables disponibles</button>';
+  status.before(filters);
+  const [size,choice]=filters.querySelectorAll('select'),browse=filters.querySelector('button');
+  let cursor=0,sequence=0;
+  const send=(action,number=Number(choice.value))=>api('/community/lobby',{theme:theme.slug,action,visit,capacity:Number(size.value),number});
+  async function loadTables(reset=false){
+   const current=++sequence;
+   if(reset){cursor=0;choice.length=1}
+   browse.disabled=true;status.textContent='Recherche des tables…';
+   try{
+    const {tables}=await send('list',cursor);
+    if(stopped||started||current!==sequence)return;
+    for(const {number,occupied} of tables.slice(0,12)){
+     const option=new Option('Table '+number+' · '+occupied+'/'+size.value+(occupied>=Number(size.value)?' · complète':''),String(number));
+     option.disabled=occupied>=Number(size.value);choice.add(option);cursor=number;
+    }
+    const more=tables.length>12;
+    browse.textContent=more?'Voir les suivantes':'Actualiser les tables';
+    if(!more)cursor=0;
+    status.textContent=choice.length===1?'Soyez le premier à cette table.':'Choisissez une table ou laissez Momento vous placer.';
+   }catch{
+    if(!started&&current===sequence)status.textContent='Liste indisponible. Réessayez ou choisissez le placement automatique.';
+   }finally{if(current===sequence)browse.disabled=false}
+  }
+  size.onchange=()=>loadTables(true);
+  browse.onclick=()=>loadTables(!cursor);
   function close(){
    if(stopped)return;
    stopped=true;clearTimeout(timer);list.replaceChildren();
@@ -680,9 +707,15 @@ function mountThemeLobby(f,theme,preparation){
      if(action==='join'&&callDemoAlive(f))void send('leave').catch(()=>{});
      close();return;
     }
+    if(data.unavailable){
+     started=false;filters.hidden=false;join.hidden=false;choice.length=1;cursor=0;browse.disabled=false;
+     exit.textContent='Retour à la démo';browse.textContent='Actualiser les tables';
+     status.textContent='Cette table est complète ou fermée. Choisissez une autre table.';return;
+    }
     if(!data.active){status.textContent='Présence terminée. Revenez sur la table pour la rejoindre.';list.replaceChildren();return}
     const names=data.names;
-    status.textContent=names.length?'Avec vous · '+names.length+(names.length===19?' ou plus':''):'Vous êtes seul à cette table. En attente d’un autre membre…';
+    panel.querySelector('h2').textContent=theme.label+' · Table '+data.number;
+    status.textContent=names.length?(names.length+1)+' personnes visibles · '+data.capacity+' places':'En attente d’un autre membre · '+data.capacity+' places';
     list.replaceChildren(...['Vous',...names].map(name=>{
      const seat=document.createElement('li');seat.textContent=name;return seat;
     }));
@@ -693,7 +726,7 @@ function mountThemeLobby(f,theme,preparation){
   }
   join.onclick=()=>{
    if(stopped||started||document.hidden||!callDemoAlive(f))return;
-   started=true;join.hidden=true;exit.textContent='Quitter la table';exit.focus();
+   started=true;filters.hidden=true;join.hidden=true;exit.textContent='Quitter la table';exit.focus();
    status.textContent='Connexion…';void refresh('join');
   };
   f.table.closeLobby=close;exit.onclick=close;panel.onclose=close;

@@ -364,3 +364,8 @@ dialog.theme-lobby{width:min(410px,92vw);box-sizing:border-box;max-height:88dvh;
 .theme-lobby li:before{content:'●';color:#198265;margin-right:6px}
 .theme-lobby button{width:100%;min-height:44px}
 .theme-lobby button[hidden]{display:none}
+
+.lobby-filters:not([hidden]){display:grid;gap:12px;margin:18px 0}
+.lobby-filters label{display:grid;gap:5px;text-align:left;font-weight:650;font-size:14px;min-width:0}
+.lobby-filters select{width:100%;min-width:0;border:1px solid #dfd4e5;background:white;border-radius:14px;padding:12px;font:inherit;font-size:16px;color:#422e51}
+.theme-lobby ul{max-height:38dvh;overflow:auto;padding:6px}

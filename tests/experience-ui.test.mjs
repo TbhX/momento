@@ -2177,16 +2177,19 @@ test('theme presence is opt-in and clears names on exit',async()=>{
  const v=await experience(true,{},false,'?salon=travel#table-ronde');
  try{
   const {window:w,document:d}=v,calls=[];
-  w.api=async(path,body)=>{calls.push(body);return {active:true,names:['<Ali>']}};
+  w.api=async(path,body)=>{calls.push(body);return body.action==='list'?{tables:[{number:1,occupied:50},{number:2,occupied:4}]}:{active:true,names:['<Ali>'],number:2,capacity:50}};
   d.querySelector('.theme-lobby-open').click();
   assert.equal(calls.length,0);
+  const [size,choice]=d.querySelectorAll('.lobby-filters select');
+  size.value='50';await size.onchange();
+  assert.equal(choice.options[1].disabled,true);choice.value='2';
   d.querySelector('.theme-lobby .primary').click();
   await new Promise(r=>setTimeout(r,10));
   assert.equal(calls[0].theme,'travel');
   assert.equal(d.querySelector('.theme-lobby li:last-child').textContent,'<Ali>');
   d.querySelector('.theme-lobby .text-button').click();
   assert.equal(d.querySelector('.theme-lobby'),null);
-  assert.deepEqual(calls.map(x=>x.action),['join','leave']);
+  assert.deepEqual(calls.map(x=>x.action),['list','join','leave']);assert.equal(calls[1].capacity,50);assert.equal(calls[1].number,2);
   assert.equal(calls[0].visit,calls[1].visit);
  }finally{v.dom.window.close()}
 });

@@ -1,5 +1,7 @@
 # Supabase dans Momento
 
+Migration 19 : `20261226075350_theme_tables` appliquée et archivée, ne pas rejouer. Placement sous verrou transactionnel par thème et capacité, sélection de table vérifiée côté serveur. Les paramètres de rencontre restent fermés.
+
 Migration 18 : `20261226074520_theme_lobby` appliquée et archivée, ne pas rejouer. Table privée RLS sans accès direct membre, RPC INVOKER réservé aux membres avec contrôle de session, blocages et budget communautaire. Présence temporaire distincte des admissions. Les catégories des advisors sécurité restent RLS sans politique et protection des mots de passe compromis désactivée.
 
 La migration additive `20261117202651_joined_rooms_page` est appliquée et archivée : 17 migrations au 17 novembre 2026. Ne pas la rejouer sur le projet hébergé. Déclaratif `98_joined_rooms.sql` : lecture des propres réservations à venir, par pages de 12, Auth/session et visibilité imposées ; wrapper public INVOKER réservé aux membres. Delta rejoué localement sur déclarations et historique ; permissions et RLS relues après application.

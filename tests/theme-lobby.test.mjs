@@ -19,10 +19,30 @@ for(const source of ['schemas','migrations'])test('theme presence, independent a
    await db.query('insert into auth.sessions(id,user_id) values($1,$1)',[user]);
    await db.query("insert into public.profiles(id,display_name,age,city,terms_version,privacy_version) values($1,$2,28,'Paris','test','test')",[user,user===A?'Lou Test':'Ali']);
   }
-  assert.deepEqual(await send(A,'join'),{active:true,names:[]});
+  assert.deepEqual(await send(A,'join'),{active:true,names:[],number:1,capacity:20});
   assert.deepEqual((await send(B,'join','sport')).names,[]);
   assert.deepEqual((await send(B,'join')).names,['Lou']);
   assert.deepEqual((await send(A,'renew')).names,['Ali']);
+  const place=(capacity,number=0,action='join')=>db.transaction(async tx=>{
+   await actor(tx,A);return rpc(tx,'theme_tables_action',['sport',action,A,capacity,number]);
+  });
+  await assert.rejects(place(21),/invalid_request/);
+  assert.equal(await scalar(db,"select has_function_privilege('anon','public.theme_tables_action(text,text,uuid,int,int)','execute')"),false);
+  await db.exec(`insert into auth.users(id) select gen_random_uuid() from generate_series(1,100);
+   insert into auth.sessions(id,user_id) select id,id from auth.users on conflict do nothing;
+   insert into public.profiles(id,display_name,age,city,terms_version,privacy_version) select id,'Sport',28,'Paris','test','test' from auth.users on conflict do nothing;`);
+  for(const size of [20,50,100]){
+   await db.query(`insert into private.theme_lobby(member_id,session_id,visit,theme,strong,joined_at,expires_at,capacity,table_no)
+    select id,id,id,'sport',false,now(),now()+interval '20 seconds',$1,1 from auth.users where id not in ($2,$3) limit $1::int`,[size,A,B]);
+   assert.deepEqual((await place(size,0,'list')).tables,[{number:1,occupied:size}]);
+   assert.equal((await place(size,1)).unavailable,true);
+   const overflow=await place(size);
+   assert.equal(overflow.number,2);assert.deepEqual(overflow.names,[]);
+   await db.exec("delete from private.theme_lobby where member_id=(select member_id from private.theme_lobby where theme='sport' and table_no=1 limit 1)");
+   assert.equal((await place(size,1)).names.length,size-1);
+   await db.exec("delete from private.theme_lobby where theme='sport'");
+  }
+  await send(A,'join');
   await send(B,'leave','music',id(8));
   assert.deepEqual((await send(A,'renew')).names,['Ali']);
   await send(B,'leave');
@@ -48,5 +68,5 @@ test('lobby accepts only a same-origin action without account selectors',async()
  const send=(payload,site=origin)=>supabaseCommunityAPI(new Request(origin+'/api/service/community/lobby',{method:'POST',headers:{Origin:site,'X-Momento-Request':'1'},body:JSON.stringify(payload)}),{},{origin,readJSON:r=>r.json(),context:{supabase:{rpc:async(name,args)=>({data:{name,args}})}}});
  await assert.rejects(send(body,'https://other.invalid'));
  await assert.rejects(send({...body,user:B}));
- assert.deepEqual(await (await send(body)).json(),{name:'theme_lobby_action',args:{p_theme:'music',p_action:'join',p_visit:A}});
+ assert.deepEqual(await (await send(body)).json(),{name:'theme_tables_action',args:{p_theme:'music',p_action:'join',p_visit:A,p_capacity:20,p_number:0}});
 });

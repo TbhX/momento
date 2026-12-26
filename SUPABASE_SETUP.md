@@ -1,5 +1,7 @@
 # Supabase dans Momento
 
+Migration 20 : `20261226133643_theme_portraits` appliquée et archivée, ne pas rejouer. Placement par numéro croissant et consultation des portraits sur demande pour les membres Premium présents à la même table. Droits relus ; catégories des advisors sécurité inchangées.
+
 Migration 19 : `20261226075350_theme_tables` appliquée et archivée, ne pas rejouer. Placement sous verrou transactionnel par thème et capacité, sélection de table vérifiée côté serveur. Les paramètres de rencontre restent fermés.
 
 Migration 18 : `20261226074520_theme_lobby` appliquée et archivée, ne pas rejouer. Table privée RLS sans accès direct membre, RPC INVOKER réservé aux membres avec contrôle de session, blocages et budget communautaire. Présence temporaire distincte des admissions. Les catégories des advisors sécurité restent RLS sans politique et protection des mots de passe compromis désactivée.

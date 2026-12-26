@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
 import {createSupabaseFixture} from './helpers/supabase-fixture.mjs';
 import {actor,id,scalar,rpc,A,B} from './helpers/readiness-pair.mjs';
 import {supabaseCommunityAPI} from '../worker/supabase-community.mjs';
@@ -11,8 +10,8 @@ for(const source of ['schemas','migrations'])test('theme presence, independent a
   await actor(tx,user);return rpc(tx,'theme_lobby_action',[theme,action,visit]);
  });
  try{
-  if(source==='migrations')await db.exec(await readFile('development/first-available-table.sql','utf8'));
-  if(source==='migrations')await db.exec(await readFile('development/theme-portraits.sql','utf8'));
+  assert.equal(await scalar(db,"select has_function_privilege('anon','public.theme_portrait_path(uuid)','execute')"),false);
+  assert.equal(await scalar(db,"select has_function_privilege('authenticated','public.theme_portrait_path(uuid)','execute')"),true);
   assert.equal(await scalar(db,"select has_function_privilege('anon','public.theme_lobby_action(text,text,uuid)','execute')"),false);
   assert.equal(await scalar(db,"select has_table_privilege('authenticated','private.theme_lobby','select')"),false);
   for(const user of [A,B]){

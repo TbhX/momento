@@ -424,7 +424,7 @@ function renderRoundtablePreview(){
  const t=MomentoThemes.get(MomentoThemes.selected());
  app.innerHTML=`<section class="roundtable-public table-public-teaser theme-discovery" data-room-theme="${t.slug}"><div class="table-public-heading"><span class="home-eyebrow">LE BAR MOMENTO · SPEED DATING</span><h1>À quelle table <em>vous installer ?</em></h1><p>${accountReady?'Choisissez un thème pour retrouver les membres en ligne.':'Démo disponible · rencontres réelles à venir'}</p>${publicTourActions()}<p>${accountReady?'Tables de 20, 50 ou 100 places':'Salons thématiques accessibles 24 h/24 · en démo'}</p></div><div class="lounge-board round-board">
  <button class="tour-coaster" type="button" data-open-theme aria-haspopup="dialog" aria-label="Découvrir le salon ${escapeHTML(t.label)}">${escapeHTML(t.label)}<small>Découvrir →</small></button>
- ${MomentoThemes.tiles('tablePreviewTheme',t.slug)}</div><dialog class="lounge-window" aria-labelledby="themeSelectionTitle"><form method="dialog" class="lounge-window-bar"><span>Bar Momento</span><button aria-label="Fermer la fiche du salon" autofocus>Fermer ×</button></form><section class="theme-selection theme-${t.slug}" aria-labelledby="themeSelectionTitle"><div class="theme-selection-symbol">${MomentoThemes.badge(t.slug)}</div><div><span class="home-eyebrow">${t.label}</span><h2 id="themeSelectionTitle">${t.title}</h2>${t.slug==='nearby'?'<p>Radar simulé · sans géolocalisation</p>':''}<p>${accountReady?'Table des membres · sans appel':'Démo 24 h/24 · Audio ou vidéo'}</p><p>${accountReady?'Retrouvez les personnes qui ont rejoint la même table. Accès gratuit.':'Sans micro ni caméra. Aucun compte nécessaire.'}</p><div class="vibe-invitation"><strong>${MomentoThemes.ambiance(t.slug).name}</strong><q>${escapeHTML(tourConversation(t.slug)[0])}</q></div></div></section><footer class="theme-selection-actions">${accountReady?'<button type="button" class="primary" data-lounge-join>Voir les tables des membres ↗</button><button type="button" class="secondary" data-theme-favorite aria-pressed="false">♡ Favori</button>':'<button type="button" class="primary" data-public-tour>Essayer un tour →</button>'}</footer></dialog></section>`;
+ ${MomentoThemes.tiles('tablePreviewTheme',t.slug)}</div><dialog class="lounge-window" aria-labelledby="themeSelectionTitle"><form method="dialog" class="lounge-window-bar"><span>Bar Momento</span><button aria-label="Fermer la fiche du salon" autofocus>Fermer ×</button></form><section class="theme-selection theme-${t.slug}" aria-labelledby="themeSelectionTitle"><div class="theme-selection-symbol">${MomentoThemes.badge(t.slug)}</div><div><span class="home-eyebrow">${t.label}</span><h2 id="themeSelectionTitle">${t.title}</h2>${t.slug==='nearby'?'<p>Radar simulé · sans géolocalisation</p>':''}<p>${accountReady?'Table des membres · sans appel':'Démo 24 h/24 · Audio ou vidéo'}</p><p>${accountReady?'Ouvrez la table même seul et attendez les autres membres. Accès gratuit.':'Sans micro ni caméra. Aucun compte nécessaire.'}</p><div class="vibe-invitation"><strong>${MomentoThemes.ambiance(t.slug).name}</strong><q>${escapeHTML(tourConversation(t.slug)[0])}</q></div></div></section><footer class="theme-selection-actions">${accountReady?'<button type="button" class="primary" data-lounge-join>Lancer ou rejoindre une table ↗</button><button type="button" class="secondary" data-theme-favorite aria-pressed="false">♡ Favori</button>':'<button type="button" class="primary" data-public-tour>Essayer un tour →</button>'}</footer></dialog></section>`;
  bindPublicTour();MomentoThemes.bindTiles(app,tablePreviewTheme);
  const board=app.querySelector('.round-board');
  const tiles=board.querySelectorAll('[data-theme]');
@@ -656,14 +656,14 @@ function renderThemeLobby(){
  const theme=MomentoThemes.get(MomentoThemes.selected()),owner=accountReference;
  const panel=document.createElement('section');
  panel.className='theme-lobby';panel.dataset.roomTheme=theme.slug;
- panel.innerHTML='<span class="home-eyebrow">TABLE DES MEMBRES</span><h1></h1><p>Votre prénom sera visible uniquement à cette table. Aucun appel. Aucune entrée consommée.</p><div role="status"></div><ul aria-label="Membres présents"></ul><button class="primary" type="button">Rejoindre la table</button><button class="text-button" type="button">Changer de thème</button><button type="button" class="text-button" data-try-demo>Essayer la démo · profils fictifs</button>';
+ panel.innerHTML='<span class="home-eyebrow">TABLE DES MEMBRES</span><h1></h1><p>Vous pouvez lancer la table même seul. Si une table de ce format est disponible, vous la rejoindrez. Votre prénom sera visible à table et les membres Premium pourront voir votre photo. Aucun appel, aucune entrée consommée.</p><div role="status"></div><ul aria-label="Membres présents"></ul><button class="primary" type="button">Lancer la table</button><button class="text-button" type="button">Changer de thème</button><button type="button" class="text-button" data-try-demo>Essayer la démo · profils fictifs</button>';
  panel.querySelector('h1').textContent=theme.label;
  app.replaceChildren(panel);
  const demo=panel.querySelector('[data-try-demo]');
  const currentMember=()=>accountReady&&accountReference===owner&&panel.isConnected;
  demo.onclick=()=>{if(currentMember())tableDemoOpen(theme.slug)};
   const [join,exit]=panel.querySelectorAll('button'),status=panel.querySelector('[role=status]'),list=panel.querySelector('ul');
-  const visit=crypto.randomUUID();
+  let visit=crypto.randomUUID();
   let stopped=false,timer,started=false,previousCount=0,signature='',openPortrait=null;
   if(theme.slug==='nearby'){
    const radar=document.createElement('div');
@@ -677,7 +677,7 @@ function renderThemeLobby(){
   status.after(notice);
   const waiting=document.createElement('div');
   waiting.className='lobby-wait';waiting.hidden=true;
-  waiting.textContent='Votre place est gardée. Laissez cette page visible pour être prévenu dès la prochaine arrivée.';
+  waiting.textContent='En attente des participants. Gardez cette page visible pour voir les arrivées.';
   (panel.querySelector('.lobby-radar')||list).after(waiting);
   function hidePortrait(){
    if(openPortrait)document.querySelector('#modal [data-table-portrait]')?.closest('dialog')?.close();
@@ -714,11 +714,17 @@ function renderThemeLobby(){
   filters.innerHTML='<label>Format<select><option value="20">20 places</option><option value="50">50 places</option><option value="100">100 places</option></select></label><label>Table<select><option value="0">Placement automatique</option></select></label><button type="button" class="secondary">Voir les tables disponibles</button>';
   status.before(filters);
   const [size,choice]=filters.querySelectorAll('select'),browse=filters.querySelector('button');
+  const intro=panel.querySelector('p').textContent;
+  browse.before(join);
+  function updateLaunch(){
+   join.textContent=choice.value==='0'?'Lancer la table':'Rejoindre la table '+choice.value;
+  }
+  choice.onchange=updateLaunch;
   let cursor=0,sequence=0;
   const send=(action,number=Number(choice.value))=>api('/community/lobby',{theme:theme.slug,action,visit,capacity:Number(size.value),number});
   async function loadTables(reset=false){
    const current=++sequence;
-   if(reset){cursor=0;choice.length=1}
+   if(reset){cursor=0;choice.length=1;updateLaunch()}
    browse.disabled=true;status.textContent='Recherche des tables…';
    try{
     const {tables}=await send('list',cursor);
@@ -730,7 +736,7 @@ function renderThemeLobby(){
     const more=tables.length>12;
     browse.textContent=more?'Voir les suivantes':'Actualiser les tables';
     if(!more)cursor=0;
-    status.textContent=choice.length===1?'Soyez le premier à cette table.':'Choisissez une table ou laissez Momento vous placer.';
+    status.textContent=choice.length===1?'Aucune table ouverte. Lancez la première !':'Choisissez une table ou laissez Momento vous placer.';
    }catch{
     if(!started&&current===sequence)status.textContent='Liste indisponible. Réessayez ou choisissez le placement automatique.';
    }finally{if(current===sequence)browse.disabled=false}
@@ -752,6 +758,15 @@ function renderThemeLobby(){
     if(accountReady&&accountReference===owner&&page==='table')renderThemeLobby();
    }
   }
+  function resetLaunch(message){
+   clearRoster();list.classList.remove('lobby-pair');
+   panel.querySelector('h1').textContent=theme.label;
+   panel.querySelector('p').textContent=intro;
+   visit=crypto.randomUUID();started=false;previousCount=0;
+   filters.hidden=false;join.hidden=false;choice.length=1;cursor=0;browse.disabled=false;
+   demo.hidden=false;exit.textContent='Changer de thème';browse.textContent='Actualiser les tables';
+   updateLaunch();status.textContent=message;join.focus();
+  }
   async function refresh(action){
    try{
     const data=await send(action);
@@ -759,12 +774,8 @@ function renderThemeLobby(){
      if(action==='join'&&accountReady&&accountReference===owner)void send('leave').catch(()=>{});
      close();return;
     }
-    if(data.unavailable){
-     started=false;filters.hidden=false;join.hidden=false;choice.length=1;cursor=0;browse.disabled=false;
-     demo.hidden=false;exit.textContent='Changer de thème';browse.textContent='Actualiser les tables';
-     status.textContent='Cette table est complète ou fermée. Choisissez une autre table.';return;
-    }
-    if(!data.active){status.textContent='Présence terminée. Revenez sur la table pour la rejoindre.';clearRoster();return}
+    if(data.unavailable)return resetLaunch('Cette table est complète ou fermée. Lancez la table en placement automatique.');
+    if(!data.active)return resetLaunch('Votre présence a expiré. Relancez la table pour reprendre l’attente.');
     const names=data.names;
     panel.querySelector('p').textContent='Pour vous retrouver, choisissez '+theme.label+' · '+data.capacity+' places · Table '+data.number+'.';
     if(theme.slug==='nearby')panel.querySelector('p').textContent='Table de '+data.capacity+' places · Radar décoratif, sans localisation.';
@@ -776,19 +787,22 @@ function renderThemeLobby(){
      waiting.hidden=names.length>0;
      notice.hidden=!signature||names.length<=previousCount;
      if(!notice.hidden)notice.textContent=names.length===1?names[0]+' vient de rejoindre votre table !':'De nouveaux membres sont arrivés !';
-     status.textContent=names.length?(names.length+1)+' personnes visibles · '+data.capacity+' places':'En attente des participants · '+data.capacity+' places';
+     status.textContent=names.length?(names.length+1)+' personnes visibles · '+data.capacity+' places':'Table ouverte · Vous êtes seul pour le moment';
      const self=(accountProfile?.name||'').trim().split(/\s+/)[0];
      list.replaceChildren(...[self?self+' (vous)':'Vous',...names].map((name,index)=>seatFor(name,index,data)));
      previousCount=names.length;signature=next;
     }else notice.hidden=true;
     timer=setTimeout(()=>refresh('renew'),8000);
    }catch{
-    if(!stopped){clearRoster();list.classList.remove('lobby-pair');status.textContent='Présence indisponible. Quittez la table puis réessayez.'}
+    if(!stopped&&currentMember()){
+     void send('leave').catch(()=>{});
+     resetLaunch('Connexion interrompue. Relancez la table pour réessayer.');
+    }
    }
   }
   join.onclick=()=>{
    if(stopped||started||document.hidden||!currentMember())return;
-   started=true;demo.hidden=true;filters.hidden=true;join.hidden=true;exit.textContent='Quitter la table';exit.focus();
+   sequence++;started=true;demo.hidden=true;filters.hidden=true;join.hidden=true;exit.textContent='Quitter la table';exit.focus();
    status.textContent='Connexion…';void refresh('join');
   };
   closeThemeLobby=close;

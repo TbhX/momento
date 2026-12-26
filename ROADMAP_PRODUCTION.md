@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 26 décembre 2026 — Ouvrir la table seul
+
+Le premier membre peut lancer la table sans consulter la liste. La présence reste volontaire et gratuite. Garder la page visible pour attendre ; la masquer termine la présence. La liste se renouvelle toutes les huit secondes. Après une interruption, les prénoms disparaissent et une action explicite relance le placement avec une nouvelle visite.
+
+Contrôles locaux : liste vide, double clic, expiration et relance à 100 places ; deux fenêtres de test avec Worker et PGlite pour le renouvellement seul, l’arrivée et le retour à l’attente après départ. Aucun changement SQL distant. À confirmer sur PC et téléphone avec deux comptes distincts. Aucun appel ni accès média déclenché.
+
 ## 26 décembre 2026 — Radar du salon À proximité
 
 Balayage continu derrière les prénoms de la table des membres, conservé au renouvellement. Version statique si les animations sont réduites. Pas de point représentant une position réelle. Les tables en ligne restent au format 20/50/100 et l’arrivée n’active pas le GPS. Le choix de 5, 20 (par défaut) ou 100 km est disponible en démonstration.

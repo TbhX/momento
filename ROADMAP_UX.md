@@ -4,6 +4,8 @@ Référence du 20 décembre 2026. À lire avec ROADMAP_PRODUCTION.md avant chaqu
 
 ## Ordre de livraison
 
+Point 06 · 26 décembre 2026 — Depuis la fiche du thème, lancer la table sans attendre une deuxième personne. Le placement automatique privilégie les places libres du format choisi. Un numéro sélectionné affiche « Rejoindre la table N ». Après expiration, relance explicite sans perdre le format.
+
 Point 06 · 26 décembre 2026 — Radar permanent dans la table À proximité. Rayon 5, 20 ou 100 km en démonstration, 20 par défaut. Le salon national sans plafond ne doit remplacer le format par places qu’après validation des positions consenties et des protections contre la localisation individuelle.
 
 Point 06 · 26 décembre 2026 — Attendre seul avec une place libre, voir l’arrivée puis le départ de l’autre membre. La vue duo est conservée. Le contrôle SQL des photos Premium est appliqué. Essai Premium sur deux appareils à confirmer. Proposition d’appel réciproque en pilote isolé, sans transmission audio.

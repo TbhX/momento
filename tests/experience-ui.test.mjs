@@ -2182,7 +2182,8 @@ test('theme presence is opt-in and clears names on exit',async()=>{
   assert.equal(calls.length,0);
   const [size,choice]=d.querySelectorAll('.lobby-filters select');
   size.value='50';await size.onchange();
-  assert.equal(choice.options[1].disabled,true);choice.value='2';
+  assert.equal(choice.options[1].disabled,true);choice.value='2';choice.onchange();
+  assert.equal(d.querySelector('.theme-lobby .primary').textContent,'Rejoindre la table 2');
   d.querySelector('.theme-lobby .primary').click();
   await new Promise(r=>setTimeout(r,10));
   assert.equal(calls[0].theme,'travel');
@@ -2240,6 +2241,12 @@ test('two member screens share the same real roster across arrival and exit, nev
    v.document.querySelector('.theme-lobby .primary').click();
    for(let i=0;!v.renew&&i<100;i++)await new Promise(r=>setTimeout(r,10));
    assert.ok(v.renew,v.document.querySelector('.theme-lobby').textContent);
+   if(id===A){
+    await v.renew();
+    assert.match(v.document.querySelector('.theme-lobby [role=status]').textContent,/Table ouverte/);
+    assert.deepEqual([...v.document.querySelectorAll('.theme-lobby li')].map(li=>li.textContent),['Lou (vous)']);
+    assert.equal(v.document.querySelector('.lobby-wait').hidden,false);
+   }
   }
   const radar=devices[0].document.querySelector('.lobby-radar>span');
   assert.equal(radar.getAttribute('aria-hidden'),'true');
@@ -2265,4 +2272,33 @@ test('two member screens share the same real roster across arrival and exit, nev
   assert.equal(pc.document.querySelector('[data-table-portrait]'),null);
   assert.equal(pc.document.querySelector('.lobby-wait').hidden,false);
  }finally{for(const v of devices)v.dom.window.close();await db.close()}
+});
+
+test('empty member lobby starts solo and can restart after expiry without changing format',async()=>{
+ const v=await experience(true,{},false,'?salon=travel#table-ronde');
+ try{
+  const {window:w,document:d}=v,calls=[];
+  const original=w.setTimeout;
+  let renew;
+  w.setTimeout=(fn,ms,...args)=>ms===8000?(renew=fn,0):original(fn,ms,...args);
+  w.api=async(path,body)=>{
+   calls.push(body);
+   if(body.action==='list')return {tables:[]};
+   if(body.action==='renew')return {active:false};
+   return {active:true,names:[],number:1,capacity:100};
+  };
+  const size=d.querySelector('.lobby-filters select'),launch=d.querySelector('.theme-lobby .primary');
+  size.value='100';await size.onchange();
+  assert.equal(launch.textContent,'Lancer la table');
+  launch.click();launch.click();await new Promise(r=>setTimeout(r,10));
+  assert.equal(d.querySelector('.lobby-wait').hidden,false);
+  await renew();
+  assert.equal(d.querySelector('.theme-lobby li'),null);
+  assert.equal(launch.closest('[hidden]'),null);
+  launch.click();await new Promise(r=>setTimeout(r,10));
+  assert.deepEqual(calls.map(x=>x.action),['list','join','renew','join']);
+  assert.notEqual(calls[1].visit,calls[3].visit);
+  assert.ok(calls.every(x=>x.capacity===100&&x.number===0));
+  assert.equal(d.querySelector('.lobby-wait').hidden,false);
+ }finally{v.dom.window.close()}
 });

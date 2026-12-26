@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 26 décembre 2026 — Radar du salon À proximité
+
+Balayage continu derrière les prénoms de la table des membres, conservé au renouvellement. Version statique si les animations sont réduites. Pas de point représentant une position réelle. Les tables en ligne restent au format 20/50/100 et l’arrivée n’active pas le GPS. Le choix de 5, 20 (par défaut) ou 100 km est disponible en démonstration.
+
+Noyau serveur isolé `nearby-directory.mjs` : groupe France sans capacité fixe, pagination de 12, consentements récents, incertitude et plus petit des deux rayons, filtrage des blocages. Test local de 132 présences synthétiques, aucune mesure de charge. Avant ouverture : fournir côté serveur une zone France vérifiée, une position temporaire consentie et révocable, un ordre stable, des contrôles anti-localisation, une pagination authentifiée et un essai à deux appareils. Aucune coordonnée de membre transférée par ce changement.
+
 ## 26 décembre 2026 — Attente sur la table des membres
 
 Le propriétaire confirme que les deux participants se voient. En solo, une place libre et une consigne invitent à rester au premier plan. La prochaine arrivée déclenche un message visuel au renouvellement. Après départ du dernier voisin, retour automatique à l’attente. Pas de quota, appareil ou son. Preuve locale : deux fenêtres, arrivée et départ sur la même base isolée.

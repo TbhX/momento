@@ -194,7 +194,7 @@ test('nearby requires both fresh opt-ins and both radii including position uncer
  for(const p of [a,b]){p.location={latitude:0,longitude:0,accuracy:20,measuredAt:start,consented:true};p.preferences.radiusKm=20}
  const count=()=>planRoomRound(s).pairs.length;
  b.location.longitude=.17;assert.equal(count(),1);
- b.preferences.radiusKm=10;assert.equal(count(),0);b.preferences.radiusKm=20;
+ b.preferences.radiusKm=5;assert.equal(count(),0);b.preferences.radiusKm=20;
  b.location.accuracy=2000;assert.equal(count(),0);b.location.accuracy=0;
  b.location.longitude=.19;assert.equal(count(),0);b.location.longitude=0;
  b.location.consented=false;assert.equal(count(),0);b.location.consented=true;

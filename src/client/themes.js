@@ -168,13 +168,13 @@
  const choiceLimit=(slug,i)=>slug==='astrology'&&i===0?1:3;
  function cleanPreferences(slug,raw={}){if(!raw||typeof raw!=='object'||Array.isArray(raw))raw={};slug=get(slug).slug;const fields=preferenceFields[slug],details={};
  const menu=menus[slug];if(menu&&menu[2].includes(raw.details?.[menu[0]]))details[menu[0]]=raw.details[menu[0]];
- if(slug==='nearby'){const n=Number(raw.details?.radiusKm);details.radiusKm=[1,5,10,15,20].includes(n)?n:20}
+ if(slug==='nearby'){const n=Number(raw.details?.radiusKm);details.radiusKm=[5,20,100].includes(n)?n:20}
  if(slug==='travel')details.otherCountries=shortText(raw.details?.otherCountries,120);
  if(slug==='sport')details.otherSports=shortText(raw.details?.otherSports,120);
  if(slug==='profession')details.job=shortText(raw.details?.job);
  return{choices:fields.map(([,options],i)=>[...new Set(Array.isArray(raw.choices?.[i])?raw.choices[i]:[])].filter(x=>options.includes(x)).slice(0,choiceLimit(slug,i))),details}}
  function extraFields(slug){
-  if(slug==='nearby')return '<label>Rayon de recherche<select data-detail="radiusKm">'+[1,5,10,15,20].map(n=>'<option value="'+n+'">'+n+' km</option>').join('')+'</select></label><p>Votre position reste sur cet appareil. Les lieux des profils sont fictifs.</p><button type="button" class="secondary" data-nearby-locate>Utiliser ma position</button><button type="button" class="text-button" data-nearby-clear hidden>Oublier ma position</button><p role="status" data-nearby-status>Position requise pour ce salon.</p>';
+  if(slug==='nearby')return '<label>Rayon de recherche<select data-detail="radiusKm">'+[5,20,100].map(n=>'<option value="'+n+'">'+n+' km</option>').join('')+'</select></label><p>Votre position reste sur cet appareil. Les lieux des profils sont fictifs.</p><button type="button" class="secondary" data-nearby-locate>Utiliser ma position</button><button type="button" class="text-button" data-nearby-clear hidden>Oublier ma position</button><p role="status" data-nearby-status>Position requise pour ce salon.</p>';
   const custom={
    travel:['otherCountries','Une ville à évoquer en duo (hors filtre)','Kyoto, Dakar…',120],
    sport:['otherSports','Autre sport','Surf, escrime…',120],
@@ -506,7 +506,7 @@
   slug=get(slug).slug;
   const fields=preferenceFields[slug],panel=document.createElement('details');
   const ready=()=>panel.isConnected&&isActive();
-  const hint=({nearby:'Radar et carte · 1 à 20 km',astrology:'Comparer les 12 signes',travel:'Choisir jusqu’à trois drapeaux',culture:'Cinéma, livres, musées…',sport:'Trouver un sport en commun',profession:'Créer, aider, entreprendre…',random:'Tirer une idée de sortie'})[slug]||'Pour lancer la conversation';
+  const hint=({nearby:'Radar et carte · 5, 20 ou 100 km',astrology:'Comparer les 12 signes',travel:'Choisir jusqu’à trois drapeaux',culture:'Cinéma, livres, musées…',sport:'Trouver un sport en commun',profession:'Créer, aider, entreprendre…',random:'Tirer une idée de sortie'})[slug]||'Pour lancer la conversation';
   panel.className='theme-preferences theme-'+slug;
   const extras=extraMenu(slug)+extraFields(slug);
   const controls=extras?'<div class="theme-specific-fields">'+extras+'</div>':'';

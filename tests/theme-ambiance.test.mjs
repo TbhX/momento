@@ -136,7 +136,7 @@ test('one Spotify field handles playlist links without replacing the song or cop
 test('local fields apply immediately, respect length and render the summary as plain text',async()=>{
  const {w,mount}=await preferencesView();
  try{
-  for(const [slug,key,value] of [['nearby','radiusKm','10'],['travel','otherCountries','Pérou'],['sport','otherSports','Escrime'],['profession','job','Artisan']]){
+  for(const [slug,key,value] of [['nearby','radiusKm','100'],['travel','otherCountries','Pérou'],['sport','otherSports','Escrime'],['profession','job','Artisan']]){
    let saved;const p=mount(slug,{onSave:v=>saved=v});
    const field=p.querySelector('[data-detail='+key+']');field.value=value;
    field.dispatchEvent(new w.Event(field.tagName==='SELECT'?'change':'input',{bubbles:true}));

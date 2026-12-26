@@ -383,3 +383,19 @@ section.theme-lobby{margin:clamp(8px,3vh,36px) auto;width:min(480px,100%);box-si
  .theme-lobby .lobby-pair:has(li:only-child)::after{animation:lobby-breathe 2.4s ease-in-out infinite alternate}
  @keyframes lobby-breathe{to{box-shadow:0 0 0 6px #cc9bd441}}
 }
+
+/* The scanner is decorative. Seat positions are never geographic coordinates. */
+.theme-lobby[data-room-theme=nearby]{background:linear-gradient(145deg,#fff1f7,#f3f5ff 48%,#ddf8f2)}
+.theme-lobby[data-room-theme=nearby] h1{letter-spacing:-.035em;word-spacing:.06em}
+.lobby-radar{position:relative;isolation:isolate;display:grid;place-items:center;min-height:min(34dvh,310px);margin:10px auto}
+.lobby-radar:has(ul:empty){display:none}
+.lobby-radar>span{position:absolute;z-index:-1;pointer-events:none;width:min(100%,34dvh,310px);aspect-ratio:1;border-radius:50%;border:1px solid #68bcb878;box-shadow:0 0 0 7px #ffffff80,0 12px 35px #45898624,inset 0 0 30px #c7eeee;background:linear-gradient(90deg,transparent 49.7%,#77a9b74a 50%,transparent 50.3%),linear-gradient(transparent 49.7%,#77a9b74a 50%,transparent 50.3%),repeating-radial-gradient(circle,#ffffff21 0 calc(11.7% - 1px),#549da455 11.7%),linear-gradient(130deg,#f9e3f2,#ddedfc 48%,#cbf3e7)}
+.lobby-radar>span:before,.lobby-radar>span:after{content:"";position:absolute;inset:0;border-radius:50%}
+.lobby-radar>span:before{background:conic-gradient(transparent 0deg 270deg,#52c8bd45 353deg,#219b99a6 359deg,transparent 360deg)}
+.lobby-radar>span:after{inset:48%;background:#237f79;box-shadow:0 0 0 5px #fff9,0 0 0 10px #48b8aa40}
+.theme-lobby .lobby-radar .lobby-pair{background:none;margin:0}
+.theme-lobby .lobby-radar ul{width:100%;box-sizing:border-box}
+@media(prefers-reduced-motion:no-preference){
+ .lobby-radar>span:before{animation:lobby-scan 6s linear infinite}
+ @keyframes lobby-scan{to{transform:rotate(1turn)}}
+}

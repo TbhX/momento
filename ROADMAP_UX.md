@@ -4,6 +4,8 @@ Référence du 20 décembre 2026. À lire avec ROADMAP_PRODUCTION.md avant chaqu
 
 ## Ordre de livraison
 
+Point 06 · 26 décembre 2026 — Radar permanent dans la table À proximité. Rayon 5, 20 ou 100 km en démonstration, 20 par défaut. Le salon national sans plafond ne doit remplacer le format par places qu’après validation des positions consenties et des protections contre la localisation individuelle.
+
 Point 06 · 26 décembre 2026 — Attendre seul avec une place libre, voir l’arrivée puis le départ de l’autre membre. La vue duo est conservée. Les photos Premium nécessitent le nouveau contrôle SQL en attente. Proposition d’appel réciproque en pilote isolé, sans transmission audio.
 
 Point 06 · 26 décembre 2026 — Correction après essai : la table des membres est désormais la destination normale du thème après connexion. Aucune liste fictive derrière le panneau. Le choix « Essayer la démo · profils fictifs » lance la répétition séparément. Rejoindre explicitement la même table depuis deux comptes reste nécessaire.

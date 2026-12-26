@@ -665,13 +665,20 @@ function renderThemeLobby(){
   const [join,exit]=panel.querySelectorAll('button'),status=panel.querySelector('[role=status]'),list=panel.querySelector('ul');
   const visit=crypto.randomUUID();
   let stopped=false,timer,started=false,previousCount=0,signature='',openPortrait=null;
+  if(theme.slug==='nearby'){
+   const radar=document.createElement('div');
+   radar.className='lobby-radar';
+   const scan=document.createElement('span');
+   scan.setAttribute('aria-hidden','true');
+   list.before(radar);radar.append(scan,list);
+  }
   const notice=document.createElement('div');
   notice.className='lobby-arrival';notice.setAttribute('role','status');notice.hidden=true;
-  list.before(notice);
+  status.after(notice);
   const waiting=document.createElement('div');
   waiting.className='lobby-wait';waiting.hidden=true;
   waiting.textContent='Votre place est gardée. Laissez cette page visible pour être prévenu dès la prochaine arrivée.';
-  list.after(waiting);
+  (panel.querySelector('.lobby-radar')||list).after(waiting);
   function hidePortrait(){
    if(openPortrait)document.querySelector('#modal [data-table-portrait]')?.closest('dialog')?.close();
    document.querySelector('#modal [data-table-portrait]')?.remove();
@@ -760,6 +767,7 @@ function renderThemeLobby(){
     if(!data.active){status.textContent='Présence terminée. Revenez sur la table pour la rejoindre.';clearRoster();return}
     const names=data.names;
     panel.querySelector('p').textContent='Pour vous retrouver, choisissez '+theme.label+' · '+data.capacity+' places · Table '+data.number+'.';
+    if(theme.slug==='nearby')panel.querySelector('p').textContent='Table de '+data.capacity+' places · Radar décoratif, sans localisation.';
     list.classList.toggle('lobby-pair',names.length<2);
     panel.querySelector('h1').textContent=theme.label+' · Table '+data.number;
     const next=JSON.stringify([names,data.premium,data.portraits]);

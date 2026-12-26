@@ -2229,7 +2229,7 @@ test('two member screens share the same real roster across arrival and exit, nev
    await db.query('insert into auth.sessions(id,user_id) values($1,$1)',[id]);
    await db.query("insert into public.profiles(id,display_name,age,city,terms_version,privacy_version) values($1,$2,28,'Paris','test','test')",[id,name]);
    const origin='https://momento.example';
-   const v=await experience(true,{},false,'?salon=travel#table-ronde',{intercept(path,options){
+   const v=await experience(true,{},false,'?salon=nearby#table-ronde',{intercept(path,options){
     if(path==='/api/me')return Response.json({accountRef:id,persistence:'supabase',profile:{name,age:28,city:'Paris',gender:'unspecified'}});
     if(path==='/api/service/community/lobby')return supabaseCommunityAPI(new Request(origin+path,{method:options.method,headers:{...options.headers,Origin:origin},body:options.body}),{},{origin,readJSON:r=>r.json(),context:{supabase:{rpc:async(fn,args)=>({data:await db.transaction(async tx=>{await actor(tx,id);return rpc(tx,fn,Object.values(args))})})}}});
    }});
@@ -2241,6 +2241,8 @@ test('two member screens share the same real roster across arrival and exit, nev
    for(let i=0;!v.renew&&i<100;i++)await new Promise(r=>setTimeout(r,10));
    assert.ok(v.renew,v.document.querySelector('.theme-lobby').textContent);
   }
+  const radar=devices[0].document.querySelector('.lobby-radar>span');
+  assert.equal(radar.getAttribute('aria-hidden'),'true');
   const [pc,phone]=devices,roster=v=>Array.from(v.document.querySelectorAll('.theme-lobby li'),x=>x.firstChild.textContent);
   assert.equal(pc.document.querySelector('.lobby-wait').hidden,false);
   assert.equal(phone.document.querySelector('.lobby-photo')?.textContent,'✧ Photo Premium');
@@ -2248,6 +2250,7 @@ test('two member screens share the same real roster across arrival and exit, nev
   assert.deepEqual(roster(phone),['Ali (vous)','Lou']);
   await pc.renew();
   assert.deepEqual(roster(pc),['Lou (vous)','Ali']);
+  assert.equal(pc.document.querySelector('.lobby-radar>span'),radar);
   assert.match(pc.document.querySelector('.lobby-arrival').textContent,/Ali vient/);
   assert.equal(pc.document.querySelector('.lobby-wait').hidden,true);
   await db.query("insert into public.entitlements(user_id,environment,kind,ends_at) values($1,'test','premium',now()+interval '1 day')",[A]);

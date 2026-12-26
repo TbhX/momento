@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 26 décembre 2026 — Retrouver les membres à la même table
+
+La fiche membre demande les trois premières pages de disponibilités du thème (20/50/100) et propose une table occupée non complète par format. Contrôle toutes les 15 secondes sur le choix initial visible ; arrêt au choix manuel, à l’entrée, au départ ou en cas d’erreur. Le serveur arbitre toujours les places. À table : renouvellement après 4 secondes en solo, 8 à plusieurs. Masquer la page retire toujours la présence ; au retour, le format est conservé et la relance reste explicite. Les comptes simplement connectés ne sont pas exposés.
+
+Deux fenêtres locales avec Worker et PGlite : choix de 50 places puis entrée depuis une autre fenêtre configurée par défaut à 20, prénoms, messages et départ. Chromium avec API simulée (390 × 760 et 1366 × 768) : les deux prénoms sont visibles sans Premium. Pas de modification SQL. Essai sur deux appareils physiques avec comptes distincts à confirmer.
+
 ## 26 décembre 2026 — Chat rapide dès l’attente
 
 Quatre messages prédéfinis, un seul visible par membre, retirable, sans historique. Visibilité identique à celle du prénom, renouvelée toutes les huit secondes. Carte stylisée de France métropolitaine et radar sans position. À table, le badge suit la réponse du serveur, la consultation des tarifs ne quitte pas la table. Délai réseau limité à 12 secondes.

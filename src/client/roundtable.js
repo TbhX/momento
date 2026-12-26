@@ -650,7 +650,7 @@ function tableSyncThemeMoment(f){
 }
 
 let closeThemeLobby=null;
-function renderThemeLobby(){
+function renderThemeLobby(resume=null){
  if(!accountReady)return;
  leaveLiveRoom();stop();page='table';publicView='member';syncExperienceShell('member');setExperiencePage(page);
  const theme=MomentoThemes.get(MomentoThemes.selected()),owner=accountReference;
@@ -678,9 +678,9 @@ function renderThemeLobby(){
   status.after(notice);
   const waiting=document.createElement('div');
   waiting.className='lobby-wait';waiting.hidden=true;
-  waiting.textContent='En attente des participants. Gardez cette page visible pour voir les arrivées.';
+  waiting.textContent='En attente des participants. Gardez cette page visible. Les autres membres doivent lancer la même table.';
   (panel.querySelector('.lobby-radar')||list).after(waiting);
-  const phrases={hello:'👋 Bonjour !',welcome:'✨ Bienvenue !',coffee:'☕ On discute ?',wave:'😊 Ça va ?'};
+  const phrases={hello:'Bonjour !',welcome:'Bienvenue !',coffee:'On discute ?',wave:'Ça va ?'};
   const chat=document.createElement('section');
   chat.hidden=true;chat.className='lobby-chat';
   chat.innerHTML='<strong>Chat de la table</strong><div role="status"></div><div class="lobby-replies"></div><small>Votre dernier message reste visible à cette table pendant votre présence.</small>';
@@ -726,7 +726,7 @@ function renderThemeLobby(){
     missing.textContent='Pas de photo disponible';seat.append(missing);return seat;
    }
    const photo=document.createElement('button');photo.type='button';photo.className='lobby-photo';
-   photo.textContent=key?'Voir la photo':'✧ Photo Premium';
+   photo.textContent=key?'Voir la photo':'Photo Premium';
    photo.setAttribute('aria-label',photo.textContent+' · '+name);
    photo.onclick=()=>{
     if(!currentMember()||!seat.isConnected||document.hidden)return;
@@ -766,14 +766,53 @@ function renderThemeLobby(){
   status.before(filters);
   const [size,choice]=filters.querySelectorAll('select'),browse=filters.querySelector('button');
   const intro=panel.querySelector('p').textContent;
+  const occupied=document.createElement('div');
+  occupied.className='lobby-open-tables';
+  filters.prepend(occupied);
+  const formats=[20,50,100];
+  if(formats.includes(resume))size.value=String(resume);
+  if(resume)status.textContent='Votre présence a été interrompue en quittant la page. Relancez la table pour redevenir visible.';
   browse.before(join);
   function updateLaunch(){
    join.textContent=choice.value==='0'?'Lancer la table':'Rejoindre la table '+choice.value;
   }
   choice.onchange=updateLaunch;
-  let cursor=0,sequence=0;
+  let cursor=0,sequence=0,discoveryTimer;
   const send=(action,number=Number(choice.value))=>api('/community/lobby',{theme:theme.slug,action,visit,capacity:Number(size.value),number});
+  async function discover(){
+   if(stopped||started||document.hidden||!currentMember())return;
+   clearTimeout(discoveryTimer);
+   const ticket=++sequence;
+   const batches=await Promise.allSettled(formats.map(capacity=>api('/community/lobby',{theme:theme.slug,action:'list',visit,capacity,number:0})));
+   if(ticket!==sequence||started||stopped||!currentMember()||document.hidden)return;
+   if(batches.every(b=>b.status==='fulfilled'))discoveryTimer=setTimeout(()=>{
+    if(!occupied.contains(document.activeElement)&&ticket===sequence)void discover();
+   },15000);
+   occupied.replaceChildren();
+   for(const [index,batch] of batches.entries()){
+    if(batch.status!=='fulfilled'||!Array.isArray(batch.value?.tables))continue;
+    const capacity=formats[index];
+    const table=batch.value.tables.find(t=>Number.isInteger(t.number)&&t.number>0&&t.occupied>0&&t.occupied<capacity);
+    if(!table)continue;
+    const button=document.createElement('button');
+    button.type='button';button.className='secondary';
+    button.textContent='Rejoindre la table '+table.number+' · '+table.occupied+'/'+capacity+' places occupées';
+    button.onclick=()=>{
+     if(!button.isConnected||started||document.hidden||!currentMember())return;
+     size.value=String(capacity);choice.length=1;
+     choice.add(new Option('Table '+table.number,String(table.number),true,true));
+     updateLaunch();join.click();
+    };
+    occupied.append(button);
+   }
+   if(occupied.childElementCount){
+    const heading=document.createElement('strong');
+    heading.textContent='Déjà à table · '+theme.label;
+    occupied.prepend(heading);
+   }
+  }
   async function loadTables(reset=false){
+   clearTimeout(discoveryTimer);occupied.replaceChildren();
    const current=++sequence;
    if(reset){cursor=0;choice.length=1;updateLaunch()}
    browse.disabled=true;status.textContent='Recherche des tables…';
@@ -796,7 +835,7 @@ function renderThemeLobby(){
   browse.onclick=()=>loadTables(!cursor);
   function close(){
    if(stopped)return;
-   stopped=true;clearTimeout(timer);clearRoster();
+   stopped=true;clearTimeout(timer);clearTimeout(discoveryTimer);clearRoster();
    document.removeEventListener('visibilitychange',visibility);
    window.removeEventListener('pagehide',visibility);
    closeThemeLobby=null;
@@ -806,7 +845,10 @@ function renderThemeLobby(){
   function visibility(event){
    if((document.hidden||event.type==='pagehide')&&started){
     close();
-    if(accountReady&&accountReference===owner&&page==='table')renderThemeLobby();
+    if(accountReady&&accountReference===owner&&page==='table')renderThemeLobby(Number(size.value));
+   }else if(!started&&event.type==='visibilitychange'){
+    if(document.hidden){sequence++;occupied.replaceChildren();browse.disabled=false}
+    else if(choice.value==='0')void discover();
    }
   }
   function resetLaunch(message){
@@ -816,7 +858,7 @@ function renderThemeLobby(){
    visit=crypto.randomUUID();started=false;previousCount=0;
    filters.hidden=false;join.hidden=false;choice.length=1;cursor=0;browse.disabled=false;
    demo.hidden=false;exit.textContent='Changer de thème';browse.textContent='Actualiser les tables';
-   updateLaunch();status.textContent=message;join.focus();
+   occupied.replaceChildren();updateLaunch();status.textContent=message;join.focus();
   }
   async function refresh(action){
    try{
@@ -845,7 +887,7 @@ function renderThemeLobby(){
      list.replaceChildren(...[self?self+' (vous)':'Vous',...names].map((name,index)=>seatFor(name,index,data)));
      previousCount=names.length;signature=next;
     }else notice.hidden=true;
-    timer=setTimeout(()=>refresh('renew'),8000);
+    timer=setTimeout(()=>refresh('renew'),names.length?8000:4000);
    }catch(error){
     if(!stopped&&currentMember()){
      if(![401,403,429].includes(error.status))void send('leave').catch(()=>{});
@@ -860,11 +902,12 @@ function renderThemeLobby(){
   }
   join.onclick=()=>{
    if(stopped||started||document.hidden||!currentMember())return;
-   sequence++;started=true;demo.hidden=true;filters.hidden=true;join.hidden=true;exit.textContent='Quitter la table';exit.focus();
+   clearTimeout(discoveryTimer);sequence++;started=true;demo.hidden=true;filters.hidden=true;join.hidden=true;exit.textContent='Quitter la table';exit.focus();
    status.textContent='Connexion…';void refresh('join');
   };
   closeThemeLobby=close;
-  exit.onclick=()=>{if(currentMember())go(started?'table':'tablePreview')};
+  exit.onclick=()=>{if(currentMember())go('tablePreview')};
   document.addEventListener('visibilitychange',visibility);
   window.addEventListener('pagehide',visibility);
+  void discover();
 }

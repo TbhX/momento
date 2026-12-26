@@ -4,6 +4,8 @@ Référence du 20 décembre 2026. À lire avec ROADMAP_PRODUCTION.md avant chaqu
 
 ## Ordre de livraison
 
+Point 06 · 26 décembre 2026 — Raccourcis vers la première table occupée non complète de chaque format, avant placement manuel. Affichage des prénoms après entrée seulement. Messages rapides sans emojis.
+
 Point 06 · 26 décembre 2026 — Chat rapide ouvert dès la première présence, attente explicite, carte stylisée et radar pour À proximité. Le portefeuille affiche les renseignements Premium sans quitter la table. À vérifier sur deux appareils.
 
 Point 06 · 26 décembre 2026 — Depuis la fiche du thème, lancer la table sans attendre une deuxième personne. Le placement automatique privilégie les places libres du format choisi. Un numéro sélectionné affiche « Rejoindre la table N ». Après expiration, relance explicite sans perdre le format.

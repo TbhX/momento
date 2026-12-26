@@ -423,3 +423,7 @@ section.theme-lobby{margin:clamp(8px,3vh,36px) auto;width:min(480px,100%);box-si
  .theme-lobby .lobby-chat:not([hidden]){gap:4px;padding:8px}
  .theme-lobby .lobby-chat [role=status]{font-size:13px}
 }
+
+.lobby-open-tables:empty{display:none}
+.lobby-open-tables:not(:empty){display:grid;gap:6px;padding:10px;border-radius:18px;background:#ffffffab;color:#285d57;font-size:14px}
+.lobby-open-tables .secondary{white-space:normal;color:#245651;background:#e6f7f1;border:1px solid #bdded9;font-size:14px}

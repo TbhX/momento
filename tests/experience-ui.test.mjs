@@ -6,7 +6,7 @@ const root=new URL('../src/client/',import.meta.url);
 async function experience(member=false,authSettings={},administrator=false,initialHash='',preferences={}){
  const html=await readFile(new URL('index.html',root),'utf8'),dom=new JSDOM(html,{url:'https://momento.example/'+initialHash,runScripts:'outside-only',pretendToBeVisual:true}),{window}=dom,calls=[];
  window.scrollTo=()=>{};window.HTMLMediaElement.prototype.play=()=>Promise.resolve();window.HTMLMediaElement.prototype.pause=()=>{};window.HTMLDialogElement.prototype.showModal=function(){this.open=true};window.HTMLDialogElement.prototype.close=function(){this.open=false;this.onclose?.()};const media=new Map();window.matchMedia=query=>{if(!media.has(query))media.set(query,{matches:query.includes('reduced-motion')?preferences.reduced!==false:preferences.mobile===true,listeners:new Set(),listener(){for(const fn of [...this.listeners])fn()},addEventListener(type,listener){this.listeners.add(listener)},removeEventListener(type,listener){this.listeners.delete(listener)}});return media.get(query)};window.HTMLElement.prototype.scrollIntoView=()=>{};
- window.fetch=async(path,options={})=>{calls.push(path);const intercepted=preferences.intercept?.(path,options);if(intercepted)return intercepted;if(path==='/confidentialite.html')return new Response(await readFile(new URL('confidentialite.html',root),'utf8'));if(path==='/api/auth/config')return Response.json({mode:'supabase',configured:true,providers:[],sms:false,email:false,emailSignup:false,emailMode:'basic',emailRecovery:false,recovery:false,...authSettings});if(path==='/api/me')return member?Response.json({accountRef:'qa-only',persistence:'supabase',profile:member==='incomplete'?null:{name:'<img src=x onerror=alert(1)>',age:29,city:'Paris',gender:preferences.gender||'unspecified'}}):Response.json({error:'authentication_required'},{status:401});if(path.startsWith('/api/service/community/page'))return Response.json({items:[],hasMore:false,next:null});if(path==='/api/service/hosted/joined')return Response.json({items:[],hasMore:false,next:null});if(path==='/api/service/hosted')return Response.json({premium:false,includedAvailable:false,credits:0,publishingEnabled:false,rooms:[]});if(path==='/api/service/community/overview')return Response.json({memberId:'00000000-0000-4000-8000-000000000001',themes:[],rooms:[],friends:[],requests:[],invitations:[],presence:null,admissionsEnabled:false});if(path.startsWith('/api/service/admin?'))return Response.json({role:'admin',counts:{members:1,rooms:7,openReports:0,suspended:0},reports:[],audit:[],hasMore:false});if(path==='/api/service/admin/test-access')return administrator?Response.json({simulationOnly:true,unlimitedCredits:true,realSessions:false,paymentsEnabled:false}):Response.json({error:'admin_required'},{status:403});if(path==='/api/service/status')return Response.json({admin:administrator,moderator:administrator,premium:false,dailyLimit:1,used:0,bookingLimit:1,readiness:{enabled:false}});throw Error('Unexpected API call '+path)};
+ window.fetch=async(path,options={})=>{calls.push(path);const intercepted=preferences.intercept?.(path,options);if(intercepted)return intercepted;if(path==='/confidentialite.html')return new Response(await readFile(new URL('confidentialite.html',root),'utf8'));if(path==='/api/auth/config')return Response.json({mode:'supabase',configured:true,providers:[],sms:false,email:false,emailSignup:false,emailMode:'basic',emailRecovery:false,recovery:false,...authSettings});if(path==='/api/me')return member?Response.json({accountRef:'qa-only',persistence:'supabase',profile:member==='incomplete'?null:{name:'<img src=x onerror=alert(1)>',age:29,city:'Paris',gender:preferences.gender||'unspecified'}}):Response.json({error:'authentication_required'},{status:401});if(path==='/api/service/community/lobby'&&JSON.parse(options.body).action==='list')return Response.json({tables:[]});if(path.startsWith('/api/service/community/page'))return Response.json({items:[],hasMore:false,next:null});if(path==='/api/service/hosted/joined')return Response.json({items:[],hasMore:false,next:null});if(path==='/api/service/hosted')return Response.json({premium:false,includedAvailable:false,credits:0,publishingEnabled:false,rooms:[]});if(path==='/api/service/community/overview')return Response.json({memberId:'00000000-0000-4000-8000-000000000001',themes:[],rooms:[],friends:[],requests:[],invitations:[],presence:null,admissionsEnabled:false});if(path.startsWith('/api/service/admin?'))return Response.json({role:'admin',counts:{members:1,rooms:7,openReports:0,suspended:0},reports:[],audit:[],hasMore:false});if(path==='/api/service/admin/test-access')return administrator?Response.json({simulationOnly:true,unlimitedCredits:true,realSessions:false,paymentsEnabled:false}):Response.json({error:'admin_required'},{status:403});if(path==='/api/service/status')return Response.json({admin:administrator,moderator:administrator,premium:false,dailyLimit:1,used:0,bookingLimit:1,readiness:{enabled:false}});throw Error('Unexpected API call '+path)};
  const files=['domain.js','notices.js','room-format.js','app.js','navigation.js','auth.js','public-seo.js','home-motion.js','proximity.js','themes.js','home.js','account.js','security.js','palette.js','media.js','shop-model.js','conversation-model.js','salon-model.js','salon.js','call-ui.js','shop.js','salon-photos.js','room-seats.js','community.js','hosted-rooms.js','live.js','admin.js','call-moments.js','call-reactions.js','call-setup.js','call-session-ui.js','call-demo.js','music-room.js','roundtable.js'];
  const scripts=await Promise.all(files.map(file=>readFile(new URL(file,root),'utf8')));
  window.ownAvatarMarkup=className=>'<span class="'+className+'">M</span>';window.refreshOwnAvatars=()=>{};window.setupInstall=()=>{};window.profileAppearanceMarkup=()=>'';window.eval(scripts.join("\n")+"\nwindow.openScheduledFixture=()=>{hostedInvitation={id:'scheduled',opensAt:new Date(Date.now()+600000).toISOString(),closesAt:new Date(Date.now()+4200000).toISOString(),capacity:20};tableDemoOpen('music','scheduled')};window.cleanState=()=>state;window.ready=()=>accountReady;window.setReady=(v)=>{accountReady=v};window.route=()=>page;window.navigation=MomentoNavigation;window.salonRehearsal=()=>salonState;window.callRehearsal=()=>callDemoFlow?.state;window.callWallet=()=>salonState?.shop;window.callPeerWallet=()=>callDemoFlow?.peerWallet;window.setCallCredit=(n)=>{salonState.shop.videoCredits=n};window.setCallPremium=(v)=>{salonState.premium=v};window.callVisits=()=>salonState?.visits;window.elapseCall=(seconds,pulse=true)=>{callDemoFlow.wallStart+=seconds*1000;if(pulse)callDemoPulse(callDemoFlow)};window.pauseCallClock=()=>clearInterval(callDemoFlow.clock);window.privateData=()=>({communityData,liveStatus,adminReports:adminReportCache.size});");
@@ -2236,9 +2236,18 @@ test('two member screens share the same real roster across arrival and exit, nev
    }});
    devices.push(v);
    const original=v.window.setTimeout;
-   v.window.setTimeout=(fn,ms,...args)=>ms===8000?(v.renew=fn,0):original(fn,ms,...args);
+   v.window.setTimeout=(fn,ms,...args)=>(ms===4000||ms===8000)?(v.renew=fn,0):original(fn,ms,...args);
    assert.equal(v.document.querySelector('.roundtable-demo,.member-table,.table-seat'),null);
-   v.document.querySelector('.theme-lobby .primary').click();
+   if(id===A){
+    const format=v.document.querySelector('.lobby-filters select');
+    format.value='50';await format.onchange();
+    v.document.querySelector('.theme-lobby .primary').click();
+   }else{
+    for(let i=0;!v.document.querySelector('.lobby-open-tables button')&&i<100;i++)await new Promise(r=>setTimeout(r,10));
+    const occupied=v.document.querySelector('.lobby-open-tables button');
+    assert.match(occupied.textContent,/1\/50/);
+    occupied.click();
+   }
    for(let i=0;!v.renew&&i<100;i++)await new Promise(r=>setTimeout(r,10));
    assert.ok(v.renew,v.document.querySelector('.theme-lobby').textContent);
    if(id===A){
@@ -2256,7 +2265,7 @@ test('two member screens share the same real roster across arrival and exit, nev
   assert.equal(radar.getAttribute('aria-hidden'),'true');
   const [pc,phone]=devices,roster=v=>Array.from(v.document.querySelectorAll('.theme-lobby li'),x=>x.firstChild.textContent);
   assert.equal(pc.document.querySelector('.lobby-wait').hidden,false);
-  assert.equal(phone.document.querySelector('.lobby-photo')?.textContent,'✧ Photo Premium');
+  assert.equal(phone.document.querySelector('.lobby-photo')?.textContent,'Photo Premium');
   assert.equal(phone.document.querySelector('img[src*="/api/profile-photo/table/"]'),null);
   assert.deepEqual(roster(phone),['Ali (vous)','Lou']);
   assert.match(phone.document.querySelector('.lobby-message').textContent,/Bonjour/);
@@ -2294,7 +2303,7 @@ test('empty member lobby starts solo and can restart after expiry without changi
   const {window:w,document:d}=v,calls=[];
   const original=w.setTimeout;
   let renew;
-  w.setTimeout=(fn,ms,...args)=>ms===8000?(renew=fn,0):original(fn,ms,...args);
+  w.setTimeout=(fn,ms,...args)=>(ms===4000||ms===8000)?(renew=fn,0):original(fn,ms,...args);
   w.api=async(path,body)=>{
    calls.push(body);
    if(body.action==='list')return {tables:[]};

@@ -2173,17 +2173,21 @@ test('staying in a private extension invalidates its previous leave button',asyn
  }finally{w.close()}
 });
 
-test('QR demo shares just the theme and preserves a selectable link on failure',async()=>{
+test('theme presence is opt-in and clears names on exit',async()=>{
  const v=await experience(true,{},false,'?salon=travel#table-ronde');
  try{
-  const {window:w,document:d}=v,phone=d.querySelector('.invitation-phone');
-  const url=w.location.origin+'/?salon=travel#table-ronde';
-  assert.equal(phone.querySelector('input').value,url);
-  w.loadInvitationQR=async()=>{throw Error('offline')};
-  phone.open=true;await new Promise(r=>setTimeout(r,20));
-  assert.match(phone.textContent,/indépendantes/);
-  assert.match(phone.textContent,/indisponible/);
-  assert.equal(phone.querySelector('input').value,url);
+  const {window:w,document:d}=v,calls=[];
+  w.api=async(path,body)=>{calls.push(body);return {active:true,names:['<Ali>']}};
+  d.querySelector('.theme-lobby-open').click();
+  assert.equal(calls.length,0);
+  d.querySelector('.theme-lobby .primary').click();
+  await new Promise(r=>setTimeout(r,10));
+  assert.equal(calls[0].theme,'travel');
+  assert.equal(d.querySelector('.theme-lobby li:last-child').textContent,'<Ali>');
+  d.querySelector('.theme-lobby .text-button').click();
+  assert.equal(d.querySelector('.theme-lobby'),null);
+  assert.deepEqual(calls.map(x=>x.action),['join','leave']);
+  assert.equal(calls[0].visit,calls[1].visit);
  }finally{v.dom.window.close()}
 });
 

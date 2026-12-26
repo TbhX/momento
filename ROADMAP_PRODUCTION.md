@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 26 décembre 2026 — Présences par thème sans QR
+
+Deux comptes avec profil peuvent choisir le même thème, ouvrir « Voir les membres en ligne » puis rejoindre volontairement la table. Le panneau affiche uniquement le premier mot du nom des autres membres visibles (19 au maximum), sans identifiant, photo ni profil fictif. Une seule table par compte. Actualisation toutes les 8 secondes après réponse ; départ à la fermeture ou au masquage, expiration serveur après 25 secondes sans renouvellement. Ce salon thématique est partagé par les membres qui le rejoignent, pas privé entre deux appareils.
+
+718 tests locaux et build Pages réussis, audit production sans avis connu. PGlite sur déclarations et historique avec rejeu : deux sessions simulées, séparation des thèmes, sortie tardive, expiration, blocage réciproque, MFA et révocation. DOM : consentement, affichage texte et départ. Migration 18 appliquée, RLS et droits relus. Admissions, publication et prolongations restent fermées. Aucun appel ni débit. À vérifier : présence et départ sur PC et téléphone avec deux comptes distincts, puis audio du binôme en préproduction.
+
 ## 24 décembre 2026 — Deux confirmations pour un duo (étape 06, développement isolé)
 
 Après admission audio gratuite, le formulaire de présence transmet uniquement les genres recherchés, intentions et bornes d’âge. Le Worker du pilote réutilise la session membre. Le SQL vérifie le salon ouvert, la présence et le mode test ; il refuse de remplacer une session récente ou d’effacer des choix musicaux. Réponse limitée à la confirmation, médias désactivés. Aucun quota consommé par cette étape.

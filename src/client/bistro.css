@@ -353,3 +353,14 @@
  .member-table #memberSeats img,.member-table #tablePhotos img{animation:member-arrival .18s ease-out}
  @keyframes member-arrival{from{opacity:.55;scale:.94}}
 }
+
+.theme-lobby-open.secondary{display:block;margin:0 auto 12px;min-height:44px;background:#e1faf0;color:#155843;border:1px solid #a2dfcb}
+.roundtable-demo:not([data-wish-preview=true]) .theme-lobby-open{display:none}
+dialog.theme-lobby{width:min(410px,92vw);box-sizing:border-box;max-height:88dvh;overflow:auto;text-align:center;border:0;border-radius:28px;padding:24px;color:#422e51;background:linear-gradient(135deg,#fff1f6,#eff7ff);box-shadow:0 20px 70px #33163b42}
+.theme-lobby::backdrop{background:#29183199;backdrop-filter:blur(8px)}
+.theme-lobby p,.theme-lobby [role=status]{font-size:14px;line-height:1.5}
+.theme-lobby ul{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0;list-style:none}
+.theme-lobby li{max-width:100%;overflow-wrap:anywhere;padding:10px 14px;border-radius:22px;background:white;box-shadow:0 3px 12px #50346212}
+.theme-lobby li:before{content:'●';color:#198265;margin-right:6px}
+.theme-lobby button{width:100%;min-height:44px}
+.theme-lobby button[hidden]{display:none}

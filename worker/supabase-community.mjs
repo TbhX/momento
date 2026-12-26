@@ -32,6 +32,13 @@ export function communityPageArguments(params){
 }
 export async function supabaseCommunityAPI(request,env,{context,origin,readJSON}){
  const path=new URL(request.url).pathname.slice('/api/service'.length);
+ if(path==='/community/lobby'){
+  mutation(request,origin);
+  const body=await readJSON(request);
+  if(!body||Object.keys(body).length!==3||!['join','renew','leave'].includes(body.action)||
+   !['music','nearby','culture','travel','astrology','sport','profession','random'].includes(body.theme))throw accountFailure('invalid_request',400);
+  return Response.json(await rpc(context.supabase,'theme_lobby_action',{p_theme:body.theme,p_action:body.action,p_visit:identifier(body.visit)}));
+ }
  if(path==='/community/seats'){
   if(request.method!=='GET')throw accountFailure('method_not_allowed',405);
   const params=new URL(request.url).searchParams;

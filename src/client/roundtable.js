@@ -344,12 +344,7 @@ function roundtableMount(f){
  nav.innerHTML='<small data-step-label role="status"></small><button type="button" class="secondary" data-wish-next>Continuer →</button><button type="button" class="text-button" data-wish-back>← Mes envies</button>';
  preflight.append(nav);nav.before($('#tablePreferenceError'));
  if(!f.table.roomId&&MomentoThemes.catalog.some(item=>item.slug===theme.slug)){
-  const url=location.origin+'/?salon='+encodeURIComponent(theme.slug)+'#table-ronde';
-  const phone=invitationPhone(nav,url,'Scannez pour essayer le même thème avec un autre compte. Les deux démos sont indépendantes : vous ne vous verrez pas et ne vous entendrez pas.',()=>callDemoAlive(f)&&accountReady&&f.state.phase==='preview');
-  const link=document.createElement('input');
-  link.readOnly=true;link.value=url;link.setAttribute('aria-label','Lien de la démonstration');
-  link.addEventListener('click',()=>link.select());
-  phone.append(link);
+  mountThemeLobby(f,theme,preparation);
  }
  const closed=document.createElement('section');closed.className='wish-ended';closed.hidden=true;closed.innerHTML='<h2>Ce salon est terminé</h2><p>Choisissez une autre table pour préparer votre rencontre.</p><button type="button" class="primary">Voir les salons</button>';preparation.before(closed);closed.querySelector('button').addEventListener('click',()=>go('salon'));
  function step(n,focus=false){
@@ -650,4 +645,60 @@ function tableSyncThemeMoment(f){
  ribbon.append(caption);peer.append(ribbon);
  const title=document.createElement('summary');panel.className='table-theme-moment theme-'+slug;title.innerHTML=MomentoThemes.signatureHeading(slug,slug==='music'?'Notre pause musicale':'Une question à deux',connection||MomentoThemes.ambiance(slug).name);panel.append(title);
  const q=document.createElement('p');q.textContent=info.question;panel.append(q);
+}
+
+function mountThemeLobby(f,theme,preparation){
+ const button=document.createElement('button');
+ button.type='button';button.className='secondary theme-lobby-open';
+ button.textContent='● Voir les membres en ligne · '+theme.label;
+ preparation.before(button);
+ button.addEventListener('click',()=>{
+  if(!callDemoAlive(f)||f.state.phase!=='preview'||f.table.waiting||document.hidden||f.table.closeLobby)return;
+  f.table.stopCheck?.();
+  const panel=document.createElement('dialog');
+  panel.className='theme-lobby';panel.setAttribute('aria-labelledby','lobbyTitle');
+  panel.innerHTML='<span class="home-eyebrow">TABLE DES MEMBRES</span><h2 id="lobbyTitle"></h2><p>En rejoignant cette table, vous montrez votre prénom aux autres membres présents sur ce thème. Aucune entrée consommée, aucun appel.</p><div role="status"></div><ul></ul><button class="primary" type="button">Rejoindre la table</button><button class="text-button" type="button">Retour à la démo</button>';
+  panel.querySelector('h2').textContent=theme.label;
+  const [join,exit]=panel.querySelectorAll('button'),status=panel.querySelector('[role=status]'),list=panel.querySelector('ul');
+  const visit=crypto.randomUUID();
+  let stopped=false,timer,started=false;
+  const send=action=>api('/community/lobby',{theme:theme.slug,action,visit});
+  function close(){
+   if(stopped)return;
+   stopped=true;clearTimeout(timer);list.replaceChildren();
+   document.removeEventListener('visibilitychange',visibility);
+   window.removeEventListener('pagehide',close);
+   panel.remove();f.table.closeLobby=null;
+   if(started)void send('leave').catch(()=>{});
+   if(button.isConnected)button.focus();
+  }
+  function visibility(){if(document.hidden)close()}
+  async function refresh(action){
+   try{
+    const data=await send(action);
+    if(stopped||!callDemoAlive(f)||document.hidden||!panel.isConnected){
+     if(action==='join'&&callDemoAlive(f))void send('leave').catch(()=>{});
+     close();return;
+    }
+    if(!data.active){status.textContent='Présence terminée. Revenez sur la table pour la rejoindre.';list.replaceChildren();return}
+    const names=data.names;
+    status.textContent=names.length?'Avec vous · '+names.length+(names.length===19?' ou plus':''):'Vous êtes seul à cette table. En attente d’un autre membre…';
+    list.replaceChildren(...['Vous',...names].map(name=>{
+     const seat=document.createElement('li');seat.textContent=name;return seat;
+    }));
+    timer=setTimeout(()=>refresh('renew'),8000);
+   }catch{
+    if(!stopped){list.replaceChildren();status.textContent='Présence indisponible. Quittez la table puis réessayez.'}
+   }
+  }
+  join.onclick=()=>{
+   if(stopped||started||document.hidden||!callDemoAlive(f))return;
+   started=true;join.hidden=true;exit.textContent='Quitter la table';exit.focus();
+   status.textContent='Connexion…';void refresh('join');
+  };
+  f.table.closeLobby=close;exit.onclick=close;panel.onclose=close;
+  document.addEventListener('visibilitychange',visibility);
+  window.addEventListener('pagehide',close);
+  document.body.append(panel);panel.showModal();
+ });
 }

@@ -4,6 +4,8 @@ Référence du 20 décembre 2026. À lire avec ROADMAP_PRODUCTION.md avant chaqu
 
 ## Ordre de livraison
 
+Point 06 · 26 décembre 2026 : depuis la préparation d’un thème, « Voir les membres en ligne » puis « Rejoindre la table » sur chaque appareil. Le QR de démonstration est retiré. Présence volontaire séparée des appels et des invitations privées. Essai physique à effectuer.
+
 Point 06 · 24 décembre 2026 : le pilote isolé propose de confirmer sa présence et ses envies après une entrée audio gratuite. Les deux sessions de test retrouvent le même tour. Le micro reste éteint. Restent le renouvellement explicite de présence, la transmission privée révocable et la validation PC et téléphone en préproduction. Le QR du site ne démarre pas un appel.
 
 Point 06 · 23 décembre 2026 : priorité au parcours du site avec un compte sur PC et un autre sur téléphone, sans câble. « Ouvrir sur mon téléphone » permet de retrouver le thème ou une invitation publiée. QR vérifiés par décodage logiciel. La démo reste indépendante sur chaque écran. Étape ouverte jusqu’à la validation du duo audio privé sur deux appareils.

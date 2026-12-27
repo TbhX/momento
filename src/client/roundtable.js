@@ -650,6 +650,72 @@ function tableSyncThemeMoment(f){
 }
 
 let closeThemeLobby=null;
+// Meeting hubs are public choices, never participant coordinates. IDs match private.radar_overlap.
+function lobbyAtlas(panel,outline,onJoin,onEdit){
+ const hubs=[["Paris",48.8566,2.3522],["Versailles",48.8049,2.1204],["Nanterre",48.8924,2.2071],["Saint-Denis",48.9362,2.3574],["Créteil",48.7904,2.4556],["Meaux",48.96,2.88],["Lille",50.6292,3.0573],["Roubaix",50.69,3.17],["Amiens",49.89,2.3],["Rouen",49.44,1.1],["Caen",49.18,-0.37],["Brest",48.39,-4.49],["Rennes",48.1173,-1.6778],["Nantes",47.2184,-1.5536],["Angers",47.47,-0.55],["Tours",47.39,0.69],["Orléans",47.9,1.91],["Poitiers",46.58,0.34],["La Rochelle",46.16,-1.15],["Bordeaux",44.8378,-0.5792],["Bayonne",43.49,-1.47],["Toulouse",43.6047,1.4442],["Pau",43.3,-0.37],["Perpignan",42.7,2.9],["Montpellier",43.6108,3.8767],["Nîmes",43.84,4.36],["Marseille",43.2965,5.3698],["Aix-en-Provence",43.53,5.45],["Nice",43.71,7.26],["Toulon",43.12,5.93],["Grenoble",45.19,5.72],["Lyon",45.764,4.8357],["Saint-Étienne",45.44,4.39],["Clermont-Ferrand",45.78,3.09],["Limoges",45.83,1.26],["Dijon",47.32,5.04],["Besançon",47.24,6.03],["Strasbourg",48.5734,7.7521],["Nancy",48.69,6.18],["Metz",49.12,6.18],["Reims",49.26,4.03],["Ajaccio",41.92,8.74],["Bastia",42.7,9.45],["Annecy",45.9,6.13],["Vincennes",48.847,2.439],["Montrouge",48.817,2.32]].map(([name,lat,lon],i)=>({id:i+1,name,x:20+(lon+4.5)*17.9,y:18+(51.1-lat)*27}));
+ const box=document.createElement('section');
+ box.className='zone-atlas';
+ box.innerHTML='<button type="button" class="secondary" data-explore>Explorer la carte</button><div hidden><div class="zone-tools"><select aria-label="Zone de rendez-vous"></select><select aria-label="Rayon du radar"><option>5</option><option selected>20</option><option>100</option></select> km</div><div class="zone-viewport"><div class="zone-pins"></div><div class="zone-controls"><button type="button" aria-label="Zoom avant">+</button><button type="button" aria-label="Zoom arrière">−</button><button type="button" aria-label="Recentrer">Centrer</button></div></div><small>Carte indicative · Choisissez une ville. Votre prénom et la zone choisie seront visibles si chacun est à portée de l’autre. Aucun GPS. Présence et messages, sans appel.</small><button type="button" class="secondary" data-zone-start></button></div>';
+ panel.querySelector('p').after(box);
+ const [open,plus,minus,center,start]=box.querySelectorAll('button'),[city,range]=box.querySelectorAll('select');
+ const view=box.querySelector('.zone-viewport'),pins=view.firstChild,svg=outline.cloneNode(true);
+ svg.removeAttribute('class');view.prepend(svg);
+ for(const h of [...hubs].sort((a,b)=>a.name.localeCompare(b.name,'fr')))city.add(new Option(h.name,h.id));
+ city.value='1';
+ let x=150,y=150,z=1,drag,live=false,members=[];
+ const hub=()=>hubs[Number(city.value)-1];
+ function draw(){
+  const h=hub(),r=Number(range.value);
+  svg.setAttribute('viewBox',[x-150/z,y-150/z,300/z,300/z].join(' '));
+  const place=(node,p)=>{
+   node.style.left=(50+(p.x-x)*z/3)+'%';node.style.top=(50+(p.y-y)*z/3)+'%';pins.append(node);
+  };
+  pins.replaceChildren();
+  const circle=document.createElement('i');
+  circle.style.width=(r*2*27*z/111/3)+'%';place(circle,h);
+  for(const p of hubs){
+   const names=members.filter(m=>m.hub===p.id).map(m=>m.name);
+   if(live&&p!==h&&!names.length)continue;
+   const node=document.createElement(live?'span':'button');
+   if(!live){
+    node.type='button';node.setAttribute('aria-label',p.name);
+    node.onclick=()=>{city.value=String(p.id);focusHub()};
+   }
+   node.className='zone-pin';node.title=p.name;
+   const show=p===h||names.length||z>=8||[7,12,14,20,22,27,32,38,42].includes(p.id);
+   if(show)node.textContent=p.name+(names.length?' · '+names.slice(0,2).join(', ')+(names.length>2?' +'+(names.length-2):''):'');
+   if(p===h||names.length)node.classList.add('selected');
+   place(node,p);
+  }
+  start.textContent=live?'Quitter pour modifier le radar':'Lancer ou rejoindre · '+h.name+' · '+r+' km';
+ }
+ function focusHub(){x=hub().x;y=hub().y;z=Number(range.value)===5?64:Number(range.value)===20?16:4;draw()}
+ function zoom(factor){z=Math.max(1,Math.min(96,z*factor));if(z===1)x=y=150;draw()}
+ plus.onclick=()=>zoom(2);minus.onclick=()=>zoom(.5);center.onclick=city.onchange=range.onchange=focusHub;
+ view.onpointerdown=e=>{
+  if(e.target.closest('button'))return;
+  view.setPointerCapture(e.pointerId);drag={x,y,a:e.clientX,b:e.clientY,id:e.pointerId};
+ };
+ view.onpointermove=e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  const scale=300/view.clientWidth/z,limit=n=>Math.min(300,Math.max(0,n));
+  x=limit(drag.x+(drag.a-e.clientX)*scale);y=limit(drag.y+(drag.b-e.clientY)*scale);draw();
+ };
+ view.onlostpointercapture=()=>{drag=null};
+ open.onclick=()=>{
+  const body=open.nextElementSibling;
+  body.hidden=!body.hidden;open.textContent=body.hidden?'Explorer la carte':'Masquer la carte';draw();
+ };
+ start.onclick=()=>live?onEdit():onJoin({hub:hub().id,radius:Number(range.value),name:hub().name});
+ return {set(mode,rows=[]){
+  box.hidden=mode==='national';
+  const was=live;
+  live=mode==='radar';members=rows;
+  city.disabled=range.disabled=live;
+  if(live&&!was)focusHub();else draw();
+ }};
+}
+
 function renderThemeLobby(resume=null){
  if(!accountReady)return;
  leaveLiveRoom();stop();page='table';publicView='member';syncExperienceShell('member');setExperiencePage(page);
@@ -679,12 +745,26 @@ function renderThemeLobby(resume=null){
   exit.before(demo);
   let visit=crypto.randomUUID();
   let stopped=false,timer,started=false,previousCount=0,signature='',openPortrait=null;
+  let atlas,zone;
   if(theme.slug==='nearby'){
    const radar=document.createElement('div');
    radar.className='lobby-radar';
    radar.innerHTML='<svg class="lobby-france" aria-hidden="true" viewBox="0 0 300 300"><path d="M142 19l17 -5 5 13 13 2 6 9 10 2 6 9 9 -5 2 12 19 8 12 -1 9 7 28 6 -10 18 -4 28 -12 -3 -12 12 4 5 -14 12 -2 14 12 -4 6 12 -5 9 10 12 -8 6 5 15 14 3 -18 15 -13 8 -25 -7 -12 2 -12 -7 -18 8 -2 21 -12 -3 -11 4 -29 -9 -12 1 -11 -7 -12 -1 -17 -11 9 -13 9 -43 4 -10 -3 -20 -10 -8 -2 -12 -14 -7 -4 -9 -27 -11 -3 -9 -9 -3 8 -4 -9 -5 2 -6 22 -5 10 7 6 -6 8 6 15 -2 -5 -24 12 1 4 12 20 3 10 -8 15 -5 12 -10Z M267 246l6 -5 2 -10 3 22 -7 23 -10 -9 1 -16Z"/></svg>';
    const map=radar.querySelector('.lobby-france');
    panel.before(map);
+   atlas=lobbyAtlas(panel,map,selection=>{
+    if(started||stopped||document.hidden||!currentMember())return;
+    zone=selection;join.click();
+   },()=>{
+    if(!started||stopped||!zone||!currentMember())return;
+    const previous=zone;
+    close();renderThemeLobby();
+    const next=app.querySelector('.zone-atlas');
+    if(!next)return;
+    const [city,range]=next.querySelectorAll('select');
+    city.value=String(previous.hub);range.value=String(previous.radius);
+    next.querySelector('[data-explore]').click();city.onchange();range.focus();
+   });
    const scan=document.createElement('span');
    scan.setAttribute('aria-hidden','true');
    list.before(radar);radar.append(scan,list);
@@ -795,7 +875,7 @@ function renderThemeLobby(resume=null){
   }
   choice.onchange=updateLaunch;
   let cursor=0,sequence=0,discoveryTimer;
-  const send=(action,number=Number(choice.value))=>api('/community/lobby',{theme:theme.slug,action,visit,capacity:Number(size.value),number});
+  const send=(action,number=Number(choice.value))=>zone?api('/community/lobby',{theme:theme.slug,action,visit,hub:zone.hub,radius:zone.radius}):api('/community/lobby',{theme:theme.slug,action,visit,capacity:Number(size.value),number});
   async function discover(){
    if(stopped||started||document.hidden||!currentMember())return;
    clearTimeout(discoveryTimer);
@@ -870,6 +950,7 @@ function renderThemeLobby(resume=null){
    }
   }
   function resetLaunch(message){
+   zone=null;atlas?.set('choose');waiting.textContent='En attente des participants. Gardez cette page visible.';
    clearRoster();list.classList.remove('lobby-pair');
    panel.querySelector('h1').textContent=theme.label;
    panel.querySelector('p').textContent=intro;
@@ -887,6 +968,13 @@ function renderThemeLobby(resume=null){
     }
     if(data.unavailable)return resetLaunch('Cette table est complète ou fermée. Lancez la table en placement automatique.');
     if(!data.active)return resetLaunch('Votre présence a expiré. Relancez la table pour reprendre l’attente.');
+    if(zone){
+     const rows=data.members.slice(0,100);
+     atlas.set('radar',rows);
+     data.names=rows.map(m=>m.name);
+     data.greetings=rows.map(m=>m.greeting);
+     data.portraits=rows.map(m=>m.portrait);
+    }
     const names=data.names;
     updatePlan(data.premium);
     chat.hidden=false;
@@ -895,6 +983,11 @@ function renderThemeLobby(resume=null){
     if(theme.slug==='nearby')panel.querySelector('p').textContent='Table de '+data.capacity+' places · France · sans géolocalisation.';
     list.classList.toggle('lobby-pair',names.length<2);
     panel.querySelector('h1').textContent=theme.label+' · Table '+data.number;
+    if(zone){
+     panel.querySelector('h1').textContent=zone.name+' · '+zone.radius+' km';
+     panel.querySelector('p').textContent='Zone choisie, sans GPS. Quittez la table pour changer de zone ou de rayon.';
+     waiting.textContent='En attente de participants à portée des deux radars.';
+    }
     const next=JSON.stringify([names,data.premium,data.portraits,data.greetings]);
     if(signature!==next){
      if(openPortrait&&(!data.premium||!data.portraits?.includes(openPortrait)))hidePortrait();
@@ -902,6 +995,7 @@ function renderThemeLobby(resume=null){
      notice.hidden=!signature||names.length<=previousCount;
      if(!notice.hidden)notice.textContent=names.length===1?names[0]+' vient de rejoindre votre table !':'De nouveaux membres sont arrivés !';
      status.textContent=names.length?(names.length+1)+' personnes visibles · '+data.capacity+' places':'Table ouverte · Vous êtes seul pour le moment';
+     if(zone)status.textContent=data.members.length>100?'100 premiers membres à portée':names.length?names.length+(names.length===1?' autre membre à portée':' autres membres à portée'):'Radar actif · Vous êtes seul pour le moment';
      const self=(accountProfile?.name||'').trim().split(/\s+/)[0];
      list.replaceChildren(...[self?self+' (vous)':'Vous',...names].map((name,index)=>seatFor(name,index,data)));
      previousCount=names.length;signature=next;
@@ -921,7 +1015,7 @@ function renderThemeLobby(resume=null){
   }
   join.onclick=()=>{
    if(stopped||started||document.hidden||!currentMember())return;
-   clearTimeout(discoveryTimer);sequence++;started=true;demo.hidden=true;filters.hidden=true;join.hidden=true;exit.textContent='Quitter la table';exit.focus();
+   clearTimeout(discoveryTimer);sequence++;started=true;atlas?.set(zone?'radar':'national');demo.hidden=true;filters.hidden=true;join.hidden=true;exit.textContent='Quitter la table';exit.focus();
    status.textContent='Connexion…';void refresh('join');
   };
   closeThemeLobby=close;

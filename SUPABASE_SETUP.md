@@ -1,5 +1,7 @@
 # Supabase dans Momento
 
+Migration 22 : `20261227090512_zone_radar` appliquée et archivée, ne pas rejouer. Centre de rendez-vous choisi et rayon réciproque, sans GPS. Les autorisations de photo tiennent compte de la portée des deux membres. Contrôles SQL : accès anonyme et lecture directe membre refusés, RLS maintenue. Advisors : 17 tables RLS sans politique (INFO) et protection des mots de passe compromis désactivée (WARN).
+
 Migration 21 : `20261226141013_table_greetings` appliquée et archivée. Message prédéfini lié à la visite active, avec les mêmes restrictions de visibilité que le prénom.
 
 Migration 20 : `20261226133643_theme_portraits` appliquée et archivée, ne pas rejouer. Placement par numéro croissant et consultation des portraits sur demande pour les membres Premium présents à la même table. Droits relus ; catégories des advisors sécurité inchangées.

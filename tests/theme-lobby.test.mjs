@@ -1,3 +1,4 @@
+import {readFile} from 'node:fs/promises';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createSupabaseFixture} from './helpers/supabase-fixture.mjs';
@@ -91,6 +92,33 @@ for(const source of ['schemas','migrations'])test('theme presence, independent a
   await assert.rejects(send(B,'renew'),/registration_required/);
   assert.deepEqual((await send(A,'renew')).names,[]);
   await db.exec('delete from auth.mfa_factors');
+  await db.exec(await readFile('supabase/schemas/99_zone_radar.sql','utf8'));
+  await db.exec('update public.entitlements set revoked_at=null');
+  const radar=(user,hub,radius,action='join')=>db.transaction(async tx=>{
+   await actor(tx,user);return rpc(tx,'radar_action',[action,user,hub,radius]);
+  });
+  assert.equal(await scalar(db,"select has_function_privilege('anon','public.radar_action(text,uuid,int,int)','execute')"),false);
+  await assert.rejects(radar(A,0,20),/invalid_request/);
+  await assert.rejects(radar(A,1,50),/invalid_request/);
+  await radar(A,1,20);
+  assert.deepEqual((await radar(B,2,5)).members,[]);
+  assert.deepEqual((await radar(A,1,20,'renew')).members,[]);
+  assert.equal((await radar(B,2,20)).members[0].name,'Lou');
+  const inside=(await radar(A,1,20,'renew')).members[0];
+  assert.equal(inside.hub,2);
+  assert.equal(await portrait(inside.portrait),path);
+  await radar(A,1,5);
+  assert.equal(await portrait(inside.portrait),null);
+  await radar(A,1,20);
+  await db.query('insert into public.blocks(actor_id,target_id) values($1,$2)',[B,A]);
+  assert.deepEqual((await radar(A,1,20,'renew')).members,[]);
+  await db.exec('delete from public.blocks');
+  await radar(B,2,20,'leave');
+  assert.deepEqual((await radar(A,1,20,'renew')).members,[]);
+  await radar(B,1,5);
+  await db.query('update private.theme_lobby set expires_at=now() where member_id=$1',[B]);
+  assert.deepEqual((await radar(A,1,20,'renew')).members,[]);
+  await send(A,'join');await send(B,'join');
   await db.query('delete from auth.sessions where id=$1',[B]);
   assert.deepEqual((await send(A,'renew')).names,[]);
   await db.exec("update private.theme_lobby set expires_at=now()-interval '1 second'");
@@ -104,5 +132,9 @@ test('lobby accepts only a same-origin action without account selectors',async()
  const send=(payload,site=origin)=>supabaseCommunityAPI(new Request(origin+'/api/service/community/lobby',{method:'POST',headers:{Origin:site,'X-Momento-Request':'1'},body:JSON.stringify(payload)}),{},{origin,readJSON:r=>r.json(),context:{supabase:{rpc:async(name,args)=>({data:{name,args}})}}});
  await assert.rejects(send(body,'https://other.invalid'));
  await assert.rejects(send({...body,user:B}));
+ const zone={...body,theme:'nearby',hub:1,radius:20};
+ await assert.rejects(send({...zone,radius:50}));
+ await assert.rejects(send({...zone,latitude:42}));
+ assert.equal((await (await send(zone)).json()).name,'radar_action');
  assert.deepEqual(await (await send(body)).json(),{name:'theme_tables_action',args:{p_theme:'music',p_action:'join',p_visit:A,p_capacity:20,p_number:0}});
 });

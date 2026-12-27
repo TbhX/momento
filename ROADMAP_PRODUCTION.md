@@ -1,5 +1,13 @@
 # Momento — travaux de production
 
+## 27 décembre 2026 — Radar des membres
+
+Migration 22 appliquée et archivée : 20261227090512_zone_radar. Contrôles SQL distants : RLS active, accès direct membre refusé, wrapper réservé aux membres, Paris–Versailles inclus à 20/20 km, exclu à 20/5 km. 728 tests locaux et build Pages réussis ; affichage Chromium ordinateur et mobile simulé. Aucun appel entre appareils validé.
+
+46 centres de rendez-vous sélectionnables, rayon 5/20/100 km. Les deux centres doivent être à portée du plus petit rayon. Carte schématique déplaçable avec zoom et liste accessible. Aucun GPS transmis. Visibilité des prénoms, messages rapides et photos Premium liée à la visite active. Liste limitée aux 100 premiers autres membres visibles, sans plafond d’entrée lié au format. Renouvellement périodique, pas de suivi continu.
+
+Contrôles locaux sur déclarations et migrations, rejeu du delta, refus des entrées invalides, réciprocité, départ, expiration, blocage et photo refusée après réduction du rayon. Reste à tester la charge, la pagination des zones denses et deux comptes sur appareils physiques. Pas de flux média par zone : raccorder le consentement, le contrôle du rayon à la création et à la révocation du binôme et les droits des deux sessions avant validation en préproduction.
+
 ## 27 décembre 2026 — Table complète et rotations locales
 
 Accès à la répétition depuis la table ouverte, avec confirmation de sortie. Test UI : maintien de la présence en cas d’annulation, départ unique et format 50 conservé. Aucun profil fictif dans les présences membres.

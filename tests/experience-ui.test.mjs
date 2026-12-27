@@ -2349,3 +2349,23 @@ test('member table keeps the live visit until explicit switch to the full rehear
   assert.ok(d.querySelector('.table-device-preparation'));
  }finally{v.dom.window.close()}
 });
+
+test('radar joins by selected hub only and clears names on exit',async()=>{
+ const v=await experience(true,{},false,'?salon=nearby#table-ronde');
+ try{
+  const {window:w,document:d}=v,actions=[];
+  w.api=async(path,body)=>{actions.push(body);return {active:true,premium:false,members:[{hub:2,name:'Lou <b>'}]}};
+  d.querySelector('[data-explore]').click();
+  d.querySelector('.zone-pin[title="Paris"]').click();
+  d.querySelector('[data-zone-start]').click();
+  await new Promise(r=>setImmediate(r));
+  assert.equal(actions[0].hub,1);
+  assert.equal(actions[0].radius,20);
+  assert.ok(d.querySelector('.zone-atlas select').disabled);
+  assert.match(d.querySelector('.zone-pins').textContent,/Lou <b>/);
+  assert.equal(d.querySelector('.zone-pins b'),null);
+  d.querySelector('.theme-lobby > button.text-button').click();
+  assert.equal(actions.at(-1).action,'leave');
+  assert.equal(d.querySelector('.zone-pins'),null);
+ }finally{v.dom.window.close()}
+});

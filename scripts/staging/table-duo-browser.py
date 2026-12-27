@@ -66,6 +66,7 @@ def run(codes, pilot):
                 return start.apply(this,args)
               }""")
             page.goto(base+'/?salon=nearby#table-ronde')
+            page.locator('.zone-more summary').click()
             page.locator('.theme-lobby .primary').click()
             page.locator('.lobby-chat:visible').wait_for()
             assert page.locator('#app > .lobby-france').count() == 1

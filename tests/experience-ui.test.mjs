@@ -52,7 +52,9 @@ test('the eight discovery themes reach public round tables and native paged filt
 test('every home theme opens its member table without demo profiles even with an empty catalogue',async()=>{
  const v=await experience(true),{window:w,document:d}=v;
  try{for(const theme of w.MomentoThemes.catalog){await w.go('home');await w.homeThemeOpen(theme.slug);
- assert.equal(d.querySelector('dialog[open] h2')?.textContent,theme.title);d.querySelector('[data-lounge-join]').click();
+ if(theme.slug==='nearby'){
+  assert.ok(d.querySelector('.zone-viewport'));assert.equal(d.querySelector('dialog[open]'),null);
+ }else{assert.equal(d.querySelector('dialog[open] h2')?.textContent,theme.title);d.querySelector('[data-lounge-join]').click()}
  assert.equal(d.querySelector('.theme-lobby')?.dataset.roomTheme,theme.slug);assert.equal(d.querySelector('.roundtable-demo,.member-table'),null);
  assert.equal(d.querySelector('#callDemoPreflight'),null);assert.ok(d.querySelector('.theme-lobby .primary'));
  }}finally{v.dom.window.close()}
@@ -2355,7 +2357,10 @@ test('radar joins by selected hub only and clears names on exit',async()=>{
  try{
   const {window:w,document:d}=v,actions=[];
   w.api=async(path,body)=>{actions.push(body);return {active:true,premium:false,members:[{hub:2,name:'Lou <b>'}]}};
-  d.querySelector('[data-explore]').click();
+  const view=d.querySelector('.zone-viewport'),svg=view.querySelector('svg'),original=svg.getAttribute('viewBox');
+  view.dispatchEvent(new w.WheelEvent('wheel',{deltaY:-1}));
+  assert.notEqual(svg.getAttribute('viewBox'),original);
+  assert.equal(actions.length,0);
   d.querySelector('.zone-pin[title="Paris"]').click();
   d.querySelector('[data-zone-start]').click();
   await new Promise(r=>setImmediate(r));

@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 27 décembre 2026 — Proximité directement sur la carte
+
+Carte vectorielle locale (Natural Earth, départements, axes et rivières, simplifiés ; aucune tuile externe). Zoom au pincement ou à la molette, glissement et commandes clavier. Pas de partage à la navigation ; le bouton Rejoindre conserve le filtre réciproque et les 46 centres existants. Options pour la table nationale et la démo. Pas de modification SQL ni d’ouverture média.
+
+Chromium local 390 × 760 et 1366 × 768 : déplacement, zoom, marqueur simulé, ouverture des messages et modification du radar. Pilote national en boucle locale : attente, deux accords, audio synthétique réciproque et arrêt. Restent les appareils physiques, le test authentifié et les appels réels par zone en préproduction.
+
 ## 27 décembre 2026 — Radar des membres
 
 Migration 22 appliquée et archivée : 20261227090512_zone_radar. Contrôles SQL distants : RLS active, accès direct membre refusé, wrapper réservé aux membres, Paris–Versailles inclus à 20/20 km, exclu à 20/5 km. 728 tests locaux et build Pages réussis ; affichage Chromium ordinateur et mobile simulé. Aucun appel entre appareils validé.

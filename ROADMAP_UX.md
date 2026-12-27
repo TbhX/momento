@@ -4,6 +4,8 @@ Référence du 20 décembre 2026. À lire avec ROADMAP_PRODUCTION.md avant chaqu
 
 ## Ordre de livraison
 
+Point 06 · 27 décembre 2026 — France en fond blanc derrière le panneau de proximité, radar au premier plan. Pilote local : attendre seul sans micro, puis commencer à deux après les deux accords. Ne pas annoncer le vocal disponible sur la table publique.
+
 Point 06 · 26 décembre 2026 — Raccourcis vers la première table occupée non complète de chaque format, avant placement manuel. Affichage des prénoms après entrée seulement. Messages rapides sans emojis.
 
 Point 06 · 26 décembre 2026 — Chat rapide ouvert dès la première présence, attente explicite, carte stylisée et radar pour À proximité. Le portefeuille affiche les renseignements Premium sans quitter la table. À vérifier sur deux appareils.

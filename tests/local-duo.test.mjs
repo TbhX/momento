@@ -4,6 +4,7 @@ import {createDuo,localServer} from '../scripts/staging/duo.mjs';
 
 const packet=Buffer.alloc(2048,42).toString('base64');
 const join=(duo,code)=>duo.exchange({action:'join',code});
+const ready=(duo,token)=>duo.exchange({action:'ready',token});
 const sync=(duo,token,frames=[])=>duo.exchange({action:'sync',token,frames});
 
 test('local audio: two one-use codes, no early transmission, bounded one-way delivery',()=>{
@@ -12,9 +13,16 @@ test('local audio: two one-use codes, no early transmission, bounded one-way del
  const a=join(duo,first).token;
  assert.equal(join(duo,first),null);
  assert.equal(sync(duo,a).paired,false);
+ assert.equal(ready(duo,a),null);
  assert.equal(sync(duo,a,[packet]),null);
  const b=join(duo,second).token;
  assert.notEqual(a,b);
+ assert.equal(sync(duo,a).present,true);
+ assert.equal(sync(duo,a).paired,false);
+ assert.ok(ready(duo,a));
+ assert.equal(sync(duo,a,[packet]),null);
+ assert.equal(sync(duo,b).paired,false);
+ assert.ok(ready(duo,b));
  assert.equal(join(duo,second),null);
  assert.equal(sync(duo,first),null);
  assert.equal(sync(duo,a,['bad']),null);
@@ -40,7 +48,10 @@ test('local audio: stale peer, brute guesses and absolute timeout close both sea
  now=10000;assert.equal(sync(stale,b),null);assert.equal(sync(stale,a),null);
  const duo=lab();
  const tokens=duo.codes.map(code=>join(duo,code).token);
+ now+=3000;
+ for(const token of tokens)assert.ok(ready(duo,token));
  for(let i=0;i<60;i++){
+  assert.ok(ready(duo,tokens[0]));
   for(const token of tokens)assert.equal(sync(duo,token).remaining,300000-i*5000);
   now+=5000;
  }

@@ -23,7 +23,16 @@ try:
    assert len(codes)==2
    page.fill('#code',codes[i]);page.click('#join')
    pages.append(page)
+   page.wait_for_selector('#live')
+   assert page.evaluate('!window.ctx && !count')
+   if i==0:assert not page.is_visible('#ready')
   try:
+   for page in pages:page.wait_for_selector('#ready')
+   pages[0].click('#ready')
+   pages[0].wait_for_selector('#controls')
+   assert pages[0].evaluate('!count && !document.getElementById("time").textContent')
+   assert pages[1].evaluate('!window.ctx && !count')
+   pages[1].click('#ready')
    for page in pages:
     wait(page,"count>3",timeout=6000)
     assert page.evaluate('document.documentElement.scrollHeight <= innerHeight')

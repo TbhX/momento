@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 27 décembre 2026 — France en arrière-plan et départ vocal à deux en local
+
+À proximité, la carte occupe le fond blanc de la zone centrale, indépendamment du radar. Vérification visuelle Chromium 390 × 760 et 1366 × 768 avec profils simulés. Aucune localisation.
+
+Pilote isolé : rejoindre ne demande plus le micro. Le serveur refuse le départ seul et les paquets avant les deux accords. Cinq minutes au second accord, sans prolongation au double clic. Deux Chromium avec micros synthétiques : réception bilatérale, sourdine, reprise et sortie. Le scénario table injecte les commandes locales dans le build avec une liste simulée. Il ne valide pas les comptes réels. Pas de modification SQL ni de route audio Pages. Reste à lier les invitations authentifiées aux droits du binôme et à sa révocation puis à vérifier le son sur deux appareils physiques en préproduction.
+
 ## 26 décembre 2026 — Retrouver les membres à la même table
 
 La fiche membre demande les trois premières pages de disponibilités du thème (20/50/100) et propose une table occupée non complète par format. Contrôle toutes les 15 secondes sur le choix initial visible ; arrêt au choix manuel, à l’entrée, au départ ou en cas d’erreur. Le serveur arbitre toujours les places. À table : renouvellement après 4 secondes en solo, 8 à plusieurs. Masquer la page retire toujours la présence ; au retour, le format est conservé et la relance reste explicite. Les comptes simplement connectés ne sont pas exposés.

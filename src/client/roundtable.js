@@ -669,6 +669,8 @@ function renderThemeLobby(resume=null){
    const radar=document.createElement('div');
    radar.className='lobby-radar';
    radar.innerHTML='<svg class="lobby-france" aria-hidden="true" viewBox="0 0 300 300"><path d="M142 19l17 -5 5 13 13 2 6 9 10 2 6 9 9 -5 2 12 19 8 12 -1 9 7 28 6 -10 18 -4 28 -12 -3 -12 12 4 5 -14 12 -2 14 12 -4 6 12 -5 9 10 12 -8 6 5 15 14 3 -18 15 -13 8 -25 -7 -12 2 -12 -7 -18 8 -2 21 -12 -3 -11 4 -29 -9 -12 1 -11 -7 -12 -1 -17 -11 9 -13 9 -43 4 -10 -3 -20 -10 -8 -2 -12 -14 -7 -4 -9 -27 -11 -3 -9 -9 -3 8 -4 -9 -5 2 -6 22 -5 10 7 6 -6 8 6 15 -2 -5 -24 12 1 4 12 20 3 10 -8 15 -5 12 -10Z M267 246l6 -5 2 -10 3 22 -7 23 -10 -9 1 -16Z"/></svg>';
+   const map=radar.querySelector('.lobby-france');
+   panel.before(map);
    const scan=document.createElement('span');
    scan.setAttribute('aria-hidden','true');
    list.before(radar);radar.append(scan,list);
@@ -840,6 +842,7 @@ function renderThemeLobby(resume=null){
    window.removeEventListener('pagehide',visibility);
    closeThemeLobby=null;
    if(started)void send('leave').catch(()=>{});
+   if(panel.previousElementSibling?.classList.contains('lobby-france'))panel.previousElementSibling.remove();
    panel.remove();
   }
   function visibility(event){

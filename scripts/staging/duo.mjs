@@ -27,20 +27,25 @@ export function createDuo(now=Date.now){
    seat.token=randomBytes(32).toString('hex');
    seat.last=now();
    delete seat.code;
-   if(seats.every(s=>s.token))end=now()+5*minute;
    return {token:seat.token};
   }
   const seat=seats.find(s=>s.token&&s.token===token);
   if(!seat)return null;
   const peer=seats.find(s=>s!==seat);
   if(action==='leave'){close();return {closed:true}}
+  if(action==='ready'){
+   if(!peer.token||!Array.isArray(frames)||frames.length)return null;
+   seat.ready=true;
+   if(peer.ready&&!end)end=now()+5*minute;
+   return {ready:true};
+  }
   if(action!=='sync')return null;
   if(!Array.isArray(frames)||frames.length>3||(!end&&frames.length)||
      frames.some(x=>typeof x!=='string'||x.length!==2732||!/^[a-zA-Z0-9+/]{2731}=$/.test(x)))return null;
   seat.last=now();
   peer.queue.push(...frames);
   if(peer.queue.length>4)peer.queue.splice(0,peer.queue.length-4);
-  return {paired:!!end,remaining:(end||deadline)-now(),frames:seat.queue.splice(0)};
+  return {present:!!peer.token,paired:!!end,remaining:(end||deadline)-now(),frames:seat.queue.splice(0)};
  }
  return {codes:seats.map(s=>s.code),exchange,check,close};
 }
@@ -109,12 +114,13 @@ small{display:block;margin:10px;color:#745674}meter{width:80%;height:18px}
 <h1 id="state" role="status">Un micro de chaque côté</h1>
 <section id="setup"><p>Reliez le téléphone au PC par USB. Utilisez chacun un code différent affiché sur le PC. Mettez vos écouteurs.</p>
 <label>Code de cet appareil<input id="code" inputmode="numeric" maxlength="8" autocomplete="off"></label>
-<button id="join">Activer mon micro et rejoindre</button>
-<p>Votre voix sera transmise à l’autre appareil dès la connexion. Cinq minutes maximum.</p></section>
+<button id="join">Rejoindre la table</button>
+<p>Le micro reste éteint pendant l’attente.</p></section>
 <section id="live" hidden><output id="time" aria-live="off"></output>
-<label>Mon micro<br><meter id="level" max="1" value="0"></meter></label>
+<button id="ready" hidden>Activer mon micro et commencer</button>
+<div id="controls" hidden><label>Mon micro<br><meter id="level" max="1" value="0"></meter></label>
 <button id="play" hidden>Écouter l’autre appareil</button>
-<button id="mute">Couper mon micro</button><button id="end">Quitter</button></section>
+<button id="mute">Couper mon micro</button></div><button id="end">Quitter</button></section>
 <p id="info" role="status"></p></main>
 <script src="/duo.js"></script></html>`;
 
@@ -183,7 +189,13 @@ function client(){
    const data=await send({action:'sync',token,frames:outgoing.splice(0)});
    if(done)return;
    last=sent;until=sent+data.remaining;
+   if(data.present&&!stream&&!starting&&el('ready').hidden){
+    el('ready').hidden=false;
+    state('Vous êtes deux à table');
+    info('Cinq minutes en tête-à-tête après vos deux accords.');
+   }
    if(data.paired&&!paired){
+    if(!stream)return stop('Micro indisponible');
     paired=true;state('Vous êtes en duo');info('Parlez à tour de rôle.');
    }
    if(paired)play(data.frames);
@@ -196,6 +208,29 @@ function client(){
   if(!/^[0-9]{8}$/.test(code))return info('Saisissez les huit chiffres du code.');
   busy=true;el('join').disabled=true;
   try{
+   const result=await send({action:'join',code});
+   token=result.token;
+   if(done){send({action:'leave',token}).catch(()=>{});return}
+  }catch{
+   info('Code refusé ou expiré. Vérifiez le programme sur le PC.');
+   busy=false;el('join').disabled=false;return;
+  }
+  el('code').value='';el('setup').hidden=true;el('live').hidden=false;
+  state('En attente des participants');info('Ouvrez la page sur l’autre appareil.');
+  last=performance.now();
+  watch=setInterval(()=>{
+   const now=performance.now();
+   if(now-last>8500||now>=until)return stop('Essai terminé');
+   const s=Math.ceil((until-now)/1000);
+   if(paired&&until)el('time').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+  },200);
+  sync();
+ };
+ let starting=false;
+ el('ready').onclick=async()=>{
+  if(done||starting||stream||el('ready').hidden)return;
+  starting=true;el('ready').disabled=true;
+  try{
    context=new AudioContext({sampleRate:16000});
    await context.resume();
    await context.audioWorklet.addModule('/mic.js');
@@ -205,25 +240,18 @@ function client(){
    stream=media;
    stream.getAudioTracks()[0].onended=()=>stop('Micro déconnecté');
    capture();
-   const result=await send({action:'join',code});
-   token=result.token;
-   if(done){send({action:'leave',token}).catch(()=>{});return}
+   await send({action:'ready',token});
+   if(done)return;
+   el('ready').hidden=true;el('controls').hidden=false;
+   if(!paired){state('Micro prêt');info('En attente de l’autre accord. Aucun son transmis.')}
+   try{meter()}catch{el('level').hidden=true}
   }catch{
-   stream?.getTracks().forEach(t=>t.stop());context?.close().catch(()=>{});
-   info(stream?'Code refusé ou expiré. Vérifiez le programme sur le PC.':'Autorisez le micro, puis réessayez.');
-   stream=null;context=null;busy=false;el('join').disabled=false;return;
+   if(done)return;
+   if(stream)return stop('Impossible de démarrer le duo');
+   context?.close().catch(()=>{});context=null;
+   starting=false;el('ready').disabled=false;
+   info('Autorisez le micro, puis réessayez.');
   }
-  el('code').value='';el('setup').hidden=true;el('live').hidden=false;
-  state('En attente du duo');info('Ouvrez la page sur l’autre appareil.');
-  last=performance.now();
-  watch=setInterval(()=>{
-   const now=performance.now();
-   if(now-last>8500||now>=until)return stop('Essai terminé');
-   const s=Math.ceil((until-now)/1000);
-   if(until)el('time').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
-  },200);
-  sync();
-  try{meter()}catch{el('level').hidden=true}
  };
  el('play').onclick=async()=>{await context.resume();el('play').hidden=context.state==='running'};
  el('mute').onclick=()=>{

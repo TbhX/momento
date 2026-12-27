@@ -2251,7 +2251,7 @@ test('two member screens share the same real roster across arrival and exit, nev
    for(let i=0;!v.renew&&i<100;i++)await new Promise(r=>setTimeout(r,10));
    assert.ok(v.renew,v.document.querySelector('.theme-lobby').textContent);
    if(id===A){
-    assert.ok(v.document.querySelector('.lobby-radar .lobby-france'));
+    assert.ok(v.document.querySelector('#app > .lobby-france + .theme-lobby .lobby-radar'));
     assert.equal(v.document.querySelector('.lobby-chat').hidden,false);
     await v.document.querySelector('[data-greeting=hello]').onclick();
     assert.match(v.document.querySelector('.lobby-chat [role=status]').textContent,/Bonjour/);
@@ -2290,6 +2290,7 @@ test('two member screens share the same real roster across arrival and exit, nev
   assert.ok(pc.document.querySelector('[data-table-portrait] img'));
 
   await phone.window.go('home');
+  assert.equal(phone.document.querySelector('.lobby-france'),null);
   await pc.renew();
   assert.deepEqual(roster(pc),['Lou (vous)']);
   assert.equal(pc.document.querySelector('[data-table-portrait]'),null);

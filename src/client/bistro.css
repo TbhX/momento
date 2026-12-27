@@ -481,3 +481,12 @@ body[data-palette] .zone-launch button.secondary:not(.call-end){color:white;bord
 @media(max-width:360px){
  .theme-lobby:not([data-zone-mode=radar]) .zone-controls button:nth-child(3){display:none}
 }
+
+.zone-launch label,.zone-check>div{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}
+.zone-launch label{margin:0 6px 6px;font-weight:600}
+.zone-launch label select{width:auto;padding:6px;border-radius:12px}
+[data-zone-mode=radar] .zone-launch label{display:none}
+.zone-check{padding-bottom:10px;border-bottom:1px solid #20484b22}
+.zone-check small{display:block;font:13px/1.35 system-ui;margin:6px 0}
+.zone-check video,.zone-check meter{width:100%;max-height:22svh;border-radius:14px}
+.zone-check button.secondary{margin:0;padding:9px;font-size:13px}

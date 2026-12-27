@@ -12,7 +12,18 @@ export function table(now=Date.now){
    seat.pair=null;seat.ready=null;seat.inbox=[];
   }
  };
- function dispatch({key,action,id,mode,signal,request}){
+ function dispatch({key,action,id,mode,signal,request},access){
+  const compatible=(a,b)=>!access||(a.access&&b.access&&a.access.group===b.access.group
+   &&!a.access.blocked.includes(b.key)&&!b.access.blocked.includes(a.key));
+  if(access){
+   for(const [i,s] of seats.entries()){
+    s.access=access[i];s.premium=!!s.access?.premium;
+   }
+   for(const s of seats){
+    if(s.pair&&(!compatible(...s.pair.users)||(s.ready==='video'&&!s.premium)))split(s.pair);
+    if(!s.access&&s.online){s.online=false;s.gone=true}
+   }
+  }
   const t=now();
   if(t>=expiry)return null;
   for(const s of seats){
@@ -20,13 +31,13 @@ export function table(now=Date.now){
    if(s.pair?.end&&s.pair.end<=t)split(s.pair);
   }
   const me=seats.find(s=>s.key===key);
-  if(!me||me.gone)return null;
+  if(!me||me.gone||(access&&!me.access))return null;
   if(action==='join'&&!me.online)me.online=true;
   if(!me.online)return null;
   if(action==='leave'){me.online=false;me.gone=true;if(me.pair)split(me.pair);return {left:true}}
   me.last=t;
   if(!me.pair&&['join','sync'].includes(action)){
-   const peer=seats.find(s=>s!==me&&s.online&&!s.pair&&!me.seen.has(s));
+   const peer=seats.find(s=>s!==me&&s.online&&!s.pair&&compatible(me,s)&&!me.seen.has(s));
    if(peer){
     peer.seen.add(me);me.seen.add(peer);
     peer.pair=me.pair={id:randomUUID(),users:[peer,me],end:0};
@@ -68,6 +79,7 @@ export function table(now=Date.now){
 
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  const room=table(),origin='http://127.0.0.1:8790';
+ const zone=process.argv.includes('--zone')?await (await import('./zone-seats.mjs')).zoneSeats(room):null;
  const files=new Map(await Promise.all(['rounds.html','rounds-client.js'].map(async name=>[name,await readFile(new URL(name,import.meta.url))])));
  createServer(async(req,res)=>{
   function reply(status,body='',type='application/json'){
@@ -78,11 +90,12 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
   if(req.headers.host!=='127.0.0.1:8790')return reply(403);
   if(req.method==='GET'&&req.url==='/')return reply(200,files.get('rounds.html'),'text/html');
   if(req.method==='GET'&&req.url==='/rounds-client.js')return reply(200,files.get('rounds-client.js'),'text/javascript');
-  if(req.url!=='/round'||req.method!=='POST'||req.headers.origin!==origin||req.headers['content-type']!=='application/json')return reply(403);
+  if((req.url!=='/round'&&!(zone&&req.url==='/zone'))||req.method!=='POST'||req.headers.origin!==origin||req.headers['content-type']!=='application/json')return reply(403);
   try{
    let size=0;const chunks=[];
    for await(const part of req){if((size+=part.length)>401000)return reply(413);chunks.push(part)}
-   const data=room.dispatch(JSON.parse(Buffer.concat(chunks).toString()));
+   const input=JSON.parse(Buffer.concat(chunks).toString());
+   const data=zone?await zone(req.url,input):room.dispatch(input);
    reply(data?200:409,JSON.stringify(data));
   }catch{reply(400)}
  }).listen(8790,'127.0.0.1',()=>room.keys.forEach(key=>console.log(origin+'/#'+key)));

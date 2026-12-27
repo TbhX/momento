@@ -2362,8 +2362,10 @@ test('radar joins by selected hub only and clears names on exit',async()=>{
   assert.notEqual(svg.getAttribute('viewBox'),original);
   assert.equal(actions.length,0);
   d.querySelector('.zone-pin[title="Paris"]').click();
+  d.querySelector('.zone-launch select').value='50';
   d.querySelector('[data-zone-start]').click();
   await new Promise(r=>setImmediate(r));
+  assert.equal(actions[0].capacity,50);
   assert.equal(actions[0].hub,1);
   assert.equal(actions[0].radius,20);
   assert.ok(d.querySelector('.zone-atlas select').disabled);

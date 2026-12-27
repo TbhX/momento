@@ -2,6 +2,67 @@
 from playwright.sync_api import sync_playwright
 import subprocess
 import sys
+import mimetypes
+import json
+from pathlib import Path
+from urllib.parse import urlparse
+
+zone = '--zone' in sys.argv
+base = 'http://127.0.0.1:8790'
+root = Path('pages-dist').resolve()
+
+
+def serve(route, index, key):
+    req = route.request
+    path = urlparse(req.url).path
+    if not req.url.startswith(base+'/'):
+        return route.abort()
+    if path == '/round':
+        return route.continue_()
+    if path == '/rounds-client.js':
+        script = Path('scripts/staging/rounds-client.js').read_text()
+        return route.fulfill(body=script.replace('location.hash.slice(1)', json.dumps(key))
+                             .replace("history.replaceState(null,'','/');",''), content_type='text/javascript')
+    if path == '/api/service/community/lobby':
+        body = req.post_data_json
+        if body['action'] == 'list':
+            return route.fulfill(json=dict(tables=[]))
+        return route.continue_(url=base+'/zone', headers={'origin':base,'content-type':'application/json'},
+                               post_data=json.dumps(dict(key=key,body=body)))
+    if path == '/api/auth/config':
+        return route.fulfill(json=dict(mode='supabase',configured=True,providers=[],email=True,emailSignup=True,emailMode='basic'))
+    if path == '/api/me':
+        return route.fulfill(json=dict(accountRef='local'+str(index),persistence='supabase',
+            profile=dict(name=['Lou','Ali','Camille'][index],age=29,city='Paris',gender='unspecified')))
+    if path.startswith('/api/'):
+        return route.fulfill(json=dict(premium=index<2,admin=False,moderator=False,readiness=dict(enabled=False)))
+    file = (root / (path.lstrip('/') or 'index.html')).resolve()
+    if not file.is_relative_to(root) or not file.is_file():
+        return route.abort()
+    return route.fulfill(path=file,content_type=mimetypes.guess_type(str(file))[0] or 'application/octet-stream')
+
+
+def join_map(page, index, key):
+    page.route('**/*',lambda route: serve(route,index,key))
+    page.goto(base+'/?salon=nearby#table-ronde')
+    page.select_option('.zone-launch select','50')
+    page.click('[data-zone-start]')
+    page.wait_for_selector('.zone-check:not([hidden])',state='attached')
+    assert '/50' in page.locator('.theme-lobby > [role=status]').first.text_content()
+    page.click('.zone-members summary')
+    page.click('.zone-check button:first-child')
+    page.wait_for_selector('.zone-check meter:visible')
+    page.click('.zone-members summary')
+    wait(page, "tracks.length && tracks.every(t=>t.readyState==='ended')")
+    # Local-only pilot surface mounted on the map, never bundled by Pages.
+    page.evaluate("""html=>{
+      const frame=document.createElement('iframe');
+      frame.style='position:absolute;inset:0;margin:auto;z-index:10;width:min(99%,460px);height:85%;border:none';
+      frame.srcdoc=html;document.querySelector('.zone-atlas').append(frame)
+    }""",Path('scripts/staging/rounds.html').read_text())
+    page.frame_locator('.zone-atlas iframe').locator('#join').wait_for()
+    return page.locator('.zone-atlas iframe').element_handle().content_frame()
+
 
 def wait(page, condition):
     for _ in range(60):
@@ -11,7 +72,7 @@ def wait(page, condition):
     raise AssertionError(condition)
 
 
-proc = subprocess.Popen(['node', 'scripts/staging/rounds.mjs'], stdout=subprocess.PIPE, text=True)
+proc = subprocess.Popen(['node', 'scripts/staging/rounds.mjs'] + (['--zone'] if zone else []), stdout=subprocess.PIPE, text=True)
 try:
     with sync_playwright() as pw:
         pages = []
@@ -29,7 +90,11 @@ try:
                 const stream=await open(constraints);
                 window.tracks.push(...stream.getTracks());return stream;
               }""")
-            page.goto(proc.stdout.readline().strip())
+            url=proc.stdout.readline().strip()
+            if zone:
+                page=join_map(page,i,url.split('#')[1])
+            else:
+                page.goto(url)
             page.click('#join')
             pages.append(page)
             if i == 0:

@@ -63,3 +63,23 @@ test('loopback frames belong only to the current pair after mutual consent',()=>
  assert.deepEqual(send(0,'sync').frames,[]);
  assert.equal(send(1,'signal',id),null);
 });
+
+test('zone relay excludes other formats and drops queued frames on block or Premium loss',()=>{
+ for(const cause of ['block','premium','visit','table']){
+  const {keys,dispatch}=table();
+  const seats=keys.map(()=>({group:'50:1',premium:true,blocked:[]}));
+  seats[1].group='20:1';
+  const send=(i,action,id)=>dispatch({key:keys[i],action,id,mode:'video',signal:'AQI='},seats);
+  assert.ok(send(0,'join').waiting);
+  assert.ok(send(1,'join').waiting);
+  const {id}=send(2,'join');
+  send(0,'ready',id);send(2,'ready',id);
+  assert.ok(send(2,'signal',id));
+  if(cause==='block')seats[2].blocked.push(keys[0]);
+  if(cause==='premium')seats[2].premium=false;
+  if(cause==='visit')seats[2]=null;
+  if(cause==='table')seats[2].group='50:2';
+  assert.deepEqual(send(0,'sync'),{waiting:true});
+  assert.equal(send(2,'signal',id),null);
+ }
+});

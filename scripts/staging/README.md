@@ -1,5 +1,9 @@
 # Essai local des permissions média
 
+## Rotation depuis la carte
+
+Après le build Pages : `python scripts/staging/rounds-browser.py /chemin/vers/chromium --zone`. Trois navigateurs à médias simulés, profils temporaires dans PGlite. Les routes de test utilisent le contrôleur communauté pour la table de zone et injectent la vue locale dans la carte. Chaque envoi et réception vérifie la visite, la session, la table, les blocages et le Premium via une transaction locale. Les clés des sièges remplacent l’authentification uniquement dans ce test. Ne jamais exposer ce serveur de boucle locale ni l’embarquer dans Pages.
+
 Ce scénario démarre son propre LiveKit sur la boucle locale, avec deux identités et une clé éphémères. Il ne contacte ni le site Momento ni Supabase. Utiliser Linux avec une interface de boucle locale disponible et les ports 17880–17882 libres. Le serveur doit pouvoir lire les interfaces réseau via netlink.
 
 Installer les dépendances Node du dépôt avec `pnpm install --frozen-lockfile` pour la fixture PGlite du départ. Depuis la racine du dépôt, avec Python 3.12 et le binaire officiel livekit-server 1.13.11 préinstallé :

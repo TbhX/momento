@@ -1,5 +1,13 @@
 # Momento — travaux de production
 
+## 27 décembre 2026 — Tables de zone et prototype de rotation
+
+Migration 23 appliquée : 20261227194123_zone_tables. Une présence volontaire par membre ; table de 20, 50 ou 100 places, placement sous verrou par format dans la première table compatible avec tous les rayons, ou création à la première présence. Les noms, messages prédéfinis et photos Premium restent liés à la table. Le radar libre reste séparé. Contrôle distant : RLS, lecture directe membre et exécution anonyme refusées, wrapper membre autorisé, admissions fermées. Advisors sécurité : mêmes catégories (RLS sans politique, protection des mots de passe compromis désactivée).
+
+Local : déclarations et historique, rejeu du delta, capacités, débordement, retour sur la première table, rayons et portraits. Chromium avec trois profils synthétiques, table de 50, vérification du micro, attente puis vidéo réciproque, demande et accord +3 minutes, passage et nouvel accord audio, sortie. Pilote injecté dans la carte pendant le test uniquement. Tests de coupure sur blocage, changement de table, fin de visite et perte du Premium vidéo.
+
+En ligne : tests privés du micro et de la caméra Premium, sans transmission. Les appels entre comptes restent fermés. À faire : découverte des tables occupées par zone avant entrée, préférences réciproques de rencontre, transport média authentifié limité au binôme, révocation, coût plafonné des prolongations, essais avec comptes distincts sur PC et téléphone en préproduction. Aucun test de charge ou de média physique validé.
+
 ## 27 décembre 2026 — Proximité directement sur la carte
 
 Carte vectorielle locale (Natural Earth, départements, axes et rivières, simplifiés ; aucune tuile externe). Zoom au pincement ou à la molette, glissement et commandes clavier. Pas de partage à la navigation ; le bouton Rejoindre conserve le filtre réciproque et les 46 centres existants. Options pour la table nationale et la démo. Pas de modification SQL ni d’ouverture média.

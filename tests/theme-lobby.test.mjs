@@ -118,6 +118,32 @@ for(const source of ['schemas','migrations'])test('theme presence, independent a
   await radar(B,1,5);
   await db.query('update private.theme_lobby set expires_at=now() where member_id=$1',[B]);
   assert.deepEqual((await radar(A,1,20,'renew')).members,[]);
+  const delta=await readFile('supabase/schemas/99_zone_tables.sql','utf8');
+  await db.exec(delta);await db.exec(delta);
+  const zone=(user,capacity,hub=1,radius=20,action='join')=>db.transaction(async tx=>{
+   await actor(tx,user);return rpc(tx,'zone_table_action',[action,user,hub,radius,capacity]);
+  });
+  assert.equal(await scalar(db,"select has_function_privilege('anon','public.zone_table_action(text,uuid,int,int,int)','execute')"),false);
+  await assert.rejects(zone(A,21),/invalid_request/);
+  for(const size of [20,50,100]){
+   assert.deepEqual((await zone(A,size)).members,[]);
+   assert.deepEqual((await zone(B,size,2,5)).members,[]);
+   assert.equal((await zone(B,size,2)).members[0].name,'Lou');
+   await zone(B,size,2,20,'hello');
+   const peer=(await zone(A,size,1,20,'renew')).members[0];
+   assert.equal(peer.greeting,'hello');
+   assert.equal(await portrait(peer.portrait),path);
+   await zone(A,size===20?50:20);
+   assert.equal(await portrait(peer.portrait),null);
+   assert.deepEqual((await zone(B,size,2,20,'renew')).members,[]);
+   await send(A,'join');await send(B,'join');
+   await db.query(`insert into private.theme_lobby(member_id,session_id,visit,theme,strong,joined_at,expires_at,capacity,table_no,zone_hub,radar_km)
+    select id,id,id,'zone',false,now(),now()+interval '20 seconds',$1,1,1,20 from auth.users where id not in ($2,$3) limit $1::int`,[size,A,B]);
+   assert.equal((await zone(A,size)).number,2);
+   await db.exec("delete from private.theme_lobby where member_id=(select member_id from private.theme_lobby where theme='zone' and table_no=1 limit 1)");
+   assert.equal((await zone(B,size)).number,1);
+   await db.exec("delete from private.theme_lobby where theme='zone'");
+  }
   await send(A,'join');await send(B,'join');
   await db.query('delete from auth.sessions where id=$1',[B]);
   assert.deepEqual((await send(A,'renew')).names,[]);
@@ -133,6 +159,8 @@ test('lobby accepts only a same-origin action without account selectors',async()
  await assert.rejects(send(body,'https://other.invalid'));
  await assert.rejects(send({...body,user:B}));
  const zone={...body,theme:'nearby',hub:1,radius:20};
+ await assert.rejects(send({...zone,capacity:25}));
+ assert.equal((await (await send({...zone,capacity:50})).json()).name,'zone_table_action');
  await assert.rejects(send({...zone,radius:50}));
  await assert.rejects(send({...zone,latitude:42}));
  assert.equal((await (await send(zone)).json()).name,'radar_action');

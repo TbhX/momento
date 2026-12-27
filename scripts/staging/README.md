@@ -47,3 +47,14 @@ Contrôle automatisé depuis la racine avec Python et Playwright installés : `p
 ### Vérifier le départ dans la vue de table
 
 Après le build Pages, lancer `python scripts/staging/table-duo-browser.py /chemin/vers/chromium`. Le test local démarre son propre duo sur le port 8787, injecte ses commandes dans le panneau et simule les deux profils et leur présence. Les paquets de micros synthétiques transitent sur la boucle locale uniquement. L’option `--screens` écrit deux captures dans le dossier parent du dépôt. Ne pas assimiler ce contrôle à une autorisation Supabase ou à un appel public.
+
+### Trois places : vidéo, passage et prolongation
+
+Depuis la racine, lancer `node scripts/staging/rounds.mjs`. Ouvrir les trois liens temporaires dans trois fenêtres visibles du même ordinateur, une seule fois chacun, dans l’ordre. Ne pas partager les liens. Le serveur écoute uniquement sur la boucle locale, port 8790. Utiliser Chromium avec WebM, MediaRecorder et MediaSource. Préférer les appareils simulés pour éviter le retour sonore.
+
+1. Rejoindre seul : aucun appareil demandé. Rejoindre avec la deuxième fenêtre puis la troisième.
+2. Choisir la vidéo dans les deux premières fenêtres (Premium simulé). Le tour de cinq minutes commence au deuxième accord. Vérifier la sourdine et la caméra.
+3. Proposer trois minutes sans débit. Seul le destinataire peut accepter, une fois par tour, dans les trente secondes.
+4. Passer : arrêt des deux flux. La troisième place est en audio uniquement. Choisir à nouveau le mode des deux côtés. Masquer ou quitter ferme la place.
+
+Test reproductible avec Playwright Python : `python scripts/staging/rounds-browser.py /chemin/vers/chromium`. Trois Chromium et appareils simulés. Le relais HTTP garde de courts fragments WebM en mémoire pendant la session locale, sans fichier média. Arrêter le processus après le test ; les liens expirent après 30 minutes. Ni authentification ni contrôle du contenu média : réservé aux participants locaux de confiance, ne jamais exposer ce serveur. Ce scénario ne relie pas deux appareils physiques et ne délivre aucun droit Momento.

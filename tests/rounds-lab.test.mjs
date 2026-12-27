@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {table} from '../scripts/staging/rounds.mjs';
+
+test('private rounds require two choices, reciprocal extension and fresh consent on pass',()=>{
+ let time=0;
+ const {keys,dispatch}=table(()=>time);
+ const call=(i,action='sync',id,extra={})=>dispatch({key:keys[i],action,id,...extra});
+ assert.equal(call(0,'join').waiting,true);
+ const {id}=call(1,'join');
+ assert.equal(call(2,'join').waiting,true);
+ assert.equal(call(0,'ready',id,{mode:'video'}).remaining,0);
+ assert.equal(call(0,'extend',id),null);
+ assert.equal(call(1,'ready',id,{mode:'video'}).remaining,300000);
+ const req=call(0,'extend',id).proposal.id;
+ assert.equal(call(0,'accept',id,{request:req}),null);
+ assert.equal(call(1,'decline',id,{request:req}).remaining,300000);
+ const request=call(0,'extend',id).proposal.id;
+ assert.equal(call(1,'accept',id,{request:req}),null);
+ assert.equal(call(1,'accept',id,{request}).remaining,480000);
+ assert.equal(call(1,'accept',id,{request}),null);
+ assert.equal(call(0,'extend',id),null);
+ assert.ok(call(0,'pass',id));
+ const next=call(0);
+ assert.equal(next.name,'Camille');
+ assert.equal(next.remaining,0);
+ assert.equal(call(0,'pass',id),null);
+ assert.equal(call(2,'ready',next.id,{mode:'video'}),null);
+ call(2,'ready',next.id,{mode:'audio'});
+ assert.equal(call(0,'ready',next.id,{mode:'video'}).video,false);
+ time+=7001;
+ assert.equal(call(0),null);
+});
+
+test('expired extension cannot move the end of a round',()=>{
+ let t=0;
+ const {keys,dispatch}=table(()=>t);
+ const [a,b]=keys;
+ dispatch({key:a,action:'join'});
+ const {id}=dispatch({key:b,action:'join'});
+ for(const key of [a,b])dispatch({key,id,action:'ready',mode:'audio'});
+ const request=dispatch({key:a,id,action:'extend'}).proposal.id;
+ for(t=5000;t<=30000;t+=5000)for(const key of [a,b])dispatch({key,action:'sync'});
+ assert.equal(dispatch({key:b,id,action:'accept',request}),null);
+ assert.equal(dispatch({key:a,action:'sync'}).remaining,265000);
+});
+
+test('loopback frames belong only to the current pair after mutual consent',()=>{
+ const {keys,dispatch}=table();
+ const send=(i,action,id)=>dispatch({key:keys[i],action,id,mode:'audio',signal:'AQI='});
+ send(0,'join');
+ const {id}=send(1,'join');
+ send(2,'join');
+ send(1,'ready',id);
+ assert.equal(send(1,'signal',id),null);
+ send(0,'ready',id);
+ assert.ok(send(1,'signal',id));
+ assert.equal(send(2,'signal',id),null);
+ assert.deepEqual(send(1,'sync').frames,[]);
+ assert.deepEqual(send(0,'sync').frames,['AQI=']);
+ send(1,'signal',id);
+ send(0,'pass',id);
+ assert.deepEqual(send(0,'sync').frames,[]);
+ assert.equal(send(1,'signal',id),null);
+});

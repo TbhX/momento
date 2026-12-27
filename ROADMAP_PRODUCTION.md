@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 27 décembre 2026 — Table complète et rotations locales
+
+Accès à la répétition depuis la table ouverte, avec confirmation de sortie. Test UI : maintien de la présence en cas d’annulation, départ unique et format 50 conservé. Aucun profil fictif dans les présences membres.
+
+Pilote isolé documenté dans scripts/staging/README.md : trois Chromium avec médias simulés, attente seul sans capture, réception vidéo bilatérale, caméra coupée, +3 minutes sur accord, arrêt des pistes au passage, nouveau choix audio et sortie. Tests du serveur local : refus, expiration, rejeu, isolation des fragments. Le relais local ne fait pas partie du build Pages. Pas de modification SQL, de débit ni de média public. Reste à vérifier les sessions et droits Premium des deux comptes, les blocages, la révocation des flux et le coût autorisé avant tout raccordement en préproduction puis essai PC et téléphone.
+
 ## 27 décembre 2026 — France en arrière-plan et départ vocal à deux en local
 
 À proximité, la carte occupe le fond blanc de la zone centrale, indépendamment du radar. Vérification visuelle Chromium 390 × 760 et 1366 × 768 avec profils simulés. Aucune localisation.

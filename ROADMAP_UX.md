@@ -4,6 +4,8 @@ Référence du 20 décembre 2026. À lire avec ROADMAP_PRODUCTION.md avant chaqu
 
 ## Ordre de livraison
 
+Point 06 · 27 décembre 2026 — Depuis la table des membres, la démo complète conserve thème et format. Annuler laisse la présence intacte ; confirmer quitte la table avant les profils fictifs. Essai local à trois fenêtres : vidéo à deux, prolongation, passage, nouveau consentement audio. Reste à intégrer les commandes dans la vraie rencontre après validation du binôme et des médias.
+
 Point 06 · 27 décembre 2026 — France en fond blanc derrière le panneau de proximité, radar au premier plan. Pilote local : attendre seul sans micro, puis commencer à deux après les deux accords. Ne pas annoncer le vocal disponible sur la table publique.
 
 Point 06 · 26 décembre 2026 — Raccourcis vers la première table occupée non complète de chaque format, avant placement manuel. Affichage des prénoms après entrée seulement. Messages rapides sans emojis.

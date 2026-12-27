@@ -11,7 +11,7 @@ function tablePreferencesValid(p){return Object.hasOwn(tableGenderLabels,p.gende
 function tableAlwaysOpen(event){return event?.opensAt===null&&event?.closesAt===null}
 function tableOpensAt(event){return tableAlwaysOpen(event)?-Infinity:event.opensAt}
 function tableClosesAt(event){return tableAlwaysOpen(event)?Infinity:event.closesAt}
-function tableDemoOpen(theme=MomentoThemes.selected(),roomId=null){
+function tableDemoOpen(theme=MomentoThemes.selected(),roomId=null,capacity=20){
  if(!accountReady){pendingMemberPage='table';openAccount('signin');return}
  theme=MomentoThemes.get(theme).slug;salonLoad();const rooms={music:'Sur la même fréquence',nearby:'Un bonjour à deux pas',culture:'Des histoires à partager',travel:'La prochaine escale',astrology:'Sous une bonne étoile',sport:'La bonne énergie',profession:'Au-delà des projets'};
  const now=Date.now();
@@ -20,7 +20,7 @@ function tableDemoOpen(theme=MomentoThemes.selected(),roomId=null){
  const key=roomId?'hosted:'+roomId:'permanent:'+theme+':'+MomentoSalon.dayParis(now);
  const event=MomentoSalon.tableEvent(salonState,key,now,schedule);if(!event){toast('Le créneau du salon est indisponible.');return}salonSave();
  const people=tableCompatible('all',salonState.blocked);if(!people.length){toast('Tous les profils fictifs sont bloqués. Réinitialisez la démonstration depuis le laboratoire.');return}
- callDemoOpen(people[0].id,{title:MomentoThemes.get(theme).title,theme,roomId,eventKey:key,event,format:hosted?.formatVersion===1?null:MomentoRoomFormat.get(hosted?.capacity||20),intent:'both',gender:'',minAge:18,maxAge:100,interest:'Tous',preferencesConfirmed:false,participants:people.map(p=>p.id),page:0,lastPerson:null,empty:false});
+ callDemoOpen(people[0].id,{title:MomentoThemes.get(theme).title,theme,roomId,eventKey:key,event,format:hosted?.formatVersion===1?null:MomentoRoomFormat.get(hosted?.capacity||capacity),intent:'both',gender:'',minAge:18,maxAge:100,interest:'Tous',preferencesConfirmed:false,participants:people.map(p=>p.id),page:0,lastPerson:null,empty:false});
 }
 function tableOrbit(people,current,seen=[],pageIndex=0,preview=false){
  const pageCount=Math.max(1,Math.ceil(people.length/8)),index=Math.min(pageIndex,pageCount-1),slice=people.slice(index*8,index*8+8);
@@ -656,13 +656,27 @@ function renderThemeLobby(resume=null){
  const theme=MomentoThemes.get(MomentoThemes.selected()),owner=accountReference;
  const panel=document.createElement('section');
  panel.className='theme-lobby';panel.dataset.roomTheme=theme.slug;
- panel.innerHTML='<span class="home-eyebrow">TABLE DES MEMBRES</span><h1></h1><p>Vous pouvez lancer la table même seul. Si une table de ce format est disponible, vous la rejoindrez. Votre prénom sera visible à table et les membres Premium pourront voir votre photo. Aucun appel, aucune entrée consommée.</p><div role="status"></div><ul aria-label="Membres présents"></ul><button class="primary" type="button">Lancer la table</button><button class="text-button" type="button">Changer de thème</button><button type="button" class="text-button" data-try-demo>Essayer la démo · profils fictifs</button>';
+ panel.innerHTML='<span class="home-eyebrow">TABLE DES MEMBRES</span><h1></h1><p>Vous pouvez lancer la table même seul. Si une table de ce format est disponible, vous la rejoindrez. Votre prénom sera visible à table et les membres Premium pourront voir votre photo. Aucun appel, aucune entrée consommée.</p><div role="status"></div><ul aria-label="Membres présents"></ul><button class="primary" type="button">Lancer la table</button><button class="text-button" type="button">Changer de thème</button><button type="button" class="text-button" data-try-demo>Table complète · profils fictifs</button>';
  panel.querySelector('h1').textContent=theme.label;
  app.replaceChildren(panel);
  const demo=panel.querySelector('[data-try-demo]');
  const currentMember=()=>accountReady&&accountReference===owner&&panel.isConnected;
- demo.onclick=()=>{if(currentMember())tableDemoOpen(theme.slug)};
+ const trialLabel=demo.textContent;
+ demo.className='secondary';
+
+ demo.onclick=()=>{
+  if(!currentMember())return;
+  if(!started){tableDemoOpen(theme.slug,null,Number(size.value));return}
+  modal('<h2>Essayer le speed dating</h2><p>Vous quitterez cette table pour rejoindre la démonstration avec des profils fictifs. Retrouvez les filtres, le choix de place, l’audio, la vidéo Premium, les likes, les matchs, les réactions, le passage au profil suivant et la prolongation de 3 minutes. Aucun appel avec les membres présents.</p><button class="primary wide" type="button" data-trial-start>Quitter et essayer</button><button class="text-button wide" type="button" data-trial-cancel>Rester à table</button>');
+  const dialog=document.querySelector('#modal');
+  dialog.querySelector('[data-trial-cancel]').onclick=()=>dialog.close();
+  dialog.querySelector('[data-trial-start]').onclick=()=>{
+   dialog.close();
+   if(currentMember()&&started&&!document.hidden)tableDemoOpen(theme.slug,null,Number(size.value));
+  };
+ };
   const [join,exit]=panel.querySelectorAll('button'),status=panel.querySelector('[role=status]'),list=panel.querySelector('ul');
+  exit.before(demo);
   let visit=crypto.randomUUID();
   let stopped=false,timer,started=false,previousCount=0,signature='',openPortrait=null;
   if(theme.slug==='nearby'){
@@ -754,6 +768,7 @@ function renderThemeLobby(resume=null){
   }
   function clearRoster(){
    closeTableOffer();
+   document.querySelector('#modal[open] [data-trial-start]')?.closest('dialog')?.close();
    if(panel.dataset.memberPlan!==undefined){
     delete panel.dataset.memberPlan;
     syncPlanBadge();
@@ -860,7 +875,7 @@ function renderThemeLobby(resume=null){
    panel.querySelector('p').textContent=intro;
    visit=crypto.randomUUID();started=false;previousCount=0;
    filters.hidden=false;join.hidden=false;choice.length=1;cursor=0;browse.disabled=false;
-   demo.hidden=false;exit.textContent='Changer de thème';browse.textContent='Actualiser les tables';
+   demo.textContent=trialLabel;demo.hidden=false;exit.textContent='Changer de thème';browse.textContent='Actualiser les tables';
    occupied.replaceChildren();updateLaunch();status.textContent=message;join.focus();
   }
   async function refresh(action){
@@ -875,6 +890,7 @@ function renderThemeLobby(resume=null){
     const names=data.names;
     updatePlan(data.premium);
     chat.hidden=false;
+    if(demo.hidden){demo.hidden=false;demo.textContent='Table complète · démo audio et vidéo'}
     panel.querySelector('p').textContent='Pour vous retrouver, choisissez '+theme.label+' · '+data.capacity+' places · Table '+data.number+'.';
     if(theme.slug==='nearby')panel.querySelector('p').textContent='Table de '+data.capacity+' places · France · sans géolocalisation.';
     list.classList.toggle('lobby-pair',names.length<2);

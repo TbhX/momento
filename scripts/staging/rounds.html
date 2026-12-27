@@ -1,0 +1,25 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Momento · Essai privé</title>
+<style>
+*{box-sizing:border-box}body{display:grid;place-items:center;min-height:100svh;margin:0;background:linear-gradient(130deg,#fff1f6,#eff8ff);font:16px system-ui;color:#45334f}
+main{width:min(95%,460px);text-align:center;background:#fffd;padding:20px;border-radius:24px;box-shadow:0 12px 60px #53345c1c}
+section{position:relative}video{width:100%;height:34svh;object-fit:cover;border-radius:18px;background:#282135}
+#self{position:absolute;right:8px;bottom:12px;width:25%;height:12svh;transform:scaleX(-1)}
+h1{font-size:23px;margin:10px}button{border:0;border-radius:22px;padding:12px;font:inherit;background:#f6edf7;margin:3px;color:inherit;cursor:pointer}
+#join,#audio,#accept{background:#543e68;color:white}#pass,#leave{color:#972b49;background:#ffe4eb}
+output{display:block;font:600 26px system-ui;font-variant-numeric:tabular-nums}
+small{color:#765571}
+</style>
+<main><small>Momento · Table locale · Essai sans débit</small>
+<h1 id="peer">Speed dating</h1>
+<p id="status" role="status">Attendez un deuxième participant pour commencer.</p>
+<output id="clock"></output>
+<section><video id="remote" autoplay playsinline hidden></video><video id="self" autoplay playsinline muted hidden></video></section>
+<button id="join">Rejoindre</button>
+<div id="table" hidden>
+<button id="audio" hidden>Audio</button><button id="video" hidden>Vidéo Premium</button>
+<button id="play" hidden>Écouter</button><button id="mute" hidden>Couper le micro</button><button id="camera" hidden>Couper la caméra</button>
+<button id="extend" hidden>Prolonger +3 min</button><button id="cancel" hidden>Annuler la demande</button>
+<button id="accept" hidden>Accepter +3 min</button><button id="decline" hidden>Refuser</button>
+<button id="pass" hidden>Passer</button><button id="leave">Quitter</button>
+</div></main><script src="/rounds-client.js"></script></html>

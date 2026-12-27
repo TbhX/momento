@@ -2326,3 +2326,26 @@ test('empty member lobby starts solo and can restart after expiry without changi
   assert.equal(d.querySelector('.lobby-wait').hidden,false);
  }finally{v.dom.window.close()}
 });
+
+test('member table keeps the live visit until explicit switch to the full rehearsal',async()=>{
+ const v=await experience(true,{},false,'?salon=travel#table-ronde');
+ try{
+  const {window:w,document:d}=v,actions=[];
+  d.querySelector('.lobby-filters select').value='50';
+  w.api=async(path,body)=>{actions.push(body.action);return {active:true,names:['Ali'],number:1,capacity:50,premium:false}};
+  d.querySelector('.theme-lobby .primary').click();
+  await new Promise(r=>setImmediate(r));
+  d.querySelector('[data-try-demo]').click();
+  d.querySelector('[data-trial-cancel]').click();
+  assert.deepEqual(actions,['join']);
+  assert.ok(d.querySelector('.theme-lobby'));
+  d.querySelector('[data-try-demo]').click();
+  d.querySelector('[data-trial-start]').click();
+  assert.deepEqual(actions,['join','leave']);
+  assert.equal(d.querySelector('.theme-lobby'),null);
+  assert.equal(d.querySelector('.roundtable-demo').dataset.roomCapacity,'50');
+  assert.ok(d.querySelector('#tableExtend'));
+  assert.ok(d.querySelector('.table-quick-actions'));
+  assert.ok(d.querySelector('.table-device-preparation'));
+ }finally{v.dom.window.close()}
+});

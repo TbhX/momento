@@ -1,5 +1,13 @@
 # Momento — travaux de production
 
+## 28 décembre 2026 — Essai privé sur deux comptes, sans code
+
+À proximité, sur une même table de zone à deux présents : invitation déclenchée par le choix audio ou vidéo de l’administrateur en AAL2, réponse sur le second appareil. Environnement de test et admissions fermées requis. Cinq minutes au second accord, vidéo si les deux la choisissent, sinon audio. Aucune entrée, rencontre, prolongation ni modification de droits. Il s’agit d’un diagnostic réservé aux deux appareils du propriétaire : vérifier le prénom avant de répondre, la possession commune des deux comptes ne peut pas être prouvée par la table.
+
+Signalisation privée avec sessions et visites liées, portée réciproque, contrôle des blocages et du rôle. L’application ferme le flux sur départ, changement de visibilité, fin de délai ou perte de confirmation. Une connexion directe ne permet pas au serveur de couper le flux de deux clients modifiés. Avant des rencontres publiques : transport à révocation serveur, droits caméra Premium, ordonnancement, préférences réciproques et prolongations à valider séparément.
+
+SQL : migration 24 appliquée, RLS active, accès direct membre et exécution anonyme refusés, admissions fermées. Advisors sécurité : mêmes catégories (RLS sans politique, protection contre les mots de passe compromis désactivée). Tests locaux sur les déclarations et l’historique, avec rejeu. WebRTC direct sans relais : aucune adresse réseau exploitable dans le banc isolé. Audio et vidéo entre deux appareils physiques à vérifier sur le même Wi-Fi. Aucun essai authentifié sur le projet hébergé par l’agent.
+
 ## 27 décembre 2026 — Tables de zone et prototype de rotation
 
 Migration 23 appliquée : 20261227194123_zone_tables. Une présence volontaire par membre ; table de 20, 50 ou 100 places, placement sous verrou par format dans la première table compatible avec tous les rayons, ou création à la première présence. Les noms, messages prédéfinis et photos Premium restent liés à la table. Le radar libre reste séparé. Contrôle distant : RLS, lecture directe membre et exécution anonyme refusées, wrapper membre autorisé, admissions fermées. Advisors sécurité : mêmes catégories (RLS sans politique, protection des mots de passe compromis désactivée).

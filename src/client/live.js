@@ -7,9 +7,10 @@ function invalidateServiceReads(){serviceEpoch++;for(const entry of pendingServi
 function resetPrivateServiceState(){if(typeof favoriteVisit!=='undefined')favoriteVisit=null;if(typeof selectedRoomBarClear==='function')selectedRoomBarClear();if(typeof adminSandboxReset==='function')adminSandboxReset();invalidateServiceReads();liveStatus=null;liveEvents=[];if(typeof communityData!=='undefined')communityData=null;if(typeof communityCleanup==='function')communityCleanup();if(typeof hostedCleanup==='function')hostedCleanup();if(typeof adminReportCache!=='undefined')adminReportCache.clear()}
 function api(path,body){
  const reading=body===undefined;if(reading&&pendingServiceReads.has(path))return pendingServiceReads.get(path).promise;
- const mutation=!reading&&path!=='/community/lobby';
+ const transient=path==='/community/lobby'||path==='/community/device-check';
+ const mutation=!reading&&!transient;
  if(mutation)invalidateServiceReads();const epoch=serviceEpoch,controller=new AbortController();
- const deadline=path==='/community/lobby'?setTimeout(()=>controller.abort(),12000):null;
+ const deadline=transient?setTimeout(()=>controller.abort(),12000):null;
  const promise=(async()=>{
   const r=await fetch('/api/service'+path,{method:reading?'GET':'POST',credentials:'same-origin',cache:'no-store',signal:controller.signal,headers:reading?{}:{'Content-Type':'application/json','X-Momento-Request':'1'},...(reading?{}:{body:JSON.stringify(body)})});
   let data;try{data=await r.json()}catch{throw Error('Service indisponible. Réessayez dans un instant.')}

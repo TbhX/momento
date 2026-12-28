@@ -669,7 +669,7 @@ function lobbyAtlas(panel,onJoin,onEdit){
  <svg aria-hidden="true"><use href="/atlas-france.svg#terrain"/></svg><div class="zone-pins"></div></div>
  <div class="zone-tools"><select aria-label="Ville de rendez-vous"></select><select aria-label="Rayon du radar"><option value="5">5 km</option><option value="20" selected>20 km</option><option value="100">100 km</option></select></div>
  <div class="zone-controls"><button type="button" aria-label="Zoom avant">+</button><button type="button" aria-label="Zoom arrière">−</button><button type="button" aria-label="Recentrer sur la ville">◎</button><button type="button">France</button></div>
- <div class="zone-launch"><label>Table de zone<select aria-label="Places à la table"><option value="20">20 places</option><option value="50">50 places</option><option value="100">100 places</option><option value="0">Radar libre</option></select></label><small>Rejoignez une table à portée ou lancez-la même seul. Prénom et ville choisis visibles, sans GPS. Messages rapides · appels indisponibles.</small><button type="button" class="secondary" data-zone-start></button></div>`;
+ <div class="zone-launch"><label>Table de zone<select aria-label="Places à la table"><option value="20">20 places</option><option value="50">50 places</option><option value="100">100 places</option><option value="0">Radar libre</option></select></label><small>Rejoignez une table à portée ou lancez-la même seul. Prénom et ville choisis visibles, sans GPS. Messages rapides · essai privé à deux sur invitation.</small><button type="button" class="secondary" data-zone-start></button></div>`;
  panel.prepend(box);
  const [plus,minus,center,france,start]=box.querySelectorAll('button'),[city,range,format]=box.querySelectorAll('select');
  const view=box.firstElementChild,pins=view.querySelector('.zone-pins'),svg=view.querySelector('svg');
@@ -835,8 +835,9 @@ function renderThemeLobby(resume=null){
   waiting.after(chat);
   const check=document.createElement('section');
   check.className='zone-check';check.hidden=true;
-  check.innerHTML='<strong>Speed dating · test privé</strong><small>Appels entre membres indisponibles. Vous seul voyez cet aperçu.</small><video muted playsinline autoplay hidden></video><meter aria-label="Niveau du micro" min="0" max="1" value="0" hidden></meter><div><button class="secondary" type="button">Tester le micro</button><button class="secondary" type="button">Tester la caméra</button></div><small role="status"></small>';
+  check.innerHTML='<strong>Speed dating · test privé</strong><small>Test local, sans transmission. Les rencontres publiques restent fermées.</small><video muted playsinline autoplay hidden></video><meter aria-label="Niveau du micro" min="0" max="1" value="0" hidden></meter><div><button class="secondary" type="button">Tester le micro</button><button class="secondary" type="button">Tester la caméra</button></div><small role="status"></small>';
   const [mic,cam]=check.querySelectorAll('button'),video=check.querySelector('video'),meter=check.querySelector('meter');
+  let diagnostic;
   let stream,context,frame,attempt=0,testing;
   function stopCheck(){
    ++attempt;testing=null;
@@ -938,7 +939,7 @@ function renderThemeLobby(resume=null){
    document.querySelector('#modal[open] [data-table-offer]')?.closest('dialog')?.close();
   }
   function clearRoster(){
-   stopCheck();check.hidden=true;
+   diagnostic?.destroy();diagnostic=null;stopCheck();check.hidden=true;
    closeTableOffer();
    document.querySelector('#modal[open] [data-trial-start]')?.closest('dialog')?.close();
    if(panel.dataset.memberPlan!==undefined){
@@ -1073,6 +1074,10 @@ function renderThemeLobby(resume=null){
     if(zone){
      if(testing==='video'&&data.premium!==true)stopCheck();
      check.hidden=false;cam.hidden=data.premium!==true;
+     if(zone.capacity&&!diagnostic&&window.MomentoDeviceCheck){
+      diagnostic=window.MomentoDeviceCheck(panel,visit,stopCheck,currentMember);
+     }
+     diagnostic?.refresh(names);
      check.firstElementChild.textContent=data.premium?'Speed dating · test privé':'Speed dating · caméra Premium';
     }
     chat.hidden=false;

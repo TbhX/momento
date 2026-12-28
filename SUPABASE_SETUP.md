@@ -1,5 +1,7 @@
 # Supabase dans Momento
 
+Migration 24 : 20261228061624_private_device_checks appliquée et archivée, ne pas rejouer. Signalisation privée, deux visites seulement, administrateur vérifié en AAL2, environnement de test et admissions fermées. Aucun droit média pour le service public.
+
 Migration 23 : 20261227194123_zone_tables appliquée et archivée, ne pas rejouer. Placement par format et portée réciproque de tous les membres. Les tables de zone ne créent ni admission ni droit média.
 
 Migration 22 : `20261227090512_zone_radar` appliquée et archivée, ne pas rejouer. Centre de rendez-vous choisi et rayon réciproque, sans GPS. Les autorisations de photo tiennent compte de la portée des deux membres. Contrôles SQL : accès anonyme et lecture directe membre refusés, RLS maintenue. Advisors : 17 tables RLS sans politique (INFO) et protection des mots de passe compromis désactivée (WARN).

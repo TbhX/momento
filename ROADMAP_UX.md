@@ -4,6 +4,8 @@ Référence du 20 décembre 2026. À lire avec ROADMAP_PRODUCTION.md avant chaqu
 
 ## Ordre de livraison
 
+Point 06 · 28 décembre 2026 — Sur la carte, essai privé sans code pour deux appareils du propriétaire dans la même table de zone. L’administrateur choisit le mode, puis le second confirme. Les rencontres publiques restent fermées. À confirmer sur PC et téléphone.
+
 Point 06 · 27 décembre 2026 — Carte : choix 20/50/100 ou radar libre, lancement et placement en une action, messages rapides et tests privés des appareils. Rotation vidéo puis audio validée uniquement dans le pilote local à trois fenêtres. Appels publics fermés.
 
 Point 06 · 27 décembre 2026 — À proximité ouvre directement la carte. Ville et rayon sur la carte, une action volontaire pour rejoindre. Marqueur actif vers membres et messages. Options conserve le favori, la table nationale et la démo distincte.

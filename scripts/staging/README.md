@@ -1,5 +1,9 @@
 # Essai local des permissions média
 
+## Diagnostic WebRTC de la carte
+
+Après le build, lancer `python scripts/staging/device-browser.py /chemin/vers/chromium`. Deux navigateurs et appareils simulés, authentification locale simulée, contrôleur communauté et PGlite. Le test exige des images décodées dans les deux sens, la sourdine et le départ. Sur un banc sans interface réseau utilisable, `--no-network` vérifie uniquement les deux accords, l’erreur de connexion et la libération des pistes ; ce résultat ne valide pas les flux.
+
 ## Rotation depuis la carte
 
 Après le build Pages : `python scripts/staging/rounds-browser.py /chemin/vers/chromium --zone`. Trois navigateurs à médias simulés, profils temporaires dans PGlite. Les routes de test utilisent le contrôleur communauté pour la table de zone et injectent la vue locale dans la carte. Chaque envoi et réception vérifie la visite, la session, la table, les blocages et le Premium via une transaction locale. Les clés des sièges remplacent l’authentification uniquement dans ce test. Ne jamais exposer ce serveur de boucle locale ni l’embarquer dans Pages.

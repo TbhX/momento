@@ -32,6 +32,24 @@ export function communityPageArguments(params){
 }
 export async function supabaseCommunityAPI(request,env,{context,origin,readJSON}){
  const path=new URL(request.url).pathname.slice('/api/service'.length);
+ if(path==='/community/device-check'){
+  mutation(request,origin);
+  const body=await readJSON(request,34000);
+  const {action,visit,ticket=null,value=null}=body;
+  if(Object.keys(body).some(k=>!['action','visit','ticket','value'].includes(k))
+   ||(action==='discover'?ticket!==null:typeof ticket!=='string'||!UUID.test(ticket))
+   ||!['discover','ack','state','ready','offer','answer','leave'].includes(action)
+   ||(action==='ready'?!['audio','video'].includes(value):['offer','answer'].includes(action)
+    ?typeof value!=='string'||!/^[A-Za-z0-9+/=]{48,32768}$/.test(value):value!==null))throw accountFailure('invalid_request',400);
+  const result=await rpc(context.supabase,'device_check',{p_action:action,p_visit:identifier(visit),p_ticket:ticket,p_value:value});
+  const headers={'Cache-Control':'private, no-store'};
+  if(!result)return Response.json({closed:true},{headers});
+  const {peer,mode,remaining,signal}=result;
+  if(!UUID.test(result.ticket)||typeof result.host!=='boolean'||typeof peer!=='string'||![null,'video','audio'].includes(mode)
+   ||!Number.isInteger(remaining)||remaining<0||remaining>300000
+   ||!(signal===null||typeof signal==='string'&&signal.length<=32768))throw accountFailure('community_unavailable',503);
+  return Response.json({ticket:result.ticket,host:result.host,peer,mode,remaining,signal},{headers});
+ }
  if(path==='/community/lobby'){
   mutation(request,origin);
   const body=await readJSON(request);

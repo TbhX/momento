@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 28 décembre 2026 — Choix du tour privé et carte de présence
+
+En attente sans permission média, halo rose selon le nombre de membres visibles par ville choisie (pas de positions GPS), portée bleue. Vue d’appel sur carte, vidéo distante et miniature locale ou initiale audio. Passer ferme le flux, sans réinvitation automatique du même binôme. Un seul autre membre est admissible à cet essai privé : aucune recherche publique du suivant.
+
+Migration 25 appliquée : likes privés, match réciproque, demande unique gratuite après match, valable au plus 30 secondes, +3 minutes sur accord de l’autre compte. Choix liés au ticket et supprimés avec lui. Aucun crédit ni déverrouillage des prolongations commerciales. RLS et refus anon/direct relus, admissions fermées, mêmes catégories d’advisors. Delta rejoué deux fois sur les deux bases isolées. Deux fenêtres Chromium 1366 et 390 px avec liaison simulée, Worker et PGlite : attente, présence, match, prolongation, passage et arrêt des pistes. Aucun flux entre appareils physiques validé. Prochaine étape : valider PC/téléphone puis raccorder la rotation multi-binômes en préproduction.
+
 ## 28 décembre 2026 — Essai privé sur deux comptes, sans code
 
 À proximité, sur une même table de zone à deux présents : invitation déclenchée par le choix audio ou vidéo de l’administrateur en AAL2, réponse sur le second appareil. Environnement de test et admissions fermées requis. Cinq minutes au second accord, vidéo si les deux la choisissent, sinon audio. Aucune entrée, rencontre, prolongation ni modification de droits. Il s’agit d’un diagnostic réservé aux deux appareils du propriétaire : vérifier le prénom avant de répondre, la possession commune des deux comptes ne peut pas être prouvée par la table.

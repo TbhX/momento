@@ -1,5 +1,7 @@
 # Supabase dans Momento
 
+Migration 25 : 20261228070916_private_zone_choices appliquée et archivée. Choix temporaires liés au ticket privé, sans droit de rencontre. Ne pas rejouer.
+
 Migration 24 : 20261228061624_private_device_checks appliquée et archivée, ne pas rejouer. Signalisation privée, deux visites seulement, administrateur vérifié en AAL2, environnement de test et admissions fermées. Aucun droit média pour le service public.
 
 Migration 23 : 20261227194123_zone_tables appliquée et archivée, ne pas rejouer. Placement par format et portée réciproque de tous les membres. Les tables de zone ne créent ni admission ni droit média.

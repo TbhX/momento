@@ -3,15 +3,29 @@ window.MomentoDeviceCheck=function(panel,visit,stopPreview,current){
  const box=document.createElement('section');
  box.className='zone-duet';box.hidden=true;
  box.innerHTML='<strong></strong><div role="status"></div><div class="duet-screen"><video playsinline autoplay hidden></video><video playsinline muted autoplay hidden></video></div><div class="duet-actions"><button>Audio</button><button>Vidéo</button><button>Micro</button><button>Caméra</button><button>Écouter</button><button>Raccrocher</button></div><small>Test réservé à vos deux comptes · 5 min · Même Wi-Fi. Connexion directe : les informations réseau sont échangées. Vidéo si vous la choisissez tous les deux.</small>';
- panel.append(box);
+ const waiting=document.createElement('div');
+ waiting.className='zone-wait';
+ waiting.innerHTML='<span>Table ouverte</span><strong>En attente d’un participant</strong>';
+ const resume=document.createElement('button');resume.type='button';resume.className='secondary';
+ resume.textContent='Revoir les choix';resume.hidden=true;waiting.append(resume);
+ resume.onclick=()=>{suppressed=false;refresh(lastNames)};
+ waiting.hidden=true;
+ panel.append(waiting,box);
  const [audio,video,mic,cam,play,end]=box.querySelectorAll('button');
  const [remote,self]=box.querySelectorAll('video'),label=box.querySelector('div');
+ const choices=document.createElement('div');
+ choices.className='duet-choices';choices.hidden=true;
+ choices.innerHTML='<output></output><button>Passer</button><button>J’aime</button><button>Prolonger · 3 min</button><button>Accepter</button><button>Refuser</button>';
+ box.lastElementChild.before(choices);
+ const [pass,like,extend,accept,decline]=choices.querySelectorAll('button');
+ const screen=box.querySelector('.duet-screen');
  for(const b of box.querySelectorAll('button')){b.type='button';b.className='secondary'}
  let session,version=0,probing=false,suppressed=false,lastNames=[];
  const valid=s=>session===s&&current()&&!document.hidden&&box.isConnected;
  const request=(action,ticket,value)=>api('/community/device-check',{action,visit,ticket,value});
  function stop(message=''){
-  ++version;
+  ++version;choices.hidden=true;box.classList.remove('in-call');
+  screen.removeAttribute('data-initial');
   const s=session;session=null;
   if(s){
    clearInterval(s.watch);clearTimeout(s.timer);
@@ -29,7 +43,21 @@ window.MomentoDeviceCheck=function(panel,visit,stopPreview,current){
  }
  function controls(s){
   if(!valid(s))return;
-  box.hidden=false;box.lastElementChild.hidden=false;
+  const connected=s.pc?.connectionState==='connected';
+  box.hidden=false;box.lastElementChild.hidden=connected;
+  box.classList.toggle('in-call',connected);
+  choices.hidden=!connected;
+  if(connected){
+   screen.dataset.initial=s.peer.slice(0,1).toUpperCase();
+   like.textContent=s.liked?'Aimé':'J’aime';like.disabled=s.liked||s.busy;
+   extend.hidden=!s.match||s.extra!=='none';
+   accept.hidden=decline.hidden=s.extra!=='received';
+   for(const b of [extend,accept,decline])b.disabled=!!s.busy;
+   const note=({extended:'Prolongé de 3 min',sent:'Demande envoyée',received:'Encore 3 minutes ensemble ? · Gratuit',ended:'Demande terminée'})[s.extra]
+    ||(s.match?'C’est un match · Prolongation gratuite':s.liked?'Like privé envoyé':'');
+   const out=choices.firstElementChild;
+   if(out.textContent!==note)out.textContent=note;
+  }
   box.firstElementChild.textContent='Avec '+s.peer;
   audio.hidden=video.hidden=!!s.choice;
   mic.hidden=!s.stream;cam.hidden=!s.stream?.getVideoTracks().length;
@@ -82,12 +110,14 @@ window.MomentoDeviceCheck=function(panel,visit,stopPreview,current){
   if(s.mode==='video'){self.muted=true;self.srcObject=s.stream;self.hidden=false}
   if(s.host)await send(s,'offer');
  }
- async function poll(s,choice){
+ async function poll(s,choice,action='state'){
+  s.busy=true;
   try{
-   const data=await request(choice?'ready':'state',s.ticket,choice);
+   const data=await request(choice?'ready':action,s.ticket,choice);
    if(!valid(s))return;
    if(data.closed||data.ticket!==s.ticket||data.peer!==s.peer)return fail(s,'Essai terminé. Vérifiez que vous êtes toujours deux à table.');
    s.last=performance.now();s.until=s.last+data.remaining;
+   s.match=data.match;s.liked=data.liked;s.extra=data.extra;
    if(data.mode){
     if(!s.stream||data.mode==='video'&&s.choice!=='video')throw Error();
     s.mode=data.mode;
@@ -99,7 +129,9 @@ window.MomentoDeviceCheck=function(panel,visit,stopPreview,current){
     }
    }
    if(!valid(s))return;
+   s.busy=false;
    controls(s);
+   if(s.pending){const next=s.pending;s.pending=null;return poll(s,null,next)}
    s.timer=setTimeout(()=>poll(s),s.pc?.connectionState==='connected'?3000:1500);
   }catch{fail(s)}
  }
@@ -124,11 +156,24 @@ window.MomentoDeviceCheck=function(panel,visit,stopPreview,current){
    await poll(s,choice);
   }catch(e){fail(s,MomentoMedia.error(e))}
  }
+ for(const [button,action] of [[like,'like'],[extend,'extend'],[accept,'accept'],[decline,'decline']]){
+  button.onclick=()=>{
+   const s=session;
+   if(!s||!valid(s)||s.pc?.connectionState!=='connected')return;
+   if(s.busy){s.pending??=action;return}
+   clearTimeout(s.timer);void poll(s,null,action);
+  };
+ }
+ pass.onclick=()=>{
+  suppressed=true;stop();resume.hidden=false;waiting.hidden=false;
+  waiting.querySelector('strong').textContent='En attente d’un autre participant';
+ };
  audio.onclick=()=>choose('audio');video.onclick=()=>choose('video');
  end.onclick=()=>{
   const retry=!session;
   suppressed=!retry;stop();
   if(retry)refresh(lastNames);
+  else {resume.hidden=false;waiting.hidden=false;waiting.querySelector('strong').textContent='Appel fermé · En attente';}
  };
  for(const [button,kind,title] of [[mic,'audio','micro'],[cam,'video','caméra']]){
   button.onclick=()=>{
@@ -139,7 +184,13 @@ window.MomentoDeviceCheck=function(panel,visit,stopPreview,current){
  play.onclick=async()=>{try{await remote.play();play.hidden=true}catch{}};
  async function refresh(names){
   lastNames=names;
-  if(names.length!==1){suppressed=false;stop();return}
+  resume.hidden=!suppressed||names.length!==1;
+  waiting.hidden=names.length!==0;
+  if(names.length!==1){
+   waiting.querySelector('strong').textContent='En attente d’un participant';
+   suppressed=false;stop();return
+  }
+  if(suppressed&&box.hidden){waiting.hidden=false;return}
   if(probing||session?.choice||suppressed||!current()||document.hidden)return;
   const token=version;probing=true;
   try{
@@ -150,5 +201,5 @@ window.MomentoDeviceCheck=function(panel,visit,stopPreview,current){
    mic.textContent='Couper micro';cam.textContent='Couper caméra';play.hidden=true;controls(session);
   }catch{if(version===token&&!session?.choice)stop()}finally{probing=false}
  }
- return {refresh,destroy(){stop();box.remove()}};
+ return {refresh,destroy(){stop();box.remove();waiting.remove()}};
 };

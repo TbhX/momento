@@ -683,7 +683,8 @@ function lobbyAtlas(panel,onJoin,onEdit){
  };
  const ring=document.createElement('i');pins.append(ring);
  const markers=hubs.map(p=>{
-  const node=document.createElement('button');node.type='button';node.title=p.name;
+  const heat=document.createElement('span');heat.className='zone-heat';heat.hidden=true;pins.append(heat);
+  const node=document.createElement('button');node.type='button';node.title=p.name;node.heat=heat;
   node.className='zone-pin';node.setAttribute('aria-label',p.name);
   node.onclick=()=>{
    if(live){panel.querySelector('.zone-members').open=true;return}
@@ -703,10 +704,16 @@ function lobbyAtlas(panel,onJoin,onEdit){
   hubs.forEach((p,i)=>{
    const node=markers[i],names=members.filter(m=>m.hub===p.id).map(m=>m.name);
    node.hidden=!place(node,p)||(live&&p!==h&&!names.length);
+   node.heat.hidden=node.hidden||!names.length;
+   if(!node.heat.hidden){
+    place(node.heat,p);
+    node.heat.style.width=Math.min(250,110+names.length*24)+'px';
+   }
    if(node.hidden)return;
    const show=p===h||names.length||z>=9||[7,12,14,20,22,27,32,38,42].includes(p.id);
    node.textContent=show?p.name+(names.length?' · '+names.slice(0,2).join(', ')+(names.length>2?' +'+(names.length-2):''):''):'';
    node.classList.toggle('selected',p===h||!!names.length);
+   node.classList.toggle('occupied',names.length>0);
    node.setAttribute('aria-label',node.textContent||p.name);
   });
   start.textContent=live?'Modifier le radar':(accountReady?(Number(format.value)?'Lancer ou rejoindre':'Rejoindre'):'Se connecter')+' · '+h.name+' · '+r+' km';

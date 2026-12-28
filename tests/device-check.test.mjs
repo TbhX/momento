@@ -42,6 +42,29 @@ for(const source of ['schemas','migrations'])test('owner device check · '+sourc
   await call(A,'ack');
   assert.equal((await call(A,'state')).signal,null);
   assert.equal(await call(A,'offer',signal),null);
+  assert.equal((await call(A,'like')).match,false);
+  assert.equal((await call(B,'state')).liked,false);
+  assert.equal((await call(A,'extend')).extra,'none');
+  assert.equal((await call(B,'like')).match,true);
+  assert.equal((await call(A,'extend')).extra,'sent');
+  assert.equal((await call(A,'accept')).extra,'sent');
+  assert.equal((await call(B,'state')).extra,'received');
+  const more=await call(B,'accept');
+  assert.equal(more.extra,'extended');
+  assert.ok(more.remaining>450000 && (await call(B,'accept')).remaining<=more.remaining);
+  await call(A,'leave');
+  for(const reason of ['decline','expired']){
+   ticket=(await call(A,'discover')).ticket;
+   await call(A,'ready','audio');await call(B,'ready','audio');
+   assert.equal(await call(A,'like'),null);
+   await call(A,'offer',signal);await call(B,'answer',signal);await call(A,'ack');
+   await call(A,'like');await call(B,'like');await call(B,'extend');
+   if(reason==='decline')await call(A,'decline');
+   else await db.exec("update private.device_checks set request_until=now()-interval '1 second'");
+   assert.equal((await call(A,'accept')).extra,'ended');
+   assert.ok((await call(B,'state')).remaining<=300000);
+   if(reason==='decline')await call(B,'leave');
+  }
   await db.query('insert into public.blocks(actor_id,target_id) values($1,$2)',[B,A]);
   assert.equal(await call(A,'state'),null);
   await db.exec('delete from public.blocks');

@@ -1,5 +1,7 @@
 # Essai local des permissions média
 
+Avec python scripts/staging/device-browser.py /chemin/chromium --mock-media-link, seul le transport WebRTC est simulé en plus des appareils, comptes et services locaux. Contrôle les deux interfaces, votes, accord, passage et libération. Ne prouve pas la transmission.
+
 ## Diagnostic WebRTC de la carte
 
 Après le build, lancer `python scripts/staging/device-browser.py /chemin/vers/chromium`. Deux navigateurs et appareils simulés, authentification locale simulée, contrôleur communauté et PGlite. Le test exige des images décodées dans les deux sens, la sourdine et le départ. Sur un banc sans interface réseau utilisable, `--no-network` vérifie uniquement les deux accords, l’erreur de connexion et la libération des pistes ; ce résultat ne valide pas les flux.

@@ -9,6 +9,13 @@ create table if not exists private.device_checks(
 alter table private.device_checks enable row level security;
 revoke all on private.device_checks from public,anon,authenticated;
 
+alter table private.device_checks
+ add column if not exists host_like boolean not null default false,
+ add column if not exists guest_like boolean not null default false,
+ add column if not exists requested_by_host boolean,
+ add column if not exists request_until timestamptz,
+ add column if not exists extended boolean not null default false;
+
 create or replace function private.device_check(p_action text,p_visit uuid,p_ticket uuid,p_value text)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare
@@ -17,7 +24,7 @@ declare
 begin
  perform private.community_read_limit();
  if (p_ticket is null)<>(p_action='discover') or p_visit is null
- or p_action is null or p_action not in ('discover','state','ack','ready','offer','answer','leave')
+ or p_action is null or p_action not in ('discover','state','ack','ready','offer','answer','leave','like','extend','accept','decline')
  or (case when p_action='ready' then p_value is null or p_value not in ('audio','video')
          when p_action in ('offer','answer') then p_value is null or length(p_value) not between 48 and 32768 or p_value !~ '^[A-Za-z0-9+/=]+$'
          else p_value is not null end)
@@ -90,10 +97,33 @@ begin
   if mode is null or is_host or d.offer is null or d.answer is not null then return null; end if;
   d.answer:=p_value;d.offer:=null;
  end if;
+ -- A single, free, mutually agreed extra period for this diagnostic only.
+ if p_action in ('like','extend','accept','decline') then
+  if mode is null or d.answer is distinct from '' then return null;end if;
+  if p_action='like' then
+   if is_host then d.host_like:=true;else d.guest_like:=true;end if;
+  elsif d.host_like and d.guest_like and not d.extended then
+   if p_action='extend' and d.requested_by_host is null then
+    d.requested_by_host:=is_host;
+    d.request_until:=least(d.deadline,t+interval '30 seconds');
+   elsif d.request_until>t and d.requested_by_host<>is_host and p_action in ('accept','decline') then
+    if p_action='accept' then
+     d.deadline:=d.deadline+interval '3 minutes';d.extended:=true;
+    end if;
+    d.request_until:=null;
+   end if;
+  end if;
+ end if;
  if is_host then d.host_seen:=t;else d.guest_seen:=t;end if;
- update private.device_checks set host_seen=d.host_seen,guest_seen=d.guest_seen,
+ update private.device_checks set host_like=d.host_like,guest_like=d.guest_like,
+ requested_by_host=d.requested_by_host,request_until=d.request_until,extended=d.extended,
+ host_seen=d.host_seen,guest_seen=d.guest_seen,
  host_mode=d.host_mode,guest_mode=d.guest_mode,deadline=d.deadline,offer=d.offer,answer=d.answer where ticket=p_ticket;
  return jsonb_build_object('ticket',d.ticket,'host',is_host,'peer',partner,'mode',mode,'remaining',floor(extract(epoch from d.deadline-t)*1000),
+ 'liked',case when is_host then d.host_like else d.guest_like end,'match',d.host_like and d.guest_like,
+ 'extra',case when d.extended then 'extended' when d.requested_by_host is null then 'none'
+   when d.request_until is null or d.request_until<=t then 'ended'
+   when d.requested_by_host=is_host then 'sent' else 'received' end,
  'signal',case when is_host then nullif(d.answer,'') else d.offer end);
 end $$;
 create or replace function public.device_check(p_action text,p_visit uuid,p_ticket uuid,p_value text)

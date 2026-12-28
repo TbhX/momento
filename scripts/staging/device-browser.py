@@ -46,21 +46,56 @@ try:
                 navigator.mediaDevices.getUserMedia=async constraints=>{
                  const stream=await open(constraints);tracks.push(...stream.getTracks());return stream;
                 };''')
+            if '--mock-media-link' in sys.argv:
+                page.add_init_script('''window.RTCPeerConnection=class {
+                  iceGatheringState='complete';connectionState='new';
+                  addTrack(){} close(){}
+                  createOffer(){return {sdp:'v=0\\r\\na=candidate:'+'x'.repeat(60)}}
+                  createAnswer(){return this.createOffer()}
+                  setLocalDescription(d){this.localDescription=d}
+                  setRemoteDescription(d){this.remoteDescription=d;this.connectionState='connected';this.onconnectionstatechange()}
+                }''')
             page.goto(base+'/?salon=nearby#table-ronde')
             page.click('[data-zone-start]')
             page.wait_for_selector('.zone-check:not([hidden])',state='attached')
             assert not page.is_visible('.zone-duet')
+            if not i:
+                page.locator('.zone-wait').wait_for()
+                assert not page.locator('.zone-heat:visible').count()
             pages.append(page)
         a,b=pages
         for p in pages:
             assert p.evaluate("tracks.length===0")
             p.locator('.zone-duet').get_by_role('button',name='Vidéo',exact=True).click()
+        if '--mock-media-link' in sys.argv:
+            def action(p, name):
+                p.locator('.zone-duet').get_by_role('button',name=name,exact=True).click()
+            for p in pages:
+                p.locator('.zone-heat:visible').first.wait_for()
+                action(p,'J’aime')
+            action(a,'Prolonger · 3 min')
+            action(b,'Accepter')
+            for p in pages:
+                p.locator('.duet-choices output').get_by_text('Prolongé de 3 min').wait_for()
+                assert p.locator('.zone-duet').evaluate('el=>el.scrollHeight<=el.clientHeight+1')
+            action(b,'Passer')
+            b.locator('.zone-wait').wait_for()
+            for p in pages:
+                p.wait_for_function("tracks.length===2 && tracks.every(t=>t.readyState==='ended')")
+            print('Mock media link: waiting, presence, match, extension, pass and cleanup OK')
+            for p in pages:
+                p.unroute_all(behavior='wait')
+                p.context.browser.close()
+            sys.exit(0)
         if '--no-network' in sys.argv:
             a.get_by_text('Aucun accès au réseau local.',exact=False).wait_for()
             for p in pages:
                 p.wait_for_function("tracks.length===2 && tracks.every(t=>t.readyState==='ended')")
                 assert not p.evaluate("!!document.querySelector('.duet-screen video')?.srcObject")
             print('No network: consent on both devices, failed ICE gathering, both cameras and microphones released')
+            for p in pages:
+                p.unroute_all(behavior='wait')
+                p.context.browser.close()
             sys.exit(0)
         for p in pages:
             p.wait_for_function("document.querySelector('.duet-screen video')?.videoWidth>0 && document.querySelector('.duet-screen video').currentTime>0.3")

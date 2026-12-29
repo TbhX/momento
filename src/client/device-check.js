@@ -15,7 +15,7 @@ window.MomentoDeviceCheck=function(panel,visit,stopPreview,current){
  const [remote,self]=box.querySelectorAll('video'),label=box.querySelector('div');
  const choices=document.createElement('div');
  choices.className='duet-choices';choices.hidden=true;
- choices.innerHTML='<output></output><button>Passer</button><button>J’aime</button><button>Prolonger · 3 min</button><button>Accepter</button><button>Refuser</button>';
+ choices.innerHTML='<output></output><button>Passer</button><button>J’aime</button><button>Proposer 3 min · Essai sans débit</button><button>Accepter</button><button>Refuser</button>';
  box.lastElementChild.before(choices);
  const [pass,like,extend,accept,decline]=choices.querySelectorAll('button');
  const screen=box.querySelector('.duet-screen');
@@ -53,8 +53,8 @@ window.MomentoDeviceCheck=function(panel,visit,stopPreview,current){
    extend.hidden=!s.match||s.extra!=='none';
    accept.hidden=decline.hidden=s.extra!=='received';
    for(const b of [extend,accept,decline])b.disabled=!!s.busy;
-   const note=({extended:'Prolongé de 3 min',sent:'Demande envoyée',received:'Encore 3 minutes ensemble ? · Gratuit',ended:'Demande terminée'})[s.extra]
-    ||(s.match?'C’est un match · Prolongation gratuite':s.liked?'Like privé envoyé':'');
+   const note=({extended:'Prolongé de 3 min',sent:'Demande envoyée',received:'Encore 3 minutes ensemble ? · Essai sans débit',ended:'Demande terminée'})[s.extra]
+    ||(s.match?'C’est un match !':s.liked?'Like privé envoyé':'');
    const out=choices.firstElementChild;
    if(out.textContent!==note)out.textContent=note;
   }

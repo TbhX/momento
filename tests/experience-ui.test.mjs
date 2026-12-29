@@ -2254,9 +2254,7 @@ test('two member screens share the same real roster across arrival and exit, nev
    assert.ok(v.renew,v.document.querySelector('.theme-lobby').textContent);
    if(id===A){
     assert.ok(v.document.querySelector('#app > .lobby-france + .theme-lobby .lobby-radar'));
-    assert.equal(v.document.querySelector('.lobby-chat').hidden,false);
-    await v.document.querySelector('[data-greeting=hello]').onclick();
-    assert.match(v.document.querySelector('.lobby-chat [role=status]').textContent,/Bonjour/);
+    assert.equal(v.document.querySelector('.lobby-chat,[data-greeting]'),null);
     await v.renew();
     assert.match(v.document.querySelector('.theme-lobby [role=status]').textContent,/Table ouverte/);
     assert.deepEqual([...v.document.querySelectorAll('.theme-lobby li')].map(li=>li.textContent),['Lou (vous)']);
@@ -2270,7 +2268,7 @@ test('two member screens share the same real roster across arrival and exit, nev
   assert.equal(phone.document.querySelector('.lobby-photo')?.textContent,'Photo Premium');
   assert.equal(phone.document.querySelector('img[src*="/api/profile-photo/table/"]'),null);
   assert.deepEqual(roster(phone),['Ali (vous)','Lou']);
-  assert.match(phone.document.querySelector('.lobby-message').textContent,/Bonjour/);
+  assert.equal(phone.document.querySelector('.lobby-message'),null);
   phone.document.querySelector('.lobby-photo').click();
   assert.ok(phone.document.querySelector('#modal[open] .table-price'));
   assert.equal(phone.document.querySelector('#modal [data-formula]'),null);
@@ -2369,7 +2367,9 @@ test('radar joins by selected hub only and clears names on exit',async()=>{
   assert.equal(actions[0].hub,1);
   assert.equal(actions[0].radius,20);
   assert.ok(d.querySelector('.zone-atlas select').disabled);
-  assert.match(d.querySelector('.zone-pins').textContent,/Lou <b>/);
+  assert.match(d.querySelector('.zone-members ul').textContent,/Lou <b>/);
+  assert.equal(d.querySelector('.zone-members ul b'),null);
+  assert.equal(d.querySelector('.zone-heat:not([hidden])')?.hidden,false);
   assert.equal(d.querySelector('.zone-pins b'),null);
   d.querySelector('.theme-lobby > button.text-button').click();
   assert.equal(actions.at(-1).action,'leave');

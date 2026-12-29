@@ -58,14 +58,14 @@ export async function supabaseCommunityAPI(request,env,{context,origin,readJSON}
   if(body?.theme==='nearby'&&Object.hasOwn(body,'hub')){
    if(Object.keys(body).some(k=>!['theme','action','visit','hub','radius','capacity'].includes(k))||
       !Number.isInteger(body.hub)||body.hub<1||body.hub>46||![5,20,100].includes(body.radius)||
-      !['join','renew','leave','hello','welcome','coffee','wave','clear'].includes(body.action))throw accountFailure('invalid_request',400);
+      !['join','renew','leave'].includes(body.action))throw accountFailure('invalid_request',400);
    if(Object.hasOwn(body,'capacity')){
     if(![20,50,100].includes(body.capacity))throw accountFailure('invalid_request',400);
     return Response.json(await rpc(context.supabase,'zone_table_action',{p_action:body.action,p_visit:identifier(body.visit),p_hub:body.hub,p_radius:body.radius,p_capacity:body.capacity}));
    }
    return Response.json(await rpc(context.supabase,'radar_action',{p_action:body.action,p_visit:identifier(body.visit),p_hub:body.hub,p_radius:body.radius}));
   }
-  if(!body||Object.keys(body).some(k=>!['theme','action','visit','capacity','number'].includes(k))||!['join','renew','leave','list','hello','welcome','coffee','wave','clear'].includes(body.action)||
+  if(!body||Object.keys(body).some(k=>!['theme','action','visit','capacity','number'].includes(k))||!['join','renew','leave','list'].includes(body.action)||
    !['music','nearby','culture','travel','astrology','sport','profession','random'].includes(body.theme))throw accountFailure('invalid_request',400);
   const {capacity=20,number=0}=body;
   if(![20,50,100].includes(capacity)||!Number.isInteger(number)||number<0||number>2147483647)throw accountFailure('invalid_request',400);

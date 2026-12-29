@@ -24,15 +24,8 @@ for(const source of ['schemas','migrations'])test('theme presence, independent a
   assert.deepEqual((await send(B,'join','sport')).names,[]);
   assert.deepEqual((await send(B,'join')).names,['Lou']);
   assert.deepEqual((await send(A,'renew')).names,['Ali']);
-  assert.deepEqual(await send(A,'hello'),{sent:true});
-  assert.deepEqual((await send(B,'renew')).greetings,['hello']);
-  assert.deepEqual(await send(A,'wave','music',B),{sent:false});
-  assert.deepEqual(await send(A,'wave','sport'),{sent:false});
-  await assert.rejects(send(A,'custom'),/invalid_request/);
-  await send(A,'clear');
-  assert.deepEqual((await send(B,'renew')).greetings,[null]);
-  await send(A,'coffee');await send(A,'join');
-  assert.deepEqual((await send(B,'renew')).greetings,[null]);
+  for(const action of ['hello','wave','coffee','welcome','clear','custom'])await assert.rejects(send(A,action),/invalid_request/);
+  assert.equal((await send(B,'renew')).greetings,undefined);
   const path=B+'/avatar-'+id(99)+'.jpg';
   await db.query("insert into public.profile_media(user_id,kind,object_path) values($1,'avatar',$2)",[B,path]);
   const portrait=key=>db.transaction(async tx=>{await actor(tx,A);return rpc(tx,'theme_portrait_path',[key])});
@@ -83,7 +76,6 @@ for(const source of ['schemas','migrations'])test('theme presence, independent a
   assert.equal((await send(B,'renew')).active,false);
   assert.deepEqual((await send(A,'renew')).names,[]);
   await send(B,'join');
-  await send(B,'welcome');
   await db.query('insert into public.blocks(actor_id,target_id) values($1,$2)',[B,A]);
   assert.equal((await send(A,'renew')).greetings,undefined);
   for(const u of [A,B])assert.deepEqual((await send(u,'renew')).names,[]);
@@ -100,6 +92,7 @@ for(const source of ['schemas','migrations'])test('theme presence, independent a
   assert.equal(await scalar(db,"select has_function_privilege('anon','public.radar_action(text,uuid,int,int)','execute')"),false);
   await assert.rejects(radar(A,0,20),/invalid_request/);
   await assert.rejects(radar(A,1,50),/invalid_request/);
+  await assert.rejects(radar(A,1,20,'wave'),/invalid_request/);
   await radar(A,1,20);
   assert.deepEqual((await radar(B,2,5)).members,[]);
   assert.deepEqual((await radar(A,1,20,'renew')).members,[]);
@@ -129,9 +122,9 @@ for(const source of ['schemas','migrations'])test('theme presence, independent a
    assert.deepEqual((await zone(A,size)).members,[]);
    assert.deepEqual((await zone(B,size,2,5)).members,[]);
    assert.equal((await zone(B,size,2)).members[0].name,'Lou');
-   await zone(B,size,2,20,'hello');
+   await assert.rejects(zone(B,size,2,20,'hello'),/invalid_request/);
    const peer=(await zone(A,size,1,20,'renew')).members[0];
-   assert.equal(peer.greeting,'hello');
+   assert.equal(peer.greeting,undefined);
    assert.equal(await portrait(peer.portrait),path);
    await zone(A,size===20?50:20);
    assert.equal(await portrait(peer.portrait),null);
@@ -149,7 +142,6 @@ for(const source of ['schemas','migrations'])test('theme presence, independent a
   assert.deepEqual((await send(A,'renew')).names,[]);
   await db.exec("update private.theme_lobby set expires_at=now()-interval '1 second'");
   assert.equal((await send(A,'renew')).active,false);
-  assert.deepEqual(await send(A,'hello'),{sent:false});
   assert.equal(await scalar(db,'select count(*)::int from public.room_entries'),0);
  }finally{await db.close()}
 });
@@ -159,6 +151,7 @@ test('lobby accepts only a same-origin action without account selectors',async()
  await assert.rejects(send(body,'https://other.invalid'));
  await assert.rejects(send({...body,user:B}));
  const zone={...body,theme:'nearby',hub:1,radius:20};
+ for(const scope of [body,zone,{...zone,capacity:20}])await assert.rejects(send({...scope,action:'hello'}));
  await assert.rejects(send({...zone,capacity:25}));
  assert.equal((await (await send({...zone,capacity:50})).json()).name,'zone_table_action');
  await assert.rejects(send({...zone,radius:50}));

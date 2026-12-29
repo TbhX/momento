@@ -1,5 +1,7 @@
 # Momento — parcours visiteur et membre
 
+Point 06 · 29 décembre 2026 — Tables sans écrit, y compris les raccourcis après match. Carte recentrée, regroupement par ville, zoom progressif et liste des participants. Le match permet de proposer un prolongement ; aucun avantage tarifaire automatique.
+
 Point 06 · 28 décembre 2026 — Portée pastel et halos de présence par ville choisie. Attente sur carte, tête-à-tête avec retour caméra, like privé, match, accord pour trois minutes, passer et attendre. Limité au test privé des deux comptes, sans rotation publique.
 
 Référence du 20 décembre 2026. À lire avec ROADMAP_PRODUCTION.md avant chaque intervention sur le parcours. La première ligne incomplète et réalisable est prioritaire. Si elle est bloquée, noter le prérequis, travailler sur une tâche indépendante et revenir au blocage. Ne cocher une étape qu’après ses contrôles. Une simulation ne valide jamais le service réel.

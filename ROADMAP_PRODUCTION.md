@@ -1,5 +1,13 @@
 # Momento — travaux de production
 
+## 29 décembre 2026 — Tables sans chat, carte et choix du tour
+
+Essai privé à deux signalé fonctionnel par le propriétaire. Le match ne rend pas les prolongations gratuites. La proposition sans débit concerne exclusivement le diagnostic privé. En service, conserver la confirmation du coût et le contrôle des droits du demandeur. Aucun paiement activé.
+
+Suppression du chat des tables, des anciens boutons de messagerie après match et des actions rapides Worker/SQL. Migration 26 : delta des trois fonctions rejoué deux fois sur déclarations et historique locaux, RLS et refus anon/direct relus à distance. Advisors : mêmes catégories (tables privées sans politique, mots de passe compromis). Admissions fermées.
+
+Carte pastel : dégagement au-dessus des commandes, zoom au pointeur et au double-clic, déplacements animés avec réduction des mouvements, priorité aux villes occupées, compteur et liste de membres. Contrôle Chromium local en 390 et 1366 px, 99 autres membres simulés dans une ville. Ce rendu ne valide ni charge simultanée ni rotation. Prochaine étape : orchestrer les binômes en préproduction avec consentement, départs et non-répétition.
+
 ## 28 décembre 2026 — Choix du tour privé et carte de présence
 
 En attente sans permission média, halo rose selon le nombre de membres visibles par ville choisie (pas de positions GPS), portée bleue. Vue d’appel sur carte, vidéo distante et miniature locale ou initiale audio. Passer ferme le flux, sans réinvitation automatique du même binôme. Un seul autre membre est admissible à cet essai privé : aucune recherche publique du suivant.

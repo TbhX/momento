@@ -1,5 +1,7 @@
 # Supabase dans Momento
 
+Migration 26 : 20261229082908_remove_table_greetings appliquée et archivée. Les trois fonctions privées de présence refusent les anciennes phrases et ne les renvoient plus. Colonne historique laissée en place, sans suppression de données. Ne pas rejouer.
+
 Migration 25 : 20261228070916_private_zone_choices appliquée et archivée. Choix temporaires liés au ticket privé, sans droit de rencontre. Ne pas rejouer.
 
 Migration 24 : 20261228061624_private_device_checks appliquée et archivée, ne pas rejouer. Signalisation privée, deux visites seulement, administrateur vérifié en AAL2, environnement de test et admissions fermées. Aucun droit média pour le service public.

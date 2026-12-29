@@ -62,7 +62,7 @@ declare me uuid:=auth.uid(); sid uuid; t timestamptz:=clock_timestamp(); premium
 begin
  if not private.is_active_member() then raise exception 'registration_required'; end if;
  sid:=(auth.jwt()->>'session_id')::uuid;
- if p_visit is null or p_action is null or p_action not in ('join','renew','leave','hello','welcome','coffee','wave','clear')
+ if p_visit is null or p_action is null or p_action not in ('join','renew','leave')
  or private.radar_overlap(p_hub,p_radius,p_hub,p_radius) is not true then raise exception 'invalid_request'; end if;
  perform private.community_read_limit();
  if p_action='leave' then
@@ -72,21 +72,17 @@ begin
   delete from private.theme_lobby where expires_at<=t;
   insert into private.theme_lobby(member_id,session_id,visit,theme,strong,joined_at,expires_at,radar_km,table_no)
    values(me,sid,p_visit,'radar',coalesce(auth.jwt()->>'aal'='aal2',false),t,t+interval '25 seconds',p_radius,p_hub)
-  on conflict(member_id) do update set greeting=null,portrait_id=excluded.portrait_id,radar_km=excluded.radar_km,table_no=excluded.table_no,
+  on conflict(member_id) do update set portrait_id=excluded.portrait_id,radar_km=excluded.radar_km,table_no=excluded.table_no,
    session_id=sid,visit=p_visit,theme='radar',strong=excluded.strong,joined_at=t,expires_at=excluded.expires_at;
  elsif p_action='renew' then
   update private.theme_lobby set expires_at=t+interval '25 seconds'
    where member_id=me and session_id=sid and visit=p_visit and theme='radar' and table_no=p_hub
    and radar_km=p_radius and expires_at>clock_timestamp();
   if not found then return jsonb_build_object('active',false); end if;
- else
-  update private.theme_lobby set greeting=nullif(p_action,'clear')
-   where member_id=me and session_id=sid and visit=p_visit and theme='radar' and expires_at>clock_timestamp();
-  return jsonb_build_object('sent',found);
  end if;
  premium:=private.has_premium();
  select coalesce(jsonb_agg(to_jsonb(v) order by v.seq),'[]'::jsonb) into roster from (
-  select row_number() over(order by l.joined_at,l.member_id) seq,split_part(btrim(p.display_name),' ',1) name,l.table_no hub,l.greeting,
+  select row_number() over(order by l.joined_at,l.member_id) seq,split_part(btrim(p.display_name),' ',1) name,l.table_no hub,
    case when premium and exists(select 1 from public.profile_media m where m.user_id=l.member_id and m.kind='avatar') then l.portrait_id end portrait
   from private.theme_lobby l join public.profiles p on p.id=l.member_id and p.status='active'
   join auth.sessions s on s.id=l.session_id and s.user_id=l.member_id and (s.not_after is null or s.not_after>t)

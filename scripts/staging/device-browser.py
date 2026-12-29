@@ -73,7 +73,7 @@ try:
             for p in pages:
                 p.locator('.zone-heat:visible').first.wait_for()
                 action(p,'J’aime')
-            action(a,'Prolonger · 3 min')
+            action(a,'Proposer 3 min · Essai sans débit')
             action(b,'Accepter')
             for p in pages:
                 p.locator('.duet-choices output').get_by_text('Prolongé de 3 min').wait_for()

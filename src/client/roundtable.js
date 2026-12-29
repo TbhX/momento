@@ -669,17 +669,20 @@ function lobbyAtlas(panel,onJoin,onEdit){
  <svg aria-hidden="true"><use href="/atlas-france.svg#terrain"/></svg><div class="zone-pins"></div></div>
  <div class="zone-tools"><select aria-label="Ville de rendez-vous"></select><select aria-label="Rayon du radar"><option value="5">5 km</option><option value="20" selected>20 km</option><option value="100">100 km</option></select></div>
  <div class="zone-controls"><button type="button" aria-label="Zoom avant">+</button><button type="button" aria-label="Zoom arrière">−</button><button type="button" aria-label="Recentrer sur la ville">◎</button><button type="button">France</button></div>
- <div class="zone-launch"><label>Table de zone<select aria-label="Places à la table"><option value="20">20 places</option><option value="50">50 places</option><option value="100">100 places</option><option value="0">Radar libre</option></select></label><small>Rejoignez une table à portée ou lancez-la même seul. Prénom et ville choisis visibles, sans GPS. Messages rapides · essai privé à deux sur invitation.</small><button type="button" class="secondary" data-zone-start></button></div>`;
+ <div class="zone-launch"><label>Ma table<select aria-label="Places à la table"><option value="20">20 places</option><option value="50">50 places</option><option value="100">100 places</option><option value="0">Radar libre</option></select></label><small>Prénom et ville visibles à table · Sans GPS</small><button type="button" class="secondary" data-zone-start></button></div>`;
  panel.prepend(box);
  const [plus,minus,center,france,start]=box.querySelectorAll('button'),[city,range,format]=box.querySelectorAll('select');
  const view=box.firstElementChild,pins=view.querySelector('.zone-pins'),svg=view.querySelector('svg');
  for(const h of [...hubs].sort((a,b)=>a.name.localeCompare(b.name,'fr')))city.add(new Option(h.name,h.id));
  city.value='1';
- let x=150,y=166,z=1,live=false,members=[],drag;
+ let x=150,y=150,z=1,live=false,drag,frame;
+ const groups=new Map();
+ const prominent=new Set([7,12,14,20,22,27,32,38,42]);
  const hub=()=>hubs[Number(city.value)-1],touches=new Map();
  const metrics=()=>{
   const w=view.clientWidth||360,h=view.clientHeight||540;
-  return {w,h,s:Math.min(w,h)*z/300};
+  const inset=live?0:Math.min(65,h*.1);
+  return {w,h,inset,s:Math.min(w,Math.max(h*.55,h-260))*z/300};
  };
  const ring=document.createElement('i');pins.append(ring);
  const markers=hubs.map(p=>{
@@ -693,52 +696,89 @@ function lobbyAtlas(panel,onJoin,onEdit){
   pins.append(node);return node;
  });
  function draw(){
-  const h=hub(),r=Number(range.value),{w,h:height,s}=metrics();
-  svg.setAttribute('viewBox',[x-w/(2*s),y-height/(2*s),w/s,height/s].join(' '));
+  const h=hub(),r=Number(range.value),{w,h:height,s,inset}=metrics();
+  svg.setAttribute('viewBox',[x-w/(2*s),y-(height/2-inset)/s,w/s,height/s].join(' '));
   function place(node,p){
-   const left=w/2+(p.x-x)*s,top=height/2+(p.y-y)*s;
+   const left=w/2+(p.x-x)*s,top=height/2-inset+(p.y-y)*s;
    node.style.left=left+'px';node.style.top=top+'px';
    return left>=0&&top>=0&&left<=w&&top<=height;
   }
   ring.style.width=(r*2*27*s/111)+'px';place(ring,h);
-  hubs.forEach((p,i)=>{
-   const node=markers[i],names=members.filter(m=>m.hub===p.id).map(m=>m.name);
-   node.hidden=!place(node,p)||(live&&p!==h&&!names.length);
-   node.heat.hidden=node.hidden||!names.length;
+  // Give the chosen city and occupied hubs first claim on label space.
+  const used=[];
+  const priority=p=>p===h?3:groups.has(p.id)?2:prominent.has(p.id)?1:0;
+  for(const p of [...hubs].sort((a,b)=>priority(b)-priority(a))){
+   const node=markers[p.id-1],names=groups.get(p.id)||[];
+   const visible=place(node,p)&&(!live||p===h||names.length);
+   node.heat.hidden=!visible||!names.length;
    if(!node.heat.hidden){
     place(node.heat,p);
     node.heat.style.width=Math.min(250,110+names.length*24)+'px';
    }
-   if(node.hidden)return;
-   const show=p===h||names.length||z>=9||[7,12,14,20,22,27,32,38,42].includes(p.id);
-   node.textContent=show?p.name+(names.length?' · '+names.slice(0,2).join(', ')+(names.length>2?' +'+(names.length-2):''):''):'';
+   const left=parseFloat(node.style.left),top=parseFloat(node.style.top);
+   const free=half=>!used.some(row=>Math.abs(row.top-top)<32&&Math.abs(row.left-left)<row.half+half+6);
+   let label=names.length>1?p.name+' · '+names.length:names.length?p.name+' · '+names[0]:p.name;
+   let half=Math.min(95,15+label.length*3.6);
+   if(!priority(p)&&z<3||!free(half)||p!==h&&(left<half||left>w-half)){
+    label=names.length?String(names.length):'';half=label?18:9;
+   }
+   node.hidden=!visible||!free(half);
+   if(node.hidden){node.textContent='';continue}
+   used.push({left,top,half});
+   if(node.textContent!==label)node.textContent=label;
    node.classList.toggle('selected',p===h||!!names.length);
    node.classList.toggle('occupied',names.length>0);
-   node.setAttribute('aria-label',node.textContent||p.name);
-  });
-  start.textContent=live?'Modifier le radar':(accountReady?(Number(format.value)?'Lancer ou rejoindre':'Rejoindre'):'Se connecter')+' · '+h.name+' · '+r+' km';
+   node.setAttribute('aria-label',p.name+(names.length?' · '+names.length+' à portée':''));
+  }
+  const caption=live?'Modifier le radar':(accountReady?(Number(format.value)?'Lancer ou rejoindre':'Rejoindre'):'Se connecter')+' · '+h.name+' · '+r+' km';
+  if(start.textContent!==caption)start.textContent=caption;
   plus.disabled=z>=96;minus.disabled=z<=1;
  }
- function focusHub(){x=hub().x;y=hub().y;z=Number(range.value)===5?64:Number(range.value)===20?16:4;draw()}
+ function cancelMotion(){
+  if(frame!=null)cancelAnimationFrame(frame);
+  frame=null;
+ }
+ function fly(cx,cy,scale){
+  cancelMotion();
+  const fromX=x,fromY=y,fromZ=z,startTime=performance.now();
+  function move(t){
+   // Move at low magnification, then approach the selected city.
+   const progress=1-(1-t)**3;
+   x=fromX+(cx-fromX)*progress;y=fromY+(cy-fromY)*progress;
+   z=fromZ*(scale/fromZ)**progress;draw();
+   frame=t<1?requestAnimationFrame(now=>move(Math.min(1,Math.max(0,(now-startTime)/380)))):null;
+  }
+  move(!view.clientWidth||typeof requestAnimationFrame!=='function'||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?1:0);
+ }
+ function focusHub(){fly(hub().x,hub().y,Number(range.value)===5?64:Number(range.value)===20?16:4)}
  const clamp=n=>Math.min(300,Math.max(0,n));
  function zoom(factor,a=0,b=0){
-  const before=metrics().s;
+  cancelMotion();
+  const {s:before,inset}=metrics();
   z=Math.max(1,Math.min(96,z*factor));
   const delta=1/before-1/metrics().s;
-  x=clamp(x+a*delta);y=clamp(y+b*delta);
-  if(z===1){x=150;y=166}draw();
+  x=clamp(x+a*delta);y=clamp(y+(b+inset)*delta);
+  if(z===1){x=150;y=150}draw();
  }
- plus.onclick=()=>zoom(2);minus.onclick=()=>zoom(.5);france.onclick=()=>zoom(0);
+ plus.onclick=()=>fly(x,y,Math.min(96,z*2));
+ minus.onclick=()=>z<=2?fly(150,150,1):fly(x,y,z/2);
+ france.onclick=()=>fly(150,150,1);
  center.onclick=city.onchange=range.onchange=focusHub;
  view.addEventListener('wheel',e=>{
   e.preventDefault();const rect=view.getBoundingClientRect();
-  zoom(Math.exp(-Math.sign(e.deltaY)*.24),e.clientX-rect.left-rect.width/2,e.clientY-rect.top-rect.height/2);
+  const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?rect.height:1);
+  zoom(Math.exp(-Math.max(-.45,Math.min(.45,pixels*(e.ctrlKey?.009:.0025)))),e.clientX-rect.left-rect.width/2,e.clientY-rect.top-rect.height/2);
  },{passive:false});
+ view.ondblclick=e=>{
+  if(e.target.closest('button'))return;
+  const rect=view.getBoundingClientRect(),{s,inset}=metrics();
+  fly(clamp(x+(e.clientX-rect.left-rect.width/2)/s),clamp(y+(e.clientY-rect.top-rect.height/2+inset)/s),Math.min(96,z*2));
+ };
  view.onkeydown=e=>{
   if(e.target!==view)return;
   if(['+','=','-'].includes(e.key))return zoom(e.key==='-'?.5:2);
   if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;
-  e.preventDefault();const step=60/metrics().s;
+  e.preventDefault();cancelMotion();const step=60/metrics().s;
   x=clamp(x+step*((e.key==='ArrowRight')-(e.key==='ArrowLeft')));
   y=clamp(y+step*((e.key==='ArrowDown')-(e.key==='ArrowUp')));draw();
  };
@@ -749,7 +789,7 @@ function lobbyAtlas(panel,onJoin,onEdit){
  }
  view.onpointerdown=e=>{
   if(e.target.closest('button')||touches.size>=2)return;
-  view.setPointerCapture(e.pointerId);touches.set(e.pointerId,e);drag=gesture();
+  cancelMotion();view.setPointerCapture(e.pointerId);touches.set(e.pointerId,e);drag=gesture();
  };
  view.onpointermove=e=>{
   if(!touches.has(e.pointerId))return;
@@ -765,10 +805,14 @@ function lobbyAtlas(panel,onJoin,onEdit){
  start.onclick=()=>live?onEdit():onJoin({capacity:Number(format.value),hub:hub().id,radius:Number(range.value),name:hub().name});
  const resize=typeof ResizeObserver==='function'?new ResizeObserver(draw):null;
  if(accountReady)resize?.observe(view);draw();
- return {destroy:()=>resize?.disconnect(),set(mode,rows=[]){
+ return {destroy:()=>{cancelMotion();resize?.disconnect()},set(mode,rows=[]){
   panel.dataset.zoneMode=mode;
   const was=live;
-  live=mode==='radar';members=rows;
+  live=mode==='radar';groups.clear();
+  for(const row of rows){
+   if(!groups.has(row.hub))groups.set(row.hub,[]);
+   groups.get(row.hub).push(row.name);
+  }
   city.disabled=range.disabled=format.disabled=live;
   if(mode!=='choose'&&!was)panel.querySelector('.zone-more').open=false;
   if(mode==='choose')panel.querySelector('.zone-members').open=false;
@@ -835,11 +879,6 @@ function renderThemeLobby(resume=null){
   waiting.className='lobby-wait';waiting.hidden=true;
   waiting.textContent='En attente des participants. Gardez cette page visible. Les autres membres doivent lancer la même table.';
   (panel.querySelector('.lobby-radar')||list).after(waiting);
-  const phrases={hello:'Bonjour !',welcome:'Bienvenue !',coffee:'On discute ?',wave:'Ça va ?'};
-  const chat=document.createElement('section');
-  chat.hidden=true;chat.className='lobby-chat';
-  chat.innerHTML='<strong>Chat de la table</strong><div role="status"></div><div class="lobby-replies"></div><small>Votre dernier message reste visible à cette table pendant votre présence.</small>';
-  waiting.after(chat);
   const check=document.createElement('section');
   check.className='zone-check';check.hidden=true;
   check.innerHTML='<strong>Speed dating · test privé</strong><small>Test local, sans transmission. Les rencontres publiques restent fermées.</small><video muted playsinline autoplay hidden></video><meter aria-label="Niveau du micro" min="0" max="1" value="0" hidden></meter><div><button class="secondary" type="button">Tester le micro</button><button class="secondary" type="button">Tester la caméra</button></div><small role="status"></small>';
@@ -880,26 +919,6 @@ function renderThemeLobby(resume=null){
    }catch(error){if(ticket===attempt){stopCheck();check.lastElementChild.textContent=MomentoMedia.error(error)}}
   }
   mic.onclick=()=>testDevice('audio',mic);cam.onclick=()=>testDevice('video',cam);
-  const own=chat.querySelector('[role=status]'),replies=chat.querySelector('.lobby-replies');
-  for(const [code,label] of Object.entries({...phrases,clear:'Retirer'})){
-   const button=document.createElement('button');
-   button.type='button';button.textContent=label;button.dataset.greeting=code;
-   button.hidden=code==='clear';replies.append(button);
-   button.onclick=async()=>{
-    if(!started||stopped||!currentMember()||document.hidden||button.disabled)return;
-    const token=visit;
-    const valid=()=>token===visit&&!stopped&&started&&currentMember()&&!document.hidden;
-    for(const item of replies.children)item.disabled=true;
-    try{
-     const result=await send(code);
-     if(!valid())return;
-     if(!result.sent)throw Error();
-     own.textContent=code==='clear'?'':'Vous · '+label;
-     replies.lastElementChild.hidden=code==='clear';
-    }catch{if(valid())own.textContent='Envoi non confirmé. Réessayez.'}
-    finally{if(valid())for(const item of replies.children)item.disabled=false}
-   };
-  }
   function hidePortrait(){
    if(openPortrait)document.querySelector('#modal [data-table-portrait]')?.closest('dialog')?.close();
    document.querySelector('#modal [data-table-portrait]')?.remove();
@@ -909,11 +928,6 @@ function renderThemeLobby(resume=null){
    const seat=document.createElement('li');
    seat.textContent=name;
    if(index===0)return seat;
-   const code=data.greetings?.[index-1];
-   if(Object.hasOwn(phrases,code)){
-    const bubble=document.createElement('span');bubble.className='lobby-message';
-    bubble.textContent=phrases[code];seat.append(bubble);
-   }
    if(typeof data.premium!=='boolean')return seat;
    const key=data.premium&&data.portraits?.[index-1];
    if(data.premium&&!(typeof key==='string'&&/^[a-f0-9-]{36}$/i.test(key))){
@@ -953,8 +967,6 @@ function renderThemeLobby(resume=null){
     delete panel.dataset.memberPlan;
     syncPlanBadge();
    }
-   chat.hidden=true;own.textContent='';replies.lastElementChild.hidden=true;
-   for(const item of replies.children)item.disabled=false;
    hidePortrait();waiting.hidden=true;notice.hidden=true;list.replaceChildren();signature='';
   }
   const filters=document.createElement('section');
@@ -1071,9 +1083,8 @@ function renderThemeLobby(resume=null){
     if(zone){
      const rows=data.members.slice(0,100);
      atlas.set('radar',rows);
-     panel.querySelector('.zone-members summary').textContent='Membres · Messages · Audio / vidéo';
+     panel.querySelector('.zone-members summary').textContent='Participants · '+(rows.length+1);
      data.names=rows.map(m=>m.name);
-     data.greetings=rows.map(m=>m.greeting);
      data.portraits=rows.map(m=>m.portrait);
     }
     const names=data.names;
@@ -1087,7 +1098,6 @@ function renderThemeLobby(resume=null){
      diagnostic?.refresh(names);
      check.firstElementChild.textContent=data.premium?'Speed dating · test privé':'Speed dating · caméra Premium';
     }
-    chat.hidden=false;
     if(demo.hidden){demo.hidden=false;demo.textContent='Démo audio et vidéo · profils fictifs'}
     panel.querySelector('p').textContent='Pour vous retrouver, choisissez '+theme.label+' · '+data.capacity+' places · Table '+data.number+'.';
     if(theme.slug==='nearby')panel.querySelector('p').textContent='Table de '+data.capacity+' places · France · sans géolocalisation.';
@@ -1099,7 +1109,7 @@ function renderThemeLobby(resume=null){
      panel.querySelector('p').textContent='Zone choisie, sans GPS. Quittez la table pour changer de zone ou de rayon.';
      waiting.textContent='En attente de participants à portée des deux radars.';
     }
-    const next=JSON.stringify([names,data.premium,data.portraits,data.greetings]);
+    const next=JSON.stringify([names,data.premium,data.portraits]);
     if(signature!==next){
      if(openPortrait&&(!data.premium||!data.portraits?.includes(openPortrait)))hidePortrait();
      waiting.hidden=names.length>0;
@@ -1145,8 +1155,8 @@ function renderThemeLobby(resume=null){
     if(favorites.has('nearby'))favorites.delete('nearby');else favorites.add('nearby');fav();
    };
    more.lastElementChild.append(filters,demo);
-   members.className='zone-members';members.innerHTML='<summary>Membres et messages</summary><div></div>';
-   members.lastElementChild.append(check,panel.querySelector('.lobby-radar'),waiting,chat);
+   members.className='zone-members';members.innerHTML='<summary>Participants</summary><div></div>';
+   members.lastElementChild.append(check,panel.querySelector('.lobby-radar'),waiting);
    panel.append(more,members);
    more.ontoggle=()=>{if(more.open)members.open=false};
    members.ontoggle=()=>{if(members.open)more.open=false;else stopCheck()};

@@ -2376,3 +2376,31 @@ test('radar joins by selected hub only and clears names on exit',async()=>{
   assert.equal(d.querySelector('.zone-pins'),null);
  }finally{v.dom.window.close()}
 });
+
+test('nearby circles use consented device position, suppress overlapping creation and ignore late location',async()=>{
+ const v=await experience(true,{},false,'?salon=nearby#table-ronde');
+ try{
+  const {window:w,document:d}=v,requests=[];
+  let grant;
+  Object.defineProperty(w.navigator,'geolocation',{value:{getCurrentPosition(ok){grant=ok}}});
+  w.api=async(path,body)=>{
+   assert.equal(path,'/community/circles');requests.push(body);
+   return {available:true,credits:0,nearby:[{id:7,hub:32,radius:20,capacity:50,seats:2,overlap:true}]};
+  };
+  d.querySelector('.zone-tools select').value='32';
+  const open=d.querySelector('.circle-open'),sheet=d.querySelector('.circle-sheet');
+  open.click();
+  const locate=sheet.querySelector(':scope > button');
+  assert.equal(grant,undefined);
+  locate.click();sheet.querySelector('.circle-head button').click();
+  const gps={coords:{latitude:48.8566,longitude:2.3522}};
+  grant(gps);
+  assert.equal(requests.length,0);
+  open.click();locate.click();grant(gps);
+  await new Promise(r=>setImmediate(r));
+  assert.deepEqual([requests[0].action,requests[0].lat,requests[0].lon],['list',4886,235]);
+  assert.match(sheet.textContent,/Rejoindre/);
+  assert.doesNotMatch(sheet.textContent,/Créer ici/);
+  assert.match(sheet.textContent,/Boutique/);
+ }finally{v.dom.window.close()}
+});

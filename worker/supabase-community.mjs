@@ -32,6 +32,18 @@ export function communityPageArguments(params){
 }
 export async function supabaseCommunityAPI(request,env,{context,origin,readJSON}){
  const path=new URL(request.url).pathname.slice('/api/service'.length);
+ if(path==='/community/circles'){
+  mutation(request,origin);
+  const body=await readJSON(request,1024);
+  const {action,visit,lat,lon,radius,capacity,id=null}=body||{};
+  if(!body||Object.keys(body).some(k=>!['action','visit','lat','lon','radius','capacity','id'].includes(k))
+   ||!['list','create','join','renew','leave'].includes(action)
+   ||!Number.isInteger(lat)||lat<4120||lat>5120||!Number.isInteger(lon)||lon< -550||lon>980
+   ||![5,20,100].includes(radius)||![20,50,100].includes(capacity)
+   ||(['join','renew'].includes(action)?!Number.isInteger(id)||id<1||id>2147483647:id!==null))throw accountFailure('invalid_request',400);
+  const data=await rpc(context.supabase,'map_circle',{p_action:action,p_visit:identifier(visit),p_lat:lat,p_lon:lon,p_radius:radius,p_capacity:capacity,p_id:id});
+  return Response.json(data,{headers:{'Cache-Control':'private, no-store'}});
+ }
  if(path==='/community/device-check'){
   mutation(request,origin);
   const body=await readJSON(request,34000);

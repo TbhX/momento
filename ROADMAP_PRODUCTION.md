@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 29 décembre 2026 — Salons locaux éphémères
+
+Une création de 15 min par compte et par jour de Paris, capacité 20/50/100. Rayon de création 5/20/100 km. Vérification des chevauchements et insertion sous verrou commun ; rejoindre ne consomme pas la création. Découverte des 12 premiers salons en privilégiant les intersections. Position arrondie au centième de degré avant envoi ; ce signal navigateur n’est pas une preuve anti-fraude. Sortie de la zone autorisée, distance approximative par pas de 5 km, pas de coordonnées dans les réponses. Présence de 25 secondes maximum entre renouvellements, bornée par la fin du salon. Nettoyage à la prochaine consultation, sans suivi continu.
+
+Migration 27 appliquée après rejeu local sur déclarations et historique. RLS et refus anon/direct relus ; mêmes catégories d’advisors. Tests locaux : permission tardive, distance Paris–Lyon simulée, centres distincts qui se chevauchent, accès hors zone, blocage, expiration et quota. Aucune fixture distante. Ces salons sont des espaces de présence sans admission média. L’essai des deux comptes reste sur la table de ville. Prochaines étapes : rotation et médias en préproduction ; définir prix, durée longue, gouvernance et fermeture des salons permanents avant d’autoriser toute transaction. La boutique reste un aperçu, sans paiement ni avantage réel.
+
 ## 29 décembre 2026 — Tables sans chat, carte et choix du tour
 
 Essai privé à deux signalé fonctionnel par le propriétaire. Le match ne rend pas les prolongations gratuites. La proposition sans débit concerne exclusivement le diagnostic privé. En service, conserver la confirmation du coût et le contrôle des droits du demandeur. Aucun paiement activé.

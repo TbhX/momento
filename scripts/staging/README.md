@@ -1,5 +1,7 @@
 # Essai local des permissions média
 
+Option --circles de device-browser.py : Paris et Lyon simulés avec sélections de villes inversées, création et arrivée distante avec distance réciproque. Aucun appareil physique.
+
 Avec python scripts/staging/device-browser.py /chemin/chromium --mock-media-link, seul le transport WebRTC est simulé en plus des appareils, comptes et services locaux. Contrôle les deux interfaces, votes, accord, passage et libération. Ne prouve pas la transmission.
 
 ## Diagnostic WebRTC de la carte

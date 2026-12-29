@@ -56,6 +56,19 @@ try:
                   setRemoteDescription(d){this.remoteDescription=d;this.connectionState='connected';this.onconnectionstatechange()}
                 }''')
             page.goto(base+'/?salon=nearby#table-ronde')
+            if '--circles' in sys.argv:
+                page.context.grant_permissions(['geolocation'])
+                page.context.set_geolocation(dict(latitude=[48.8566,45.764][i],longitude=[2.3522,4.8357][i],accuracy=100))
+                page.locator('.zone-tools select').first.select_option('32' if not i else '1')
+                page.locator('.circle-open').click()
+                page.get_by_text('Utiliser ma position',exact=True).click()
+                if not i:
+                    page.get_by_text('Créer ici · 15 min gratuites',exact=True).click()
+                else:
+                    page.locator('.circle-items button').filter(has_text='À distance').first.click()
+                page.locator('.zone-members[open]').wait_for()
+                pages.append(page)
+                continue
             page.click('[data-zone-start]')
             page.wait_for_selector('.zone-check:not([hidden])',state='attached')
             assert not page.is_visible('.zone-duet')
@@ -64,6 +77,17 @@ try:
                 assert not page.locator('.zone-heat:visible').count()
             pages.append(page)
         a,b=pages
+        if '--circles' in sys.argv:
+            for p in pages:
+                p.locator('.circle-distance').wait_for()
+                assert p.locator('.circle-distance').text_content()=='Environ 390 km'
+                assert p.evaluate("tracks.length===0")
+                assert not p.locator('.zone-duet').count()
+            print('Paris to Lyon: local creation independent of city selection, distant join, reciprocal distance, no devices')
+            for p in pages:
+                p.unroute_all(behavior='wait')
+                p.context.browser.close()
+            sys.exit(0)
         for p in pages:
             assert p.evaluate("tracks.length===0")
             p.locator('.zone-duet').get_by_role('button',name='Vidéo',exact=True).click()

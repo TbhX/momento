@@ -1,5 +1,7 @@
 # Supabase dans Momento
 
+Migration 27 : 20261229085346_local_map_circles appliquée et archivée. Ne pas rejouer. Salons locaux temporaires, sans ouverture des admissions, des ventes ou des médias.
+
 Migration 26 : 20261229082908_remove_table_greetings appliquée et archivée. Les trois fonctions privées de présence refusent les anciennes phrases et ne les renvoient plus. Colonne historique laissée en place, sans suppression de données. Ne pas rejouer.
 
 Migration 25 : 20261228070916_private_zone_choices appliquée et archivée. Choix temporaires liés au ticket privé, sans droit de rencontre. Ne pas rejouer.

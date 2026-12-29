@@ -7,7 +7,7 @@ function invalidateServiceReads(){serviceEpoch++;for(const entry of pendingServi
 function resetPrivateServiceState(){if(typeof favoriteVisit!=='undefined')favoriteVisit=null;if(typeof selectedRoomBarClear==='function')selectedRoomBarClear();if(typeof adminSandboxReset==='function')adminSandboxReset();invalidateServiceReads();liveStatus=null;liveEvents=[];if(typeof communityData!=='undefined')communityData=null;if(typeof communityCleanup==='function')communityCleanup();if(typeof hostedCleanup==='function')hostedCleanup();if(typeof adminReportCache!=='undefined')adminReportCache.clear()}
 function api(path,body){
  const reading=body===undefined;if(reading&&pendingServiceReads.has(path))return pendingServiceReads.get(path).promise;
- const transient=path==='/community/lobby'||path==='/community/device-check';
+ const transient=path==='/community/circles'||path==='/community/lobby'||path==='/community/device-check';
  const mutation=!reading&&!transient;
  if(mutation)invalidateServiceReads();const epoch=serviceEpoch,controller=new AbortController();
  const deadline=transient?setTimeout(()=>controller.abort(),12000):null;

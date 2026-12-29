@@ -33,3 +33,9 @@
 .camera-plan-note button{width:100%;margin-top:5px;min-height:44px;font-size:12px}
 .call-controls .call-device[data-plan-locked="true"]{opacity:1;cursor:not-allowed;border-style:dashed}
 .call-controls .call-device[data-plan-locked="true"] small{opacity:1;color:#f5c5df}
+
+.offer-choices{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0}
+.offer-choices button{flex:1 0 auto;padding:6px 10px;border:1px solid #e8dce6;border-radius:22px;background:#fff;color:#5e4359;font:inherit;font-size:13px;font-weight:650}
+.offer-choices button[aria-pressed=true]{background:#703450;color:white;border-color:#703450}
+.room-offers .table-price[data-selected]{border-color:#90375f;background:#fff3f8}
+.room-offers:empty{display:none}

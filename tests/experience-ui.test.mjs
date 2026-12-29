@@ -91,7 +91,14 @@ test('signed-in salon drafts save once without sending a role or consuming an en
    if(path==='/api/service/hosted')return Response.json({premium:false,credits:0,includedAvailable:false,publishingEnabled:false,rooms:saved?[saved]:[]});
    if(path==='/api/service/hosted/save'){const body=JSON.parse(options.body);requests.push(body);saved={...body.data,id:'00000000-0000-4000-8000-000000000003',status:'draft',women:0,men:0,waiting:0};return Response.json(saved)}return oldFetch(path,options);
   };
-  await window.go('hosted');const f=document.querySelector('#hostedForm');f.elements.title.value='La prochaine chanson';f.elements.capacity.value='50';await window.hostedSave();
+  await window.go('hosted');const f=document.querySelector('#hostedForm');f.elements.title.value='La prochaine chanson';f.elements.capacity.value='50';
+  document.querySelector('#hostedOffers').click();
+  assert.match(document.querySelector('#modal .table-price[data-selected]').textContent,/50 places/);
+  document.querySelector('[data-offer-kind=premium]').click();
+  assert.equal(document.querySelector('#modal [data-formula]'),null);
+  document.querySelector('[data-room-close]').click();
+  assert.equal(document.querySelector('#hostedForm'),f);assert.equal(requests.length,0);
+  await window.hostedSave();
   assert.equal(requests.length,1);assert.equal(requests[0].data.capacity,50);assert.deepEqual(Object.keys(requests[0]).sort(),['data','requestId']);assert.equal(Object.hasOwn(requests[0].data,'owner'),false);assert.match(document.querySelector('#hostedFormStatus').textContent,/enregistré/);assert.equal(f.elements.title.disabled,false);assert.equal(f.elements.title.value,'La prochaine chanson');assert.match(document.querySelector('#hostedPreview').textContent,/25 femmes/);assert.equal(document.querySelector('.hosted-room-actions .primary').disabled,true);
  }finally{v.dom.window.close()}
 });
@@ -2402,5 +2409,24 @@ test('nearby circles use consented device position, suppress overlapping creatio
   assert.match(sheet.textContent,/Rejoindre/);
   assert.doesNotMatch(sheet.textContent,/Créer ici/);
   assert.match(sheet.textContent,/Boutique/);
+ }finally{v.dom.window.close()}
+});
+
+test('member shop keeps the page and confirms only once after changing categories',async()=>{
+ const v=await experience(true),{window:w,document:d}=v;
+ const click=q=>d.querySelector(q).click();
+ try{
+  await w.go('plans');
+  const root=d.querySelector('#app').firstElementChild,url=w.location.href;
+  click('[data-discovery-page=shop]');
+  click('[data-offer-kind=video]');click('[data-formula=video]');
+  const stale=d.querySelector('#shopConfirm');
+  click('[data-room-change]');click('[data-offer-kind=host]');click('[data-formula=host50]');
+  click('#shopTerms');stale.click();assert.equal(w.callWallet().orders.length,0);
+  const confirm=d.querySelector('#shopConfirm');confirm.click();confirm.click();
+  assert.equal(w.callWallet().hostCredits,2);assert.equal(w.callWallet().orders.length,1);
+  assert.equal(d.querySelector('#modal').open,false);
+  assert.equal(d.querySelector('#app').firstElementChild,root);assert.equal(w.location.href,url);
+  assert.equal(v.calls.some(p=>/checkout|shop-test/.test(p)),false);
  }finally{v.dom.window.close()}
 });

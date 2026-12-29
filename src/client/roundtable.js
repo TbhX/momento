@@ -704,8 +704,7 @@ function mapCircles(box,hubs,range,format,enter,locate){
    button(text+(r.seats>=r.capacity?' · Complet':' · Rejoindre'),()=>start(r)).disabled=r.seats>=r.capacity;
   }
   if(!overlapping&&data.available)button('Créer ici · 15 min gratuites',()=>start()).className='primary';
-  const paid=button(data.credits>0?'Durée longue ou illimitée · Bientôt':'Durée longue ou illimitée · Boutique',()=>go('shop'));
-  paid.disabled=data.credits>0;
+  button('Durée longue ou illimitée · Boutique',()=>roomPremiumOffers($('#modal'),'nearby',true));
   const note=document.createElement('small');note.textContent='Durées payantes non disponibles à l’achat pour le moment.';results.append(note);
  }
  function start(room){

@@ -60,7 +60,7 @@ function bindDiscoveryActions(){
  app.querySelectorAll('button[data-discovery-page],button[data-discovery-action]').forEach(button=>{
   if(discoveryBound.has(button))return;
   const route=button.dataset.discoveryPage,action=button.dataset.discoveryAction;
-  const run=routes.has(route)?()=>go(route):Object.hasOwn(actions,action)?actions[action]:null;
+  const run=routes.has(route)?()=>route==='shop'&&accountReady?quickShop():go(route):Object.hasOwn(actions,action)?actions[action]:null;
   if(!run)return;
   discoveryBound.add(button);
   button.addEventListener('click',()=>{
@@ -194,7 +194,7 @@ function openPublicTour(button,pilot){
  dialog.addEventListener('click',event=>{
   if(!dialog.open||!event.target.closest('[data-tour-shop]'))return;
   dialog.close();
-  go(accountReady?'shop':'plans');
+  if(accountReady)quickShop();else go('plans');
  });
  function joinTour(mode){
   dialog.close();

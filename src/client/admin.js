@@ -130,9 +130,9 @@ function headerWalletOpen(){
  if(document.querySelector('.theme-lobby')){
   roomPremiumOffers($('#modal'),'premium',true);return;
  }
- if(!rehearsal){go('shop');return}
+ if(!rehearsal){quickShop();return}
  const units=[['entryCredits','↪','Entrées supplémentaires'],['videoCredits','♡','Accès privés'],['hostCredits','⌂','Créations de salon']];
- modal('<h2>Mon portefeuille <small>· essai</small></h2><div class="wallet-units">'+units.map(([key,icon,label])=>{const n=MomentoShop.balance(salonState.shop,key);return '<div><span aria-hidden="true">'+icon+'</span><b>'+ (n===Infinity?'∞':n)+'</b><small>'+label+'</small></div>'}).join('')+'</div><p class="micro">Crédits fictifs pour tester. Aucun paiement réel.</p><button class="primary wide" id="walletShop">Ouvrir la boutique ↗</button><button class="text-button wide" id="walletClose">Fermer</button>');
+ modal('<h2>Mon portefeuille <small>· essai</small></h2><div class="wallet-units">'+units.map(([key,icon,label])=>{const n=MomentoShop.balance(salonState.shop,key);return '<div><span aria-hidden="true">'+icon+'</span><b>'+ (n===Infinity?'∞':n)+'</b><small>'+label+'</small></div>'}).join('')+'</div><p class="micro">Crédits fictifs pour tester. Aucun paiement réel.</p><button class="primary wide" id="walletShop">Ouvrir la boutique</button><button class="text-button wide" id="walletClose">Fermer</button>');
  document.querySelector('#walletClose').onclick=()=>document.querySelector('#modal').close();
- document.querySelector('#walletShop').onclick=()=>{document.querySelector('#modal').close();go('shop')};
+ document.querySelector('#walletShop').onclick=()=>quickShop();
 }

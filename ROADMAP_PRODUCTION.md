@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 29 décembre 2026 — Boutique sans quitter la carte
+
+Les offres Premium, entrées, accès privé et création sont accessibles dans le dialogue de la vue courante. Sur la carte, les durées longues restent distinctes des capacités des salons programmés. Tarifs en lecture seule sur les tables membres et les brouillons réels. En répétition, contrôle du portefeuille et de la vue à la confirmation ; aucune commande de paiement envoyée par ce dialogue.
+
+Preuve locale : deux sessions Chromium isolées (1366 et 390 px), cinq rubriques ouvertes sans débordement horizontal ni changement d’URL, puis création gratuite et jonction distante avec positions simulées Paris–Lyon. Aucune permission média demandée. Audit des dépendances de production sans avis connu. Aucun changement SQL ou droit réel. Restent à définir les tarifs de durée, valider le paiement intégré et les droits côté serveur en préproduction, puis vérifier sur appareils physiques.
+
 ## 29 décembre 2026 — Salons locaux éphémères
 
 Une création de 15 min par compte et par jour de Paris, capacité 20/50/100. Rayon de création 5/20/100 km. Vérification des chevauchements et insertion sous verrou commun ; rejoindre ne consomme pas la création. Découverte des 12 premiers salons en privilégiant les intersections. Position arrondie au centième de degré avant envoi ; ce signal navigateur n’est pas une preuve anti-fraude. Sortie de la zone autorisée, distance approximative par pas de 5 km, pas de coordonnées dans les réponses. Présence de 25 secondes maximum entre renouvellements, bornée par la fin du salon. Nettoyage à la prochaine consultation, sans suivi continu.

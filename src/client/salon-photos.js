@@ -33,45 +33,77 @@ document.addEventListener('click',event=>{
 function roomAccessOffers(kind='entry',previewOnly=false){
  roomPremiumOffers($('#modal'),kind,previewOnly);
 }
-function roomPremiumOffers(dialog,kind='premium',previewOnly=false){
- const extra=kind==='entry';
+// Preserve the current view and keep real tables and hosted drafts read-only.
+function quickShop(kind='premium',resume){
+ if(!accountReady)return go('shop');
+ const preview=!!document.querySelector('.theme-lobby,.circle-sheet,.zone-members,#hostedForm');
+ if(!preview)salonLoad();
+ roomPremiumOffers($('#modal'),kind,preview,{root:app.firstElementChild,resume});
+}
+function roomPremiumOffers(dialog,kind='premium',previewOnly=false,context={}){
+ const extra=kind==='entry',premium=kind==='premium';
+ const sections={
+  premium:['Premium','Momento Premium','Caméra et micro, photos du salon, entrées illimitées et prolongations avec accord mutuel.',{week:'7 jours',month:'1 mois',year:'1 an'}],
+  entry:['Entrées','Une entrée de plus','Une entrée gratuite par jour, tous salons confondus. Les accès supplémentaires permettent de revenir ou de choisir un autre salon.',{entry:'1 entrée supplémentaire',entries:'3 entrées supplémentaires'}],
+  video:['Accès privé','Un moment à deux','Après accord mutuel, retrouvez-vous pendant 15 minutes. L’invitation reste gratuite.',{video:'1 accès privé'}],
+  host:['Création','Organiser un salon',(context.short?'Crédits insuffisants. ':'')+'Gardez votre brouillon et choisissez une capacité. Ces crédits concernent les salons programmés, pas la durée des salons de proximité.',{host20:'20 places',host50:'50 places',host100:'100 places'}],
+  nearby:['Proximité','Autour de moi','Un salon gratuit de 15 minutes par jour, à votre position. Les durées longues et illimitées ne sont pas encore disponibles.',{}]
+ };
+ const [,title,copy,labels]=sections[kind];
  const memberTable=previewOnly&&document.querySelector('.theme-lobby');
  const flow=callDemoFlow, wallet=salonState?.shop, lobby=document.querySelector('#salonLobbyPreview');
- const current=()=>!previewOnly&&dialog.open&&accountReady&&wallet&&salonState?.shop===wallet&&((flow&&callDemoAlive(flow))||(!flow&&lobby?.isConnected));
- const demo=!previewOnly&&accountReady&&wallet&&((flow&&callDemoAlive(flow))||(!flow&&lobby?.isConnected))&&!MomentoSalon.isPremium(salonState);
- const labels=extra?{entry:'1 entrée supplémentaire',entries:'3 entrées supplémentaires'}:{week:'7 jours',month:'1 mois',year:'1 an'};
+ const source=context.root;
+ const active=()=>accountReady&&wallet&&salonState?.shop===wallet&&
+  (flow?callDemoAlive(flow):source?source.isConnected&&app.firstElementChild===source:lobby?.isConnected);
+ const current=()=>!previewOnly&&dialog.open&&active();
+ const included=()=> (premium||extra||kind==='video')&&MomentoSalon.isPremium(salonState);
+ const demo=!previewOnly&&active()&&!included();
+ const switchTo=next=>roomPremiumOffers(dialog,next,previewOnly,context);
  const offers=Object.entries(labels).map(([sku,label])=>{
   const product=MomentoShop.catalog[sku];
-  if(memberTable)return '<div class="table-price"><span>'+label+'</span><strong>'+shopMoney(product.cents)+'</strong></div>';
+  if(previewOnly)return '<div class="table-price"'+(sku==='host'+context.capacity?' data-selected=""':'')+'><span>'+label+(sku==='host'+context.capacity?'<small>Votre choix</small>':'')+'</span><strong>'+shopMoney(product.cents)+'</strong></div>';
   const disabled=!demo||sku==='week'&&wallet.trialUsed;
   return `<button type="button" data-formula="${sku}" ${disabled?'disabled':''}>
-   <span>${label}<small>${sku==='week'?(demo&&wallet.trialUsed?'Déjà utilisée':'Sans renouvellement'):extra?'À utiliser à votre rythme':sku==='month'?'Mensuel':'Annuel'}</small></span>
+   <span>${label}<small>${sku==='week'?(demo&&wallet.trialUsed?'Déjà utilisée':'Sans renouvellement'):kind==='host'?product.quantity+' crédit(s) de création':kind==='video'?'15 minutes':extra?'À utiliser à votre rythme':sku==='month'?'Mensuel':'Annuel'}</small></span>
    <strong>${shopMoney(product.cents)}</strong></button>`;
  }).join('');
  const show=html=>{
-  modal(`<div class="room-premium">${html}<button type="button" class="text-button wide" data-room-close>Revenir au salon</button></div>`);
+  modal(`<div class="room-premium">${html}<button type="button" class="text-button wide" data-room-close>${context.capacity?'Retour au salon':kind==='nearby'?'Retour à la carte':source?'Fermer':'Revenir au salon'}</button></div>`);
   const heading=dialog.querySelector('h2');
   heading.id='roomOfferTitle';heading.tabIndex=-1;
   dialog.setAttribute('aria-labelledby',heading.id);
   dialog.querySelector('[data-room-close]').onclick=()=>dialog.close();
   dialog.scrollTop=0;heading.focus({preventScroll:true});
  };
- show(`<h2>${extra?'Une entrée de plus':'Momento Premium'}</h2>
-  <p>${extra?'Une entrée gratuite par jour, tous salons confondus. Les accès supplémentaires permettent de revenir ou de choisir un autre salon.':'Caméra et micro, photos du salon, entrées illimitées et prolongations avec accord mutuel.'}</p>
+ show(`<h2>${title}</h2>
+  <div class="offer-choices" role="group" aria-label="Boutique">${Object.entries(sections)
+   .filter(([key])=>key!=='nearby'||document.querySelector('.circle-sheet:not([hidden])'))
+   .map(([key,[name]])=>`<button type="button" data-offer-kind="${key}" aria-pressed="${key===kind}">${name}</button>`).join('')}</div>
+  <p>${copy}</p>
   <div class="room-offers">${offers}</div>
   ${extra?'<button type="button" class="secondary wide" data-access-premium>Découvrir aussi Premium</button>':''}
-  <p class="micro">${demo?((extra?'Achats simulés':'Abonnement simulé')+' · Aucun débit.'+(flow&&flow.state.phase!=='preview'?' Le chrono continue.':'')):'Tarifs indicatifs · Les achats réels ne sont pas encore ouverts.'}</p>`);
+  <p class="micro">${demo?((premium?'Abonnement simulé':'Achats simulés')+' · Aucun débit.'+(flow&&flow.state.phase!=='preview'?' Le chrono continue.':'')):'Tarifs indicatifs · Les achats réels ne sont pas encore ouverts.'}</p>`);
+ for(const tab of dialog.querySelectorAll('[data-offer-kind]'))tab.onclick=()=>{
+  if(tab.isConnected&&dialog.open&&accountReady&&(previewOnly||active()))switchTo(tab.dataset.offerKind);
+ };
+ if(!previewOnly&&source&&!flow&&(wallet?.orders.length||liveStatus?.admin)&&page!=='shop'){
+  const manage=document.createElement('button');
+  manage.type='button';manage.className='text-button wide';
+  manage.textContent='Historique et gestion des achats d’essai';
+  manage.onclick=()=>{if(current()){dialog.close();go('shop')}};
+  dialog.querySelector('[data-room-close]').before(manage);
+ }
  if(memberTable){
   dialog.querySelector('.room-premium').dataset.tableOffer='';
   dialog.querySelector('[data-room-close]').textContent='Retour à la table';
-  dialog.querySelector('p').textContent=memberTable.dataset.memberPlan==='true'
+  if(premium)dialog.querySelector('p').textContent=memberTable.dataset.memberPlan==='true'
    ?'Premium actif. Choisissez « Voir la photo » si le membre a ajouté une photo.'
    :'La table est gratuite. Les photos disponibles sont réservées aux comptes Premium. Le Premium de démo ne s’applique pas ici.';
-  if(memberTable.dataset.memberPlan==='true'){
+  if(premium&&memberTable.dataset.memberPlan==='true'){
    dialog.querySelector('.room-offers').remove();dialog.querySelector('.micro').remove();
   }
  }
- if(extra)dialog.querySelector('[data-access-premium]').onclick=()=>roomPremiumOffers(dialog,'premium',previewOnly);
+ if(extra)dialog.querySelector('[data-access-premium]').onclick=()=>switchTo('premium');
  if(!demo)return;
  for(const button of dialog.querySelectorAll('[data-formula]'))button.onclick=()=>{
   if(!button.isConnected||!current())return;
@@ -79,19 +111,22 @@ function roomPremiumOffers(dialog,kind='premium',previewOnly=false){
   if(!Object.hasOwn(labels,sku))return;
   const pending={sku,id:crypto.randomUUID()};
   show(salonReviewMarkup(sku,true)+'<button type="button" class="text-button wide" data-room-change>Voir les autres options</button>');
-  dialog.querySelector('[data-room-change]').onclick=()=>roomPremiumOffers(dialog,kind,previewOnly);
+  dialog.querySelector('[data-room-change]').onclick=()=>switchTo(kind);
   const confirm=dialog.querySelector('#shopConfirm');
   confirm.onclick=()=>{
    if(!confirm.isConnected||!current()||confirm.disabled)return;
    const status=dialog.querySelector('#shopReviewStatus');
    if(!dialog.querySelector('#shopTerms').checked){status.textContent='Confirmez les conditions de cet achat fictif.';return}
-   if(MomentoSalon.isPremium(salonState)){dialog.close();return}
+   if(included()){dialog.close();return}
    const error=salonApplyPurchase(pending);
    if(error){status.textContent=error;return}
    confirm.disabled=true;
-   salonSave();dialog.close();if(flow)callDemoRefresh(flow,false);else salonLobby();
+   salonSave();dialog.close();if(flow)callDemoRefresh(flow,false);
+   else if(lobby?.isConnected)salonLobby();
+   else if(source&&page==='shop')salonShop();
    if(typeof syncPlanBadge==='function')syncPlanBadge();
-   toast(extra?'Accès d’essai ajouté · Aucun débit.':'Premium activé en démo · Aucun débit.');
+   toast(premium?'Premium activé en démo · Aucun débit.':'Accès d’essai ajouté · Aucun débit.');
+   if(context.resume&&(sku==='video'||premium))context.resume();
   };
  };
 }

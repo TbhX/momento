@@ -62,6 +62,14 @@ try:
                 page.locator('.zone-tools select').first.select_option('32' if not i else '1')
                 page.locator('.circle-open').click()
                 page.get_by_text('Utiliser ma position',exact=True).click()
+                before = page.url
+                page.locator('.circle-items button').filter(has_text='Boutique').click()
+                for kind in ('host','entry','video','premium','nearby'):
+                    page.locator(f'#modal [data-offer-kind="{kind}"]').click()
+                    assert page.locator('#modal [data-formula],#modal #shopConfirm').count() == 0
+                    assert page.locator('#modal').evaluate('(m)=>m.scrollWidth<=m.clientWidth+1')
+                page.locator('[data-room-close]').click()
+                assert page.url == before and page.locator('.circle-sheet').is_visible()
                 if not i:
                     page.get_by_text('Créer ici · 15 min gratuites',exact=True).click()
                 else:

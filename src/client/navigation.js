@@ -27,7 +27,7 @@ const MomentoNavigation=(()=>{
  // Neither injected data attributes nor a function name from HTML are executed.
  const routes=new Set(['home','salon','tablePreview','hosted','friends','callDemo','videos','shop','profile','hostedPreview','concept','plans','dates','admin']);
  function ordinaryLinkClick(event,link){return !event.defaultPrevented&&event.button===0&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey&&!link.hasAttribute('download')&&(!link.target||link.target==='_self')}
- function bindRoute(control,destination){if(!routes.has(destination))return;control.addEventListener('click',event=>{if(event.defaultPrevented||!control.isConnected||control.disabled||control.closest('[hidden],[inert]'))return;if(control.tagName==='A'&&!ordinaryLinkClick(event,control))return;event.preventDefault();go(destination)})}
+ function bindRoute(control,destination){if(!routes.has(destination))return;control.addEventListener('click',event=>{if(event.defaultPrevented||!control.isConnected||control.disabled||control.closest('[hidden],[inert]'))return;if(control.tagName==='A'&&!ordinaryLinkClick(event,control))return;event.preventDefault();if(destination==='shop'&&accountReady)return quickShop();go(destination)})}
  document.querySelectorAll('.sidebar-nav [data-page],.header-actions [data-page]').forEach(control=>bindRoute(control,control.dataset.page));
  document.querySelectorAll('[data-shell-home]').forEach(control=>bindRoute(control,'home'));
  const bind=(selector,action)=>document.querySelectorAll(selector).forEach(control=>control.addEventListener('click',event=>{if(event.defaultPrevented||!control.isConnected||control.disabled||control.closest('[hidden],[inert]'))return;action()}));

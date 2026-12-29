@@ -1,9 +1,9 @@
 const euro=cents=>(cents/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
 function entry(label,delta){state.economy.history.push({label,delta});state.economy.history=state.economy.history.slice(-100)}
 function renderOffers(){liveOffers()}
-function offerPreview(){go('shop')}
-function simulatePurchase(){go('shop')}
-function cancelPlus(){go('shop')}
+function offerPreview(){quickShop()}
+function simulatePurchase(){quickShop()}
+function cancelPlus(){quickShop()}
 function secondDate(){salonComingSoon()}
 function declineSecond(){document.querySelector('#modal').close()}
 function acceptSecond(){salonComingSoon()}

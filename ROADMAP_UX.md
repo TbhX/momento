@@ -1,5 +1,7 @@
 # Momento — parcours visiteur et membre
 
+Point 06 · 29 décembre 2026 — Boutique sur place. Depuis la carte, le portefeuille, le menu membre, les formules ou le brouillon, consulter les offres sans perdre la vue. Choix et confirmation dans le même dialogue en répétition ; retour à la demande vidéo après ajout d’un accès d’essai. L’historique détaillé reste une destination explicite.
+
 Point 06 · 29 décembre 2026 — Salons autour de moi : permission explicite, création à la position arrondie du navigateur, invitation à rejoindre en cas de chevauchement. Participation possible hors zone, distance par pas de 5 km sous le prénom. Les grandes villes restent des repères.
 
 Point 06 · 29 décembre 2026 — Tables sans écrit, y compris les raccourcis après match. Carte recentrée, regroupement par ville, zoom progressif et liste des participants. Le match permet de proposer un prolongement ; aucun avantage tarifaire automatique.

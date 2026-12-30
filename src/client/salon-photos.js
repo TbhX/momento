@@ -90,7 +90,10 @@ function roomPremiumOffers(dialog,kind='premium',previewOnly=false,context={}){
   const manage=document.createElement('button');
   manage.type='button';manage.className='text-button wide';
   manage.textContent='Historique et gestion des achats d’essai';
-  manage.onclick=()=>{if(current()){dialog.close();go('shop')}};
+  manage.dataset.shopHistory='';
+  manage.onclick=()=>{
+   if(manage.isConnected&&current())salonInlineHistory({dialog,wallet,current,show,back:()=>switchTo(kind)});
+  };
   dialog.querySelector('[data-room-close]').before(manage);
  }
  if(memberTable){

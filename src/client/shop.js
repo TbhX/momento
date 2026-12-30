@@ -16,6 +16,74 @@ function salonShop(){
   ]);
  }
 }
+// The member dialog never settles Stripe orders or changes server entitlements.
+function salonInlineHistory({dialog,wallet,current,show,back}){
+ const size=5;
+ let offset=0;
+ function bind(selector,action){
+  const button=dialog.querySelector(selector);
+  if(button)button.onclick=()=>{
+   if(button.isConnected&&current()&&!button.disabled)action();
+  };
+ }
+ function historyView(message=''){
+  const sub=wallet.subscription;
+  const order=wallet.orders.find(o=>o.id===sub?.orderId);
+  const local=order&&order.source!=='stripe-test';
+  const active=MomentoShop.active(wallet);
+  const rows=wallet.orders.slice().reverse().slice(offset,offset+size);
+  const summary=sub?`<section class="shop-current">
+   <strong>${MomentoShop.catalog[sub.plan].name}</strong>
+   <p>${sub.refunded?'Remboursé':!active?'Accès terminé':(sub.renew?'Renouvellement prévu le ':'Accès jusqu’au ')+shopDate(sub.endsAt)}</p>
+   ${local&&active&&sub.renew?'<button class="secondary wide" data-stop-renew>Arrêter le renouvellement</button>':''}
+   ${local&&!sub.refunded?'<button class="text-button wide" data-review-refund>Demander une rétractation</button>':''}
+   ${order?.source==='stripe-test'?'<small>Gestion réservée au laboratoire Stripe de test.</small>':''}
+  </section>`:'';
+  show(`<h2>Mes achats d’essai</h2>
+   <p class="micro">Aucun débit bancaire · Simulation</p>
+   <p role="status">${message}</p>${summary}
+   <div class="room-offers">${rows.map(o=>`<div class="table-price">
+    <span>${MomentoShop.catalog[o.sku].name}<small>${shopDate(o.at)}</small>
+    ${o.refundedCents?'<small>Remboursé : '+shopMoney(o.refundedCents)+'</small>':''}</span>
+    <strong>${shopMoney(o.cents)}</strong></div>`).join('')||'Aucun achat simulé.'}</div>
+   <div class="offer-choices">
+    ${offset?'<button data-newer>Plus récents</button>':''}
+    ${offset+size<wallet.orders.length?'<button data-older>Plus anciens</button>':''}
+   </div>
+   ${liveStatus?.admin&&accountPersistence!=='supabase'?'<button class="text-button wide" data-lab>Ouvrir le laboratoire Stripe</button>':''}
+   <button class="secondary wide" data-shop-back>Retour aux offres</button>`);
+  bind('[data-shop-back]',back);
+  bind('[data-lab]',()=>{dialog.close();go('shop')});
+  bind('[data-older]',()=>{offset+=size;historyView()});
+  bind('[data-newer]',()=>{offset-=size;historyView()});
+  bind('[data-stop-renew]',()=>review(sub,false));
+  bind('[data-review-refund]',()=>review(sub,true));
+ }
+ function review(sub,refund){
+  const quote=refund?MomentoShop.withdrawal(wallet):null;
+  const allowed=!refund||quote.automatic;
+  show(`<h2>${refund?'Rétractation d’essai':'Arrêter le renouvellement ?'}</h2>
+   <p>${!refund?'Votre accès reste actif jusqu’au '+shopDate(sub.endsAt)+'.':
+   allowed?'Remboursement fictif de '+shopMoney(quote.cents)+(quote.proRata?' au prorata':'')+'. Votre accès Premium d’essai prendra fin immédiatement.':quote.message||quote.error}</p>
+   <p class="micro">Aucune opération bancaire.</p>
+   ${allowed?'<button class="primary wide" data-shop-approve>Confirmer la simulation</button>':''}
+   <button class="secondary wide" data-history-back>Retour à mes achats</button>`);
+  bind('[data-history-back]',()=>historyView());
+  bind('[data-shop-approve]',()=>{
+   if(sub!==wallet.subscription||sub.refunded)return historyView();
+   if(refund){
+    if(salonMedia||salonPreparation||callDemoFlow)return historyView('Terminez votre essai en cours avant la rétractation.');
+    const now=Date.now();
+    if(MomentoShop.withdrawal(wallet,now).cents!==quote.cents)return review(sub,true);
+    if(!MomentoShop.withdraw(wallet,now).ok)return historyView();
+   }else if(!sub.renew||!MomentoShop.cancel(wallet))return historyView();
+   salonSave();syncPlanBadge();
+   if(document.querySelector('#salonLobbyPreview'))salonLobby();
+   historyView(refund?'Remboursement simulé enregistré.':'Renouvellement d’essai arrêté.');
+  });
+ }
+ historyView();
+}
 function salonBuyReview(sku){
  const p=MomentoShop.catalog[sku];if(!p)return;salonShopPending={sku,id:crypto.randomUUID()};
  modal(salonReviewMarkup(sku));

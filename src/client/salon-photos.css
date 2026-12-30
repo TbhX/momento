@@ -39,3 +39,7 @@
 .offer-choices button[aria-pressed=true]{background:#703450;color:white;border-color:#703450}
 .room-offers .table-price[data-selected]{border-color:#90375f;background:#fff3f8}
 .room-offers:empty{display:none}
+
+.shop-current{padding:14px;border:1px solid #e8dce6;border-radius:18px;background:linear-gradient(120deg,#fff3f8,#f2f7ff)}
+.shop-current p{font-size:14px}
+.shop-current button{margin-top:5px}

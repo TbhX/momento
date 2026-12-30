@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 30 décembre 2026 — Gestion des achats locaux dans le dialogue
+
+Parcours Chromium local en 360 et 1366 px, compte simulé : portefeuille → formule mensuelle → historique → arrêt du renouvellement → rétractation → offres. URL conservée, aucun débordement horizontal du dialogue. Tests de confirmation périmée, maintien de l’accès après résiliation puis fin après remboursement, historique paginé. Aucun avis connu à l’audit des dépendances de production.
+
+Le laboratoire Stripe D1 possède un catalogue distinct et ne doit pas servir de repli aux membres Supabase. Ses commandes ne sont pas remboursables via le modèle local. Prochaine étape : catalogue serveur Supabase et commandes de test idempotentes, événements signés et rapprochement avant d’intégrer le paiement dans une fenêtre isolée en préproduction. Aucun changement de CSP, SQL distant ou droit réel. Appareils physiques et paiement intégré non validés.
+
 ## 29 décembre 2026 — Boutique sans quitter la carte
 
 Les offres Premium, entrées, accès privé et création sont accessibles dans le dialogue de la vue courante. Sur la carte, les durées longues restent distinctes des capacités des salons programmés. Tarifs en lecture seule sur les tables membres et les brouillons réels. En répétition, contrôle du portefeuille et de la vue à la confirmation ; aucune commande de paiement envoyée par ce dialogue.

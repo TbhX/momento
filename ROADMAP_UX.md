@@ -1,5 +1,7 @@
 # Momento — parcours visiteur et membre
 
+Point 06 · 30 décembre 2026 — Depuis le portefeuille d’essai, « Historique et gestion » conserve désormais la vue, avec cinq reçus par page. L’arrêt du renouvellement et le remboursement simulé ont des confirmations distinctes et un retour aux offres sans navigation.
+
 Point 06 · 29 décembre 2026 — Boutique sur place. Depuis la carte, le portefeuille, le menu membre, les formules ou le brouillon, consulter les offres sans perdre la vue. Choix et confirmation dans le même dialogue en répétition ; retour à la demande vidéo après ajout d’un accès d’essai. L’historique détaillé reste une destination explicite.
 
 Point 06 · 29 décembre 2026 — Salons autour de moi : permission explicite, création à la position arrondie du navigateur, invitation à rejoindre en cas de chevauchement. Participation possible hors zone, distance par pas de 5 km sous le prénom. Les grandes villes restent des repères.

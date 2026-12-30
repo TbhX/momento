@@ -2430,3 +2430,32 @@ test('member shop keeps the page and confirms only once after changing categorie
   assert.equal(v.calls.some(p=>/checkout|shop-test/.test(p)),false);
  }finally{v.dom.window.close()}
 });
+
+test('member manages local renewal and refund in place without stale actions or payment requests',async()=>{
+ const v=await experience(true),{window:w,document:d}=v;
+ const click=q=>d.querySelector(q).click();
+ try{
+  await w.go('plans');
+  const root=d.querySelector('#app').firstElementChild,url=w.location.href;
+  click('[data-discovery-page=shop]');click('[data-formula=month]');
+  click('#shopImmediate');click('#shopTerms');click('#shopConfirm');
+  const wallet=w.callWallet();
+  click('[data-discovery-page=shop]');click('[data-shop-history]');
+  click('[data-stop-renew]');click('[data-shop-approve]');
+  assert.equal(wallet.subscription.renew,false);assert.equal(w.MomentoShop.active(wallet),true);
+  click('[data-review-refund]');
+  const stale=d.querySelector('[data-shop-approve]');
+  click('[data-history-back]');stale.click();assert.equal(wallet.subscription.refunded,false);
+  click('[data-review-refund]');click('[data-shop-approve]');
+  assert.equal(wallet.orders[0].refundedCents,990);assert.equal(w.MomentoShop.active(wallet),false);
+  assert.equal(d.querySelector('[data-review-refund]'),null);
+  for(let i=0;i<5;i++)w.MomentoShop.buy(wallet,'entry',{id:'demo-extra-'+i});
+  click('[data-shop-back]');click('[data-shop-history]');
+  assert.equal(d.querySelectorAll('#modal .table-price').length,5);
+  click('[data-older]');assert.match(d.querySelector('#modal .table-price').textContent,/Remboursé/);
+  click('[data-newer]');assert.equal(d.querySelector('[data-newer]'),null);
+  click('[data-shop-back]');click('[data-room-close]');
+  assert.equal(d.querySelector('#app').firstElementChild,root);assert.equal(w.location.href,url);
+  assert.equal(v.calls.some(p=>/checkout|shop-test/.test(p)),false);
+ }finally{v.dom.window.close()}
+});

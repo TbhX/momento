@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 30 décembre 2026 — Rotation directionnelle
+
+Pages : retour visuel du geste sur la scène de répétition, annulation et changement de cartes contrôlés. Les profils de répétition restent fictifs.
+
+Laboratoire local uniquement : quatre Chromium avec appareils simulés, deux voisins en attente, passage à droite de la vidéo vers la personne affichée, libération des pistes, accord audio renouvelé et sortie. Tests serveur des deux sens, choix périmé, isolation des fragments et des identifiants par duo. Aucun transfert des likes ou du consentement média. Le relais expérimental reste hors build. Aucun changement de schéma ni d’accès. Avant ouverture : raccorder au contrôle de présence et aux préférences réciproques, valider le transport authentifié et les révocations sur appareils physiques. L’essai privé hébergé reste limité à deux comptes éligibles.
+
 ## 30 décembre 2026 — De la carte à la rencontre
 
 Le bandeau des salons locaux sert aussi aux tables de ville et au radar libre. Les arrivées sont signalées au renouvellement de la présence, sans ouvrir la liste. Dans les résultats locaux, un salon non complet qui recoupe le rayon passe en premier, de préférence de même capacité. Le choix reste explicite. Aucun classement par affinité individuelle ni admission automatique.

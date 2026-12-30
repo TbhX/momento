@@ -97,6 +97,9 @@ function syncEncounterDeck(f){
  if(key===f.deckKey)return;
  f.deckKey=key;
  // Keep the displayed order separate from the mutable pool until the next render.
+ const prior=f.displayedNeighbours||[];
+ const arrival=prior.indexOf(f.state.personId);
+ f.previewPull=null;
  f.displayedNeighbours=others;
  deck.removeAttribute('data-toward');
  deck.replaceChildren();deck.hidden=!person;if(!person)return;
@@ -123,7 +126,7 @@ function syncEncounterDeck(f){
     el.style.removeProperty('--pull');el.classList.remove('pulling','pull-ready');
     deck.removeAttribute('data-toward');hint.textContent=idleHint;return;
    }
-   const wait=Math.ceil(callSwipeWait(f)/1000);
+   const wait=callSwipeWait(f);
    const inward=center||(side==='left')===(dx>0);
    const allowed=inward&&!wait;
    const limit=allowed?(center?70:el.offsetWidth*.84):6;
@@ -134,6 +137,13 @@ function syncEncounterDeck(f){
    const action=center?(dx>0?'Aimer et passer':'Passer'):'Changer de duo';
    const message=wait?'Encore '+wait+' s':!inward?'Vers le centre':ready?'Relâchez · '+action:'Continuez à glisser';
    if(hint.textContent!==message)hint.textContent=message;
+  }
+  if(center){
+   f.previewPull=preview;
+   if(arrival>=0&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+    el.animate?.([{translate:(arrival?'84%':'-84%')+' 0',opacity:.45},{translate:'0 0',opacity:1}],
+     {duration:280,easing:'ease-out'});
+   }
   }
   bindEncounterGesture(el,f,()=>true,(direction,shown)=>{
    dragged=true;
@@ -270,6 +280,7 @@ function bindEncounterGesture(surface,f,accept,swipe,reset=()=>{},capture=false,
   if(Math.hypot(dx,dy)>12)reset(true);
   if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)*1.4){cancel(e);return}
   if(Math.abs(dx)<6||Math.abs(dx)<=Math.abs(dy)*1.4){preview(0);return}
+  if(point.epoch!==f.gestureEpoch||point.person!==f.state.personId||point.shown!==f.displayedNeighbours){cancel(e);return}
   preview(dx,Math.abs(dx)>threshold);
  });
  surface.addEventListener('pointercancel',cancel);surface.addEventListener('lostpointercapture',cancel);
@@ -283,7 +294,7 @@ function bindEncounterGesture(surface,f,accept,swipe,reset=()=>{},capture=false,
  });
 }
 function callDemoBindSwipe(f){const stage=$('#callDemoStage');if(!stage)return;
- bindEncounterGesture(stage,f,e=>!e.target.closest('button,a,input,select,textarea,summary,[contenteditable],[data-call-moment],[data-call-reactions],.encounter-deck'),callDemoSwipe);
+ bindEncounterGesture(stage,f,e=>!e.target.closest('button,a,input,select,textarea,summary,[contenteditable],[data-call-moment],[data-call-reactions],.encounter-deck'),callDemoSwipe,()=>{},true,70,(dx,ready)=>f.previewPull?.(dx,ready));
  stage.onkeydown=event=>{if($('#modal')?.open||event.target!==stage||f.state.phase==='preview')return;if(['ArrowLeft','ArrowRight'].includes(event.key)){event.preventDefault();if(event.repeat)return;callDemoSwipe(event.key==='ArrowRight'?'like':'pass')}}}
 function callDemoRequest(action){if(action==='continue'){callDemoExtensionCompose();return}const f=callDemoFlow;if(!callDemoCheck(f))return;callMomentDetach();const result=MomentoConversation.request(f.state,action,callDemoNow(f));if(result.error){toast(result.error);return}if(result.done){toast('Vous êtes déjà amis dans cet essai.');return}callDemoSave(f);callDemoRequestSheet(f,action,result.request.token)}
 function callDemoRequestSheet(f,action,token){if(!callDemoAlive(f))return;const q=MomentoConversation.record(f.state).requests[action];if(q?.token!==token)return;const cost=MomentoConversation.cost(f.state,action,MomentoSalon.isPremium(salonState)),needsPass=cost&&MomentoShop.balance(salonState.shop,'videoCredits')<1;

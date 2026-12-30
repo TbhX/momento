@@ -70,3 +70,5 @@ Depuis la racine, lancer `node scripts/staging/rounds.mjs`. Ouvrir les trois lie
 4. Passer : arrêt des deux flux. La troisième place est en audio uniquement. Choisir à nouveau le mode des deux côtés. Masquer ou quitter ferme la place.
 
 Test reproductible avec Playwright Python : `python scripts/staging/rounds-browser.py /chemin/vers/chromium`. Trois Chromium et appareils simulés. Le relais HTTP garde de courts fragments WebM en mémoire pendant la session locale, sans fichier média. Arrêter le processus après le test ; les liens expirent après 30 minutes. Ni authentification ni contrôle du contenu média : réservé aux participants locaux de confiance, ne jamais exposer ce serveur. Ce scénario ne relie pas deux appareils physiques et ne délivre aucun droit Momento.
+
+Option locale exclusive : `python scripts/staging/rounds-browser.py /chemin/vers/chromium --four`. Deux duos synthétiques, puis séparation du second pour donner deux choix au premier. Le glissement à droite ouvre la nouvelle proposition, sans vote ni reprise du micro. Sans --zone : les quatre places ne correspondent à aucun compte hébergé.

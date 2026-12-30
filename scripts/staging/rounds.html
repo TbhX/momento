@@ -9,6 +9,11 @@ h1{font-size:23px;margin:10px}button{border:0;border-radius:22px;padding:12px;fo
 #join,#audio,#accept{background:#543e68;color:white}#pass,#leave{color:#972b49;background:#ffe4eb}
 output{display:block;font:600 26px system-ui;font-variant-numeric:tabular-nums}
 small{color:#765571}
+#adjacent{display:flex;justify-content:space-between;gap:8px}
+#adjacent button{min-width:40%;background:linear-gradient(110deg,#fbddea,#ddeaff);font-weight:600}
+#adjacent button:last-child{margin-left:auto}
+#adjacent button:first-child{margin-left:0}
+section,#peer{touch-action:pan-y}
 </style>
 <main><small>Momento · Table locale · Essai sans débit</small>
 <h1 id="peer">Speed dating</h1>
@@ -17,6 +22,7 @@ small{color:#765571}
 <section><video id="remote" autoplay playsinline hidden></video><video id="self" autoplay playsinline muted hidden></video></section>
 <button id="join">Rejoindre</button>
 <div id="table" hidden>
+<div id="adjacent" aria-label="Changer de partenaire"></div>
 <button id="audio" hidden>Audio</button><button id="video" hidden>Vidéo Premium</button>
 <button id="play" hidden>Écouter</button><button id="mute" hidden>Couper le micro</button><button id="camera" hidden>Couper la caméra</button>
 <button id="extend" hidden>Prolonger +3 min</button><button id="cancel" hidden>Annuler la demande</button>

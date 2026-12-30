@@ -8,6 +8,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 zone = '--zone' in sys.argv
+four = '--four' in sys.argv and not zone
 base = 'http://127.0.0.1:8790'
 root = Path('pages-dist').resolve()
 
@@ -72,11 +73,11 @@ def wait(page, condition):
     raise AssertionError(condition)
 
 
-proc = subprocess.Popen(['node', 'scripts/staging/rounds.mjs'] + (['--zone'] if zone else []), stdout=subprocess.PIPE, text=True)
+proc = subprocess.Popen(['node', 'scripts/staging/rounds.mjs'] + (['--zone'] if zone else ['--four'] if four else []), stdout=subprocess.PIPE, text=True)
 try:
     with sync_playwright() as pw:
         pages = []
-        for i in range(3):
+        for i in range(4 if four else 3):
             browser = pw.chromium.launch(executable_path=sys.argv[1], args=[
                 '--autoplay-policy=no-user-gesture-required',
                 '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'])
@@ -100,7 +101,7 @@ try:
             if i == 0:
                 wait(page, "document.querySelector('#peer').textContent.startsWith('En attente')")
                 assert page.evaluate('tracks.length===0')
-        a, b, c = pages
+        a, b, c = pages[:3]
         for page in [a, b]:
             page.click('#video')
         for page in [a, b]:
@@ -110,11 +111,25 @@ try:
         a.click('#extend')
         b.click('#accept')
         wait(a, "document.querySelector('#clock').textContent.startsWith('7:')")
-        a.click('#pass')
+        if four:
+            c.click('#pass')
+            a.wait_for_selector('#adjacent button:nth-child(2)')
+            assert a.locator('#adjacent button').all_text_contents()==['← Camille','Noa →']
+            rect=a.locator('#remote').bounding_box()
+            a.mouse.move(rect['x']+60,rect['y']+40)
+            a.mouse.down()
+            a.mouse.move(rect['x']+165,rect['y']+40,steps=6)
+            a.mouse.up()
+            c=pages[3]
+            wait(a,"document.querySelector('#peer').textContent==='Noa'")
+            assert a.evaluate("tracks.every(t=>t.readyState==='ended')")
+            assert c.evaluate("tracks.length===0")
+        else:
+            a.click('#pass')
         for page in [a, b]:
             wait(page, "tracks.every(t=>t.readyState==='ended')")
         c.wait_for_selector('#audio')
-        assert not c.is_visible('#video')
+        if not four: assert not c.is_visible('#video')
         partner = a if c.locator('#peer').inner_text() == 'Lou' else b
         partner.click('#audio')
         c.click('#audio')
@@ -122,7 +137,7 @@ try:
             wait(page, "document.querySelector('#remote').webkitAudioDecodedByteCount>0 && document.querySelector('#remote').currentTime>0.2")
         c.click('#leave')
         wait(partner, "tracks.every(t=>t.readyState==='ended')")
-        print('Three seats: waiting, video, camera off, extension, pass, fresh audio, leave OK')
+        print('Loopback seats: waiting, video, camera off, extension, pass, fresh audio, leave OK')
 finally:
     proc.terminate()
     proc.wait()

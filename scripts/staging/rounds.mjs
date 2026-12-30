@@ -1,18 +1,18 @@
-// Ephemeral loopback lab. Never mounted on Pages. Three isolated test seats.
+// Ephemeral loopback lab. Never mounted on Pages. Isolated synthetic seats.
 import {createServer} from 'node:http';
 import {randomUUID} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 
-export function table(now=Date.now){
- const seats=['Lou','Ali','Camille'].map((name,i)=>({name,premium:i!==2,key:randomUUID(),seen:new Set(),inbox:[]}));
+export function table(now=Date.now,four=false){
+ const seats=['Lou','Ali','Camille',...(four?['Noa']:[])].map((name,i)=>({name,premium:i!==2,key:randomUUID(),seen:new Set(),inbox:[]}));
  const expiry=now()+1800000;
  const split=pair=>{
   for(const seat of pair.users){
    seat.pair=null;seat.ready=null;seat.inbox=[];
   }
  };
- function dispatch({key,action,id,mode,signal,request},access){
+ function dispatch({key,action,id,mode,signal,request,target},access){
   const compatible=(a,b)=>!access||(a.access&&b.access&&a.access.group===b.access.group
    &&!a.access.blocked.includes(b.key)&&!b.access.blocked.includes(a.key));
   if(access){
@@ -36,12 +36,23 @@ export function table(now=Date.now){
   if(!me.online)return null;
   if(action==='leave'){me.online=false;me.gone=true;if(me.pair)split(me.pair);return {left:true}}
   me.last=t;
+  const available=()=>seats.filter(s=>s!==me&&s.online&&!s.pair&&compatible(me,s)&&!me.seen.has(s));
+  function link(peer){
+   peer.seen.add(me);me.seen.add(peer);
+   peer.pair=me.pair={id:randomUUID(),users:[peer,me],end:0,choices:new Map()};
+  }
+  if(action==='switch'){
+   const old=me.pair;
+   if(!old||old.id!==id||!old.end)return null;
+   // The handle belongs to this viewer and pair, never a seat credential.
+   const selected=old.choices.get(me)?.find(c=>c.token===target);
+   if(!selected||!available().includes(selected.seat))return {stale:true};
+   split(old);link(selected.seat);
+   return {changed:true};
+  }
   if(!me.pair&&['join','sync'].includes(action)){
-   const peer=seats.find(s=>s!==me&&s.online&&!s.pair&&compatible(me,s)&&!me.seen.has(s));
-   if(peer){
-    peer.seen.add(me);me.seen.add(peer);
-    peer.pair=me.pair={id:randomUUID(),users:[peer,me],end:0};
-   }
+   const peer=available()[0];
+   if(peer)link(peer);
   }
   const p=me.pair;
   if(!['join','sync'].includes(action)&&(!p||id!==p.id))return null;
@@ -71,14 +82,22 @@ export function table(now=Date.now){
    remaining:p.end?p.end-t:0,extended:!!p.extended,ready:!!me.ready,
    video:me.ready==='video'&&peer.ready==='video',
    proposal:p.offer&&{id:p.offer.id,incoming:p.offer.from!==me}};
-  if(action==='sync')receipt.frames=me.inbox.splice(0);
+  if(action==='sync'){
+   receipt.frames=me.inbox.splice(0);
+   if(p.end){
+    const previous=p.choices.get(me)||[];
+    const choices=available().slice(0,2).map(seat=>previous.find(c=>c.seat===seat)||{seat,token:randomUUID()});
+    p.choices.set(me,choices);
+    receipt.neighbours=choices.map(({seat,token})=>({name:seat.name,token}));
+   }
+  }
   return receipt;
  }
  return {keys:seats.map(s=>s.key),dispatch};
 }
 
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
- const room=table(),origin='http://127.0.0.1:8790';
+ const room=table(Date.now,process.argv.includes('--four')&&!process.argv.includes('--zone')),origin='http://127.0.0.1:8790';
  const zone=process.argv.includes('--zone')?await (await import('./zone-seats.mjs')).zoneSeats(room):null;
  const files=new Map(await Promise.all(['rounds.html','rounds-client.js'].map(async name=>[name,await readFile(new URL(name,import.meta.url))])));
  createServer(async(req,res)=>{

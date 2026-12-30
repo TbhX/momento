@@ -2,7 +2,47 @@
 const key=location.hash.slice(1), el=id=>document.getElementById(id);
 history.replaceState(null,'','/');
 let id=null,stream,recorder,url,until=0,active=false,timer,watch,proposal,pending=false,last=0;
+let switching=false,gesture=null;
+function neighbours(rows){
+ const root=el('adjacent');
+ if(rows.length===root.children.length&&rows.every((r,i)=>root.children[i].dataset.token===r.token))return;
+ root.replaceChildren();
+ for(const [i,row] of rows.entries()){
+  const button=document.createElement('button');
+  button.textContent=i?row.name+' →':'← '+row.name;
+  button.dataset.token=row.token;
+  button.onclick=()=>{if(button.isConnected)change(row.token)};
+  root.append(button);
+ }
+}
+async function change(target){
+ if(!active||!id||switching||!target)return;
+ switching=true;
+ const expected=id;
+ try{
+  const result=await request('switch',{target});
+  if(!active||expected!==id)return;
+  if(result.changed)release();
+  else if(result.stale){neighbours([]);label('Cette personne n’est plus disponible.')}
+  else leave();
+ }catch{leave()}finally{switching=false}
+}
+for(const area of [el('peer'),document.querySelector('section')]){
+ area.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0||!active||!id)return;
+  gesture={x:e.clientX,y:e.clientY,pointer:e.pointerId,targets:Array.from(el('adjacent').children,b=>b.dataset.token)};
+  area.setPointerCapture(e.pointerId);
+ };
+ area.onpointercancel=area.onlostpointercapture=()=>{gesture=null};
+ area.onpointerup=e=>{
+  const g=gesture;gesture=null;
+  if(!g||g.pointer!==e.pointerId)return;
+  const dx=e.clientX-g.x;
+  if(Math.abs(dx)>60&&Math.abs(dx)>1.4*Math.abs(e.clientY-g.y))change(g.targets[dx>0?1:0]);
+ };
+}
 function release(){
+ gesture=null;neighbours([]);
  id=null;pending=false;proposal=null;until=0;
  if(recorder?.state==='recording')recorder.stop();
  recorder=null;
@@ -80,7 +120,7 @@ async function render(data){
  if(data.waiting){
   el('peer').textContent='En attente des participants';label('Recherche d’une nouvelle personne. Micro et caméra éteints.');return;
  }
- id=data.id;
+ id=data.id;neighbours(data.neighbours||[]);
  el('peer').textContent=data.name;
  el('pass').hidden=false;
  el('audio').hidden=data.ready||pending;
@@ -107,7 +147,7 @@ async function sync(action='sync'){
   const result=await request(action);
   if(!active)return;
   last=performance.now();
-  if(expected===id)await render(result);
+  if(!switching&&expected===id)await render(result);
   if(active)timer=setTimeout(sync,350);
  }catch{if(active&&(id===expected||stream))leave();else if(active)timer=setTimeout(sync,350)}
 }
@@ -136,7 +176,7 @@ for(const mode of ['audio','video'])el(mode).onclick=async()=>{
  }catch{if(expected===id){if(stream)leave();else{pending=false;label('Autorisez le micro ou la caméra puis réessayez.')}}}
 };
 el('pass').onclick=async()=>{
- if(!active||!id)return;
+ if(!active||!id||switching)return;
  const sent=request('pass');release();label('Changement de personne…');
  try{await sent}catch{leave()}
 };

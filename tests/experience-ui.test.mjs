@@ -303,8 +303,11 @@ test('public roundtable engages without exposing participants, filters or privat
 test('roundtable reuses 1:1 controls, filtered turns, consent, countdown and consumed local entry',async()=>{
  const v=await experience(true),{window,document}=v;
  try{await openThemedTable(window);window.pauseCallClock();assert.equal(window.route(),'table');assert.equal(window.callVisits(),0);assert.equal(document.querySelector('#callDemoMic').getAttribute('aria-pressed'),'false');window.tableFilter('woman');window.elapseCall(900,false);const pool=window.tableCompatible('woman',[],{format:{capacity:20}}).map(p=>p.id);assert.equal(window.callRehearsal().participants.length,pool.length);
+  // The interval is paused, but the monotonic clock still advances on slow runners.
+  const instant=window.performance.now();
+  window.performance.now=()=>instant;
   window.callDemoStart();window.callSessionPeerArrived();assert.equal(window.callVisits(),1);assert.equal(document.querySelector('#tableGender').disabled,true);window.callDemoLike();window.callDemoPeerLike(true);assert.equal(document.querySelector('#tableExtend').disabled,false);window.setCallCredit(1);window.callDemoRequest('continue');document.querySelector('[data-moment-action="send"]').click();assert.equal(window.callWallet().videoCredits,1);const state=window.callRehearsal(),q=state.records[state.personId].requests.continue;window.callDemoExtensionAnswer('peer',true,q.token);assert.equal(window.callWallet().videoCredits,0);assert.equal(state.phase,'continued');
-  window.elapseCall(20);assert.match(document.querySelector('#tableClock').textContent,/2:4/);const target=pool.find(p=>p!==state.personId);window.tableSelect(target);assert.ok(document.querySelector('[data-call-dialog]'));window.tableConfirmSelect(target);assert.equal(state.personId,target);assert.equal(state.phase,'date');assert.equal(document.querySelector('#tableClock').textContent,'5:30');assert.equal(window.callVisits(),1);
+  window.elapseCall(20);assert.equal(document.querySelector('#tableClock').textContent,'2:40');const target=pool.find(p=>p!==state.personId);window.tableSelect(target);assert.ok(document.querySelector('[data-call-dialog]'));window.tableConfirmSelect(target);assert.equal(state.personId,target);assert.equal(state.phase,'date');assert.equal(document.querySelector('#tableClock').textContent,'5:30');assert.equal(window.callVisits(),1);
   const before=state.personId;window.tableSelect('demo-1');assert.equal(state.personId,before);await window.go('home');document.querySelector('[data-review-leave]').click();assert.equal(document.body.classList.contains('roundtable-mode'),false);await openThemedTable(window);window.pauseCallClock();window.tableFilter('woman');window.elapseCall(900,false);window.callDemoStart();window.callSessionPeerArrived();assert.equal(window.callRehearsal().phase,'preview');assert.equal(window.callVisits(),1);
  }finally{v.dom.window.close()}
 });
@@ -2114,6 +2117,27 @@ test('central swipe follows the displayed neighbour in both directions and likes
    assert.equal(w.MomentoSalon.people.find(p=>p.id===state.personId).name,name);
    assert.equal(state.records[before].mine===true,side==='right');
   }
+ }finally{w.close()}
+});
+
+test('stage drag previews the target, resets on cancellation and rotates without a stray like',async()=>{
+ const {window:w,document:d}=await experience(true);
+ try{
+  await openThemedTable(w);w.pauseCallClock();w.setCallPremium(true);w.tableFilter('all');w.callDemoStart();w.callSessionPeerArrived();
+  const deck=d.querySelector('#encounterDeck'),stage=d.querySelector('#callDemoStage');
+  const fire=(type,x)=>stage.dispatchEvent(new w.MouseEvent(type,{bubbles:true,clientX:x,clientY:100}));
+  const before=w.callRehearsal().personId,name=deck.querySelector('.left span').textContent;
+  fire('pointerdown',100);fire('pointermove',190);
+  assert.equal(deck.dataset.toward,'right');
+  fire('pointercancel',190);fire('pointerup',190);
+  assert.equal(deck.dataset.toward,undefined);
+  assert.equal(w.callRehearsal().personId,before);
+  fire('pointerdown',100);fire('pointermove',10);
+  assert.equal(deck.dataset.toward,'left');
+  fire('pointerup',10);
+  const state=w.callRehearsal();
+  assert.equal(w.MomentoSalon.people.find(p=>p.id===state.personId).name,name);
+  assert.notEqual(state.records[before].mine,true);
  }finally{w.close()}
 });
 

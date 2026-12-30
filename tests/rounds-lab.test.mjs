@@ -83,3 +83,42 @@ test('zone relay excludes other formats and drops queued frames on block or Prem
   assert.equal(send(2,'signal',id),null);
  }
 });
+
+test('directional switch binds the visible neighbour, discards old frames and requires two new choices',()=>{
+ for(const index of [0,1]){
+  const {keys,dispatch}=table(Date.now,true);
+  const call=(i,action='sync',id,target)=>dispatch({key:keys[i],action,id,target,mode:'audio',signal:'AQI='});
+  call(0,'join');
+  const {id}=call(1,'join');
+  call(0,'ready',id);call(1,'ready',id);
+  call(2,'join');call(2,'pass',call(3,'join').id);
+  const {neighbours}=call(0);
+  assert.deepEqual(neighbours.map(n=>n.name),['Camille','Noa']);
+  const {token,name}=neighbours[index];
+  assert.ok(!keys.includes(token));
+  assert.deepEqual(call(1,'switch',id,token),{stale:true});
+  call(1,'signal',id);
+  assert.ok(call(0,'switch',id,token).changed);
+  const next=call(0);
+  assert.equal(next.name,name);
+  assert.deepEqual(next.frames,[]);
+  assert.equal(next.ready,false);
+  assert.equal(call(0,'switch',id,token),null);
+  assert.equal(call(0,'ready',next.id).remaining,0);
+  assert.equal(call(0,'signal',next.id),null);
+  assert.ok(call(index+2,'ready',next.id).remaining>0);
+ }
+});
+
+test('a departure mid-gesture preserves the original pair instead of selecting the other neighbour',()=>{
+ const {keys,dispatch}=table(Date.now,true);
+ const send=(i,action='sync',id,target)=>dispatch({key:keys[i],action,id,target,mode:'audio'});
+ send(0,'join');const {id}=send(1,'join');
+ send(0,'ready',id);send(1,'ready',id);
+ send(2,'join');send(2,'pass',send(3,'join').id);
+ const [left]=send(0).neighbours;
+ send(2,'leave');
+ assert.deepEqual(send(0,'switch',id,left.token),{stale:true});
+ assert.equal(send(0).id,id);
+ assert.equal(send(1).id,id);
+});

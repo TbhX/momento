@@ -8,7 +8,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 zone = '--zone' in sys.argv
-four = '--four' in sys.argv and not zone
+four = '--four' in sys.argv
 base = 'http://127.0.0.1:8790'
 root = Path('pages-dist').resolve()
 
@@ -34,7 +34,7 @@ def serve(route, index, key):
         return route.fulfill(json=dict(mode='supabase',configured=True,providers=[],email=True,emailSignup=True,emailMode='basic'))
     if path == '/api/me':
         return route.fulfill(json=dict(accountRef='local'+str(index),persistence='supabase',
-            profile=dict(name=['Lou','Ali','Camille'][index],age=29,city='Paris',gender='unspecified')))
+            profile=dict(name=['Lou','Ali','Camille','Noa'][index],age=29,city='Paris',gender='unspecified')))
     if path.startswith('/api/'):
         return route.fulfill(json=dict(premium=index<2,admin=False,moderator=False,readiness=dict(enabled=False)))
     file = (root / (path.lstrip('/') or 'index.html')).resolve()
@@ -73,7 +73,7 @@ def wait(page, condition):
     raise AssertionError(condition)
 
 
-proc = subprocess.Popen(['node', 'scripts/staging/rounds.mjs'] + (['--zone'] if zone else ['--four'] if four else []), stdout=subprocess.PIPE, text=True)
+proc = subprocess.Popen(['node', 'scripts/staging/rounds.mjs'] + [flag for flag in ('--zone','--four') if flag in sys.argv], stdout=subprocess.PIPE, text=True)
 try:
     with sync_playwright() as pw:
         pages = []
@@ -116,10 +116,11 @@ try:
             a.wait_for_selector('#adjacent button:nth-child(2)')
             assert a.locator('#adjacent button').all_text_contents()==['← Camille','Noa →']
             rect=a.locator('#remote').bounding_box()
-            a.mouse.move(rect['x']+60,rect['y']+40)
-            a.mouse.down()
-            a.mouse.move(rect['x']+165,rect['y']+40,steps=6)
-            a.mouse.up()
+            mouse=a.page.mouse if zone else a.mouse
+            mouse.move(rect['x']+60,rect['y']+40)
+            mouse.down()
+            mouse.move(rect['x']+165,rect['y']+40,steps=6)
+            mouse.up()
             c=pages[3]
             wait(a,"document.querySelector('#peer').textContent==='Noa'")
             assert a.evaluate("tracks.every(t=>t.readyState==='ended')")

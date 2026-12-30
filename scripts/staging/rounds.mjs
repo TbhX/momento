@@ -97,7 +97,7 @@ export function table(now=Date.now,four=false){
 }
 
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
- const room=table(Date.now,process.argv.includes('--four')&&!process.argv.includes('--zone')),origin='http://127.0.0.1:8790';
+ const room=table(Date.now,process.argv.includes('--four')),origin='http://127.0.0.1:8790';
  const zone=process.argv.includes('--zone')?await (await import('./zone-seats.mjs')).zoneSeats(room):null;
  const files=new Map(await Promise.all(['rounds.html','rounds-client.js'].map(async name=>[name,await readFile(new URL(name,import.meta.url))])));
  createServer(async(req,res)=>{

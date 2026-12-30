@@ -1,14 +1,14 @@
-// Disposable three-seat database. No hosted credentials or browser-supplied identity.
+// Disposable loopback database. No hosted credentials or browser-supplied identity.
 import {createSupabaseFixture} from '../../tests/helpers/supabase-fixture.mjs';
-import {actor,rpc,A,B,C} from '../../tests/helpers/readiness-pair.mjs';
+import {actor,rpc,id} from '../../tests/helpers/readiness-pair.mjs';
 import {supabaseCommunityAPI} from '../../worker/supabase-community.mjs';
 
-export async function zoneSeats(room){
- const users=[A,B,C], visits=new Map(), db=await createSupabaseFixture();
+export async function zoneSeats(room,fixture){
+ const users=room.keys.map((_,i)=>id(i+1)), visits=new Map(), db=fixture??await createSupabaseFixture();
  for(const [i,user] of users.entries()){
   await db.query('insert into auth.users(id) values($1)',[user]);
   await db.query('insert into auth.sessions(id,user_id) values($1,$1)',[user]);
-  await db.query("insert into public.profiles(id,display_name,age,city,terms_version,privacy_version) values($1,$2,28,'Paris','test','test')",[user,['Lou','Ali','Camille'][i]]);
+  await db.query("insert into public.profiles(id,display_name,age,city,terms_version,privacy_version) values($1,$2,28,'Paris','test','test')",[user,['Lou','Ali','Camille','Noa'][i]]);
   if(i<2)await db.query("insert into public.entitlements(user_id,environment,kind,ends_at) values($1,'test','premium',now()+interval '1 hour')",[user]);
  }
  const origin='http://127.0.0.1:8790';
@@ -36,7 +36,9 @@ export async function zoneSeats(room){
     await actor(tx,user);
     await tx.exec('reset role'); // local fixture supervisor reads private presence only here
     const {rows}=await tx.query(`select l.table_no,l.capacity,private.has_premium() premium,
-      array(select other from unnest($3::uuid[]) other where private.is_blocked(other)) blocked
+      array(select other.member_id from private.theme_lobby other
+       where other.member_id=any($3::uuid[]) and (private.is_blocked(other.member_id)
+         or private.radar_overlap(l.zone_hub,l.radar_km,other.zone_hub,other.radar_km) is not true)) blocked
       from private.theme_lobby l where l.member_id=$1 and l.session_id=$1 and l.visit=$2
       and l.theme='zone' and l.expires_at>clock_timestamp() and private.is_active_member()`,
      [user,visits.get(user),users]);

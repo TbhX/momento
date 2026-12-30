@@ -1,5 +1,7 @@
 # Momento — parcours visiteur et membre
 
+Point 07 · 30 décembre 2026 — Pilote local sur carte : quatre places simulées, deux voisins disponibles, choix directionnel, arrêt des appareils et nouvel accord. Une personne devenue hors de portée ou bloquée ne remplace pas le partenaire actuel. Aucun changement de parcours sur le site hébergé.
+
 Point 07 · 30 décembre 2026 — Répétition : le glissement sur la scène indique aussi la destination et le délai réel. Le voisin rejoint le centre du côté affiché, sauf préférence de réduction des animations. Le logo reste en coin. Glisser à droite sur la scène aime la personne actuelle, tirer une carte latérale ne vote pas.
 
 Point 07 · 30 décembre 2026 — Proximité : table de ville sans GPS ou salons autour de soi avec accord. Priorité au salon du secteur non complet du format choisi. Un bandeau d’attente, puis la liste à la demande. Essai privé : chrono visuel, dernière minute et cœur au match réciproque, avec réduction des animations.

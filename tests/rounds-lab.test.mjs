@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createSupabaseFixture} from './helpers/supabase-fixture.mjs';
+import {id as uid} from './helpers/readiness-pair.mjs';
+import {zoneSeats} from '../scripts/staging/zone-seats.mjs';
 import {table} from '../scripts/staging/rounds.mjs';
 
 test('private rounds require two choices, reciprocal extension and fresh consent on pass',()=>{
@@ -121,4 +124,45 @@ test('a departure mid-gesture preserves the original pair instead of selecting t
  assert.deepEqual(send(0,'switch',id,left.token),{stale:true});
  assert.equal(send(0).id,id);
  assert.equal(send(1).id,id);
+});
+
+test('four zone seats recheck both radars, blocks and sessions before switching or delivering media',async()=>{
+ const db=await createSupabaseFixture();
+ try{
+  const room=table(()=>1000,true);
+  const handle=await zoneSeats(room,db);
+  const send=(i,action='sync',id,target)=>handle('/round',{key:room.keys[i],action,id,target,mode:'audio',signal:'AQI='});
+  for(const [i,key] of room.keys.entries()){
+   const body={action:'join',visit:uid(100+i),theme:'nearby',capacity:50,hub:i===2?2:1,radius:20};
+   const row=await handle('/zone',{key,body});
+   assert.equal(row.members.length,i);
+  }
+  await send(0,'join');
+  const {id}=await send(1,'join');
+  await send(0,'ready',id);await send(1,'ready',id);
+  await send(2,'join');await send(2,'pass',(await send(3,'join')).id);
+  const choices=async()=> (await send(0)).neighbours;
+  const [left,right]=await choices();
+  assert.equal(left.name,'Camille');
+  assert.equal(right.name,'Noa');
+  await db.query('update private.theme_lobby set radar_km=5 where member_id=$1',[uid(3)]);
+  assert.deepEqual(await send(0,'switch',id,left.token),{stale:true});
+  assert.deepEqual(await choices(),[right]);
+  await db.query('insert into public.blocks(actor_id,target_id) values($1,$2)',[uid(4),uid(1)]);
+  assert.deepEqual(await send(0,'switch',id,right.token),{stale:true});
+  assert.deepEqual(await choices(),[]);
+  assert.equal((await send(0)).id,id);
+  await db.query('update private.theme_lobby set radar_km=20 where member_id=$1',[uid(3)]);
+  const [fresh]=await choices();
+  assert.notEqual(fresh.token,left.token);
+  assert.deepEqual(await send(0,'switch',id,fresh.token),{changed:true});
+  const next=await send(0);
+  assert.equal(next.name,'Camille');
+  assert.equal(next.ready,false);
+  await send(0,'ready',next.id);await send(2,'ready',next.id);
+  assert.ok(await send(2,'signal',next.id));
+  await db.query("update auth.sessions set not_after=now()-interval '1 minute' where user_id=$1",[uid(3)]);
+  assert.deepEqual(await send(0),{waiting:true});
+  assert.equal(await send(2,'signal',next.id),null);
+ }finally{await db.close()}
 });

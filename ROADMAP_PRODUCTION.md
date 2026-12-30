@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 30 décembre 2026 — Rotation à quatre sur la carte locale
+
+Le pilote isolé à quatre utilise désormais aussi les tables de ville de la base locale. Le relais revérifie les deux rayons à chaque action, en plus de la table, de la visite, du compte, de la session, des blocages et du Premium vidéo. Un changement vers une carte indisponible conserve le duo actuel si ce dernier reste valide.
+
+Preuves : quatre Chromium sur la carte, médias simulés, choix à droite après vidéo et prolongation, puis nouvel accord audio et sortie. PGlite : réduction du rayon, blocage par la cible, nouvelle carte après retour à portée, expiration de session et arrêt de la transmission. Aucun accès SQL distant ni changement du build public prévu. Restent les préférences réciproques, le transport authentifié limité à chaque duo et les essais physiques en préproduction. L’essai privé hébergé reste limité à deux comptes éligibles.
+
 ## 30 décembre 2026 — Rotation directionnelle
 
 Pages : retour visuel du geste sur la scène de répétition, annulation et changement de cartes contrôlés. Les profils de répétition restent fictifs.

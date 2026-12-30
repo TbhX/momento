@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 30 décembre 2026 — Carte dégagée pendant l’attente locale
+
+Les sélecteurs verrouillés et la place vide disparaissent du salon local. Un seul bandeau regroupe le statut, le nombre de places, la durée et la sortie. Zoom et recentrage restent disponibles sur la carte lorsque les volets sont fermés. Aucun changement de présence, de géolocalisation, de droits photo ou de média.
+
+Chromium local, largeurs 360 et 390 px : création puis arrivée entre deux sessions isolées Paris–Lyon, contrôle du non-chevauchement du zoom, liste initialement fermée, ouverture par le bandeau et le repère visible, distance conservée sans démarrage média. Valider sur téléphones physiques avec différentes tailles de texte.
+
 ## 30 décembre 2026 — Checkout intégré réservé au laboratoire
 
 Migration 28 appliquée et archivée. Table privée RLS, RPC réservée au serveur, accès anon et authenticated refusés, zéro reçu hébergé au contrôle. Advisors sécurité : mêmes catégories avant/après (RLS privée sans politique et protection des mots de passe compromis désactivée). PGlite sur schéma et historique, delta rejoué deux fois : isolation, concurrence logique par clé, refus de réaffectation, confirmation répétée sans création de droit.

@@ -798,7 +798,7 @@ function lobbyAtlas(panel,onJoin,onEdit){
    const left=parseFloat(node.style.left),top=parseFloat(node.style.top);
    const free=half=>!used.some(row=>Math.abs(row.top-top)<32&&Math.abs(row.left-left)<row.half+half+6);
    let label=names.length>1?p.name+' · '+names.length:names.length?p.name+' · '+names[0]:p.name;
-   if(panel.dataset.circle&&p===h)label='Secteur '+p.name;
+   if(panel.dataset.circle&&p===h)label=p.name+' · '+r+' km';
    let half=Math.min(95,15+label.length*3.6);
    if(!priority(p)&&z<3||!free(half)||p!==h&&(left<half||left>w-half)){
     label=names.length?String(names.length):'';half=label?18:9;
@@ -809,10 +809,12 @@ function lobbyAtlas(panel,onJoin,onEdit){
    if(node.textContent!==label)node.textContent=label;
    node.classList.toggle('selected',p===h||!!names.length);
    node.classList.toggle('occupied',names.length>0);
-   node.setAttribute('aria-label',p.name+(names.length?' · '+names.length+' à portée':''));
+   node.setAttribute('aria-label',panel.dataset.circle?label+' · Voir les participants':p.name+(names.length?' · '+names.length+' à portée':''));
   }
-  const caption=live?(panel.dataset.circle?'Quitter le salon':'Modifier le radar'):(accountReady?(Number(format.value)?'Table de ville':'Rejoindre'):'Se connecter')+' · '+h.name+' · '+r+' km';
+  const caption=live?(panel.dataset.circle?'Quitter':'Modifier le radar'):(accountReady?(Number(format.value)?'Table de ville':'Rejoindre'):'Se connecter')+' · '+h.name+' · '+r+' km';
   if(start.textContent!==caption)start.textContent=caption;
+  if(panel.dataset.circle)start.setAttribute('aria-label','Quitter le salon');
+  else start.removeAttribute('aria-label');
   plus.disabled=z>=96;minus.disabled=z<=1;
  }
  function cancelMotion(){
@@ -912,7 +914,12 @@ function lobbyAtlas(panel,onJoin,onEdit){
   }
   city.disabled=range.disabled=format.disabled=live;
   if(mode!=='choose'&&!was)panel.querySelector('.zone-more').open=false;
-  if(mode==='choose')panel.querySelector('.zone-members').open=false;
+  if(mode==='choose'){
+   const members=panel.querySelector('.zone-members');
+   members.open=false;
+   members.querySelector('summary').removeAttribute('aria-label');
+   members.querySelector('summary').textContent='Participants';
+  }
   if(live&&!was&&!circle)focusHub();else draw();
  }};
 }
@@ -1195,7 +1202,7 @@ function renderThemeLobby(resume=null){
     if(zone){
      const rows=data.members.slice(0,100);
      atlas.set('radar',zone.circle?rows.map(row=>({...row,hub:zone.hub})):rows,zone.circle?zone:null);
-     panel.querySelector('.zone-members summary').textContent='Participants · '+(rows.length+1);
+     if(!zone.circle)panel.querySelector('.zone-members summary').textContent='Participants · '+(rows.length+1);
      data.names=rows.map(m=>m.name);
      data.portraits=rows.map(m=>m.portrait);
     }
@@ -1237,9 +1244,21 @@ function renderThemeLobby(resume=null){
      previousCount=names.length;signature=next;
     }else notice.hidden=true;
     if(zone?.circle){
-     status.textContent='Salon local · '+(names.length+1)+'/'+zone.capacity+' · '+Math.ceil(data.remaining/60000)+' min restantes';
-     waiting.textContent='En attente de participants';
-     if(action==='join')panel.querySelector('.zone-members').open=true;
+     const members=panel.querySelector('.zone-members'),summary=members.querySelector('summary');
+     if(!summary.querySelector('strong')){
+      summary.innerHTML='<strong></strong><small></small>';
+      members.open=false;
+     }
+     const minutes=Math.ceil(data.remaining/60000);
+     const title=names.length?'Participants':'En attente';
+     const detail=(names.length+1)+'/'+zone.capacity+' · '+minutes+' min restante'+(minutes>1?'s':'');
+     if(status.textContent!==title+' · '+detail){
+      summary.firstChild.textContent=title;
+      summary.lastChild.textContent=detail;
+      summary.setAttribute('aria-label',title+' · '+detail+' · Liste des participants');
+      status.textContent=title+' · '+detail;
+     }
+     waiting.hidden=true;
     }
     timer=setTimeout(()=>refresh('renew'),zone?.circle?Math.min(data.remaining+100,names.length?8000:4000):names.length?8000:4000);
    }catch(error){

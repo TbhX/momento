@@ -74,7 +74,11 @@ try:
                     page.get_by_text('Créer ici · 15 min gratuites',exact=True).click()
                 else:
                     page.locator('.circle-items button').filter(has_text='À distance').first.click()
-                page.locator('.zone-members[open]').wait_for()
+                page.locator('[data-circle] .zone-members:not([open]) summary strong').wait_for()
+                assert not page.locator('.zone-tools').is_visible()
+                assert page.locator('.zone-controls').is_visible()
+                if not i:
+                    assert page.locator('.zone-members summary strong').inner_text() == 'En attente'
                 pages.append(page)
                 continue
             page.click('[data-zone-start]')
@@ -87,6 +91,13 @@ try:
         a,b=pages
         if '--circles' in sys.argv:
             for p in pages:
+                p.locator('.zone-members summary strong').filter(has_text='Participants').wait_for()
+                assert not p.locator('.zone-members[open]').count()
+                assert p.locator('.zone-controls').bounding_box()['y'] + p.locator('.zone-controls').bounding_box()['height'] < p.locator('.zone-members').bounding_box()['y']
+                p.locator('.zone-members summary').click()
+                p.locator('.circle-distance').wait_for()
+                p.locator('.zone-members summary').click()
+                p.locator('.zone-pin.selected:visible').click()
                 p.locator('.circle-distance').wait_for()
                 assert p.locator('.circle-distance').text_content()=='Environ 390 km'
                 assert p.evaluate("tracks.length===0")

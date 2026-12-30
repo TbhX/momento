@@ -2392,7 +2392,7 @@ test('nearby circles use consented device position, suppress overlapping creatio
   Object.defineProperty(w.navigator,'geolocation',{value:{getCurrentPosition(ok){grant=ok}}});
   w.api=async(path,body)=>{
    assert.equal(path,'/community/circles');requests.push(body);
-   return {available:true,credits:0,nearby:[{id:7,hub:32,radius:20,capacity:50,seats:2,overlap:true}]};
+   return {available:true,credits:0,nearby:[{id:8,hub:1,radius:20,capacity:20,seats:3,overlap:false},{id:7,hub:32,radius:20,capacity:50,seats:1,overlap:true}]};
   };
   d.querySelector('.zone-tools select').value='32';
   const open=d.querySelector('.circle-open'),sheet=d.querySelector('.circle-sheet');
@@ -2406,7 +2406,9 @@ test('nearby circles use consented device position, suppress overlapping creatio
   open.click();locate.click();grant(gps);
   await new Promise(r=>setImmediate(r));
   assert.deepEqual([requests[0].action,requests[0].lat,requests[0].lon],['list',4886,235]);
-  assert.match(sheet.textContent,/Rejoindre/);
+  assert.match(sheet.querySelector('.circle-items button:first-child.primary').textContent,/Lyon.*Rejoindre/);
+  assert.match(sheet.querySelector('.circle-notice').textContent,/Une personne/);
+  assert.equal(requests.length,1);
   assert.doesNotMatch(sheet.textContent,/Créer ici/);
   assert.match(sheet.textContent,/Boutique/);
  }finally{v.dom.window.close()}

@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 30 décembre 2026 — De la carte à la rencontre
+
+Le bandeau des salons locaux sert aussi aux tables de ville et au radar libre. Les arrivées sont signalées au renouvellement de la présence, sans ouvrir la liste. Dans les résultats locaux, un salon non complet qui recoupe le rayon passe en premier, de préférence de même capacité. Le choix reste explicite. Aucun classement par affinité individuelle ni admission automatique.
+
+Chromium local (390 et 1 366 px), deux sessions isolées : création et arrivée Paris–Lyon simulées, ouverture du bandeau, distance réciproque, aucun appareil activé. Scénario distinct avec transport et appareils simulés : attente, choix vidéo, décompte, match réciproque, prolongation d’essai sans débit, passage et arrêt des pistes. Aucun changement SQL. Les appels restent limités au test privé de deux comptes éligibles dans la même table de ville. Pas d’appel public ni dans les salons GPS. À valider : appareils physiques, rotation à plusieurs et autorisations serveur avant ouverture.
+
 ## 30 décembre 2026 — Repères communaux de Proximité
 
 34 700 repères supplémentaires en métropole, Corse comprise, aux coordonnées des mairies (API Géo). Les 46 villes de rendez-vous restent distinctes. Zoom maximal ×256. Trois fichiers statiques de même origine chargés selon le zoom, sans coordonnées dans les requêtes. Les noms sont filtrés dans la fenêtre visible avec priorité aux boutons, sans intercepter les gestes. Le fond reste simplifié : pas de précision à la rue ni de localisation des personnes par ces points.

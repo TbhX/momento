@@ -111,7 +111,9 @@ try:
             page.wait_for_selector('.zone-check:not([hidden])',state='attached')
             assert not page.is_visible('.zone-duet')
             if not i:
-                page.locator('.zone-wait').wait_for()
+                page.locator('.zone-members.is-waiting summary').wait_for()
+                assert not page.locator('.zone-tools').is_visible()
+                assert not page.locator('.zone-wait').is_visible()
                 assert not page.locator('.zone-heat:visible').count()
             pages.append(page)
         a,b=pages
@@ -142,6 +144,9 @@ try:
             for p in pages:
                 p.locator('.zone-heat:visible').first.wait_for()
                 action(p,'J’aime')
+            for p in pages:
+                p.locator('.duet-screen.mutual').wait_for()
+                assert p.locator('.zone-duet [role=status]').evaluate("e=>!!e.style.getPropertyValue('--remaining')")
             action(a,'Proposer 3 min · Essai sans débit')
             action(b,'Accepter')
             for p in pages:

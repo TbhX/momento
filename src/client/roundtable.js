@@ -699,13 +699,27 @@ function mapCircles(box,hubs,range,format,enter,locate){
   const overlapping=data.nearby.some(r=>r.overlap);
   status.textContent=overlapping?'Les rayons se croisent. Rejoignez un salon existant.':
    data.available?'Ce rayon est disponible.':'Salon gratuit déjà créé aujourd’hui. Nouvelle création gratuite à minuit (Paris).';
-  for(const r of data.nearby){
+  // Keep the server order within each group. Never join on the member's behalf.
+  const local=data.nearby.filter(r=>r.overlap);
+  const remote=data.nearby.filter(r=>!r.overlap);
+  const preferred=local.find(r=>r.seats<r.capacity&&r.capacity===Number(seats.value))||
+   local.find(r=>r.seats<r.capacity);
+  if(overlapping&&!preferred)status.textContent='Les salons de ce secteur sont complets. Essayez un autre rayon ou rejoignez à distance.';
+  function roomButton(r){
    const text=(r.overlap?'Dans le secteur · ':'À distance · ')+hubs[r.hub-1].name+' · '+r.radius+' km · '+r.seats+'/'+r.capacity;
-   button(text+(r.seats>=r.capacity?' · Complet':' · Rejoindre'),()=>start(r)).disabled=r.seats>=r.capacity;
+   const item=button(text+(r.seats>=r.capacity?' · Complet':' · Rejoindre'),()=>start(r));
+   item.disabled=r.seats>=r.capacity;
+   if(r===preferred){
+    item.className='primary';
+    if(r.seats===1)status.textContent='Une personne est déjà à table dans votre secteur.';
+   }
   }
+  if(preferred)roomButton(preferred);
+  for(const r of local)if(r!==preferred)roomButton(r);
   if(!overlapping&&data.available)button('Créer ici · 15 min gratuites',()=>start()).className='primary';
-  button('Durée longue ou illimitée · Boutique',()=>roomPremiumOffers($('#modal'),'nearby',true));
-  const note=document.createElement('small');note.textContent='Durées payantes non disponibles à l’achat pour le moment.';results.append(note);
+  for(const r of remote)roomButton(r);
+  button('Durées et tarifs · Boutique',()=>roomPremiumOffers($('#modal'),'nearby',true)).className='text-button';
+  const note=document.createElement('small');note.textContent='Achats indisponibles pour le moment.';results.append(note);
  }
  function start(room){
   if(!point||document.hidden||sheet.hidden||!box.isConnected)return;
@@ -818,7 +832,7 @@ function lobbyAtlas(panel,onJoin,onEdit){
  <svg aria-hidden="true"><use href="/atlas-france.svg#terrain"/></svg><div class="zone-pins"></div></div>
  <div class="zone-tools"><select aria-label="Ville de rendez-vous"></select><select aria-label="Rayon du radar"><option value="5">5 km</option><option value="20" selected>20 km</option><option value="100">100 km</option></select></div>
  <div class="zone-controls"><button type="button" aria-label="Zoom avant">+</button><button type="button" aria-label="Zoom arrière">−</button><button type="button" aria-label="Recentrer sur la ville">◎</button><button type="button">France</button></div>
- <div class="zone-launch"><label>Ma table<select aria-label="Places à la table"><option value="20">20 places</option><option value="50">50 places</option><option value="100">100 places</option><option value="0">Radar libre</option></select></label><small>Table de ville sans GPS · Salons avec localisation</small><button type="button" class="secondary" data-zone-start></button></div>`;
+ <div class="zone-launch"><label>Table sans GPS<select aria-label="Places à la table"><option value="20">20 places</option><option value="50">50 places</option><option value="100">100 places</option><option value="0">Radar libre</option></select></label><button type="button" class="secondary" data-zone-start></button></div>`;
  panel.prepend(box);
  const [plus,minus,center,france,start]=box.querySelectorAll('button'),[city,range,format]=box.querySelectorAll('select');
  const view=box.firstElementChild,pins=view.querySelector('.zone-pins'),svg=view.querySelector('svg');
@@ -876,7 +890,7 @@ function lobbyAtlas(panel,onJoin,onEdit){
    const left=parseFloat(node.style.left),top=parseFloat(node.style.top);
    const free=half=>!used.some(row=>Math.abs(row.top-top)<32&&Math.abs(row.left-left)<row.half+half+6);
    let label=names.length>1?p.name+' · '+names.length:names.length?p.name+' · '+names[0]:p.name;
-   if(panel.dataset.circle&&p===h)label=p.name+' · '+r+' km';
+   if(live&&p===h)label=p.name+' · '+r+' km';
    let half=Math.min(95,15+label.length*3.6);
    if(!priority(p)&&z<3||!free(half)||p!==h&&(left<half||left>w-half)){
     label=names.length?String(names.length):'';half=label?18:9;
@@ -890,9 +904,9 @@ function lobbyAtlas(panel,onJoin,onEdit){
    node.setAttribute('aria-label',panel.dataset.circle?label+' · Voir les participants':p.name+(names.length?' · '+names.length+' à portée':''));
   }
   labels({w,h:height,s,inset},x,y,z,used,controls);
-  const caption=live?(panel.dataset.circle?'Quitter':'Modifier le radar'):(accountReady?(Number(format.value)?'Table de ville':'Rejoindre'):'Se connecter')+' · '+h.name+' · '+r+' km';
+  const caption=live?'Quitter':(accountReady?(Number(format.value)?'Rejoindre':'Radar libre'):'Se connecter')+' · '+h.name+' · '+r+' km';
   if(start.textContent!==caption)start.textContent=caption;
-  if(panel.dataset.circle)start.setAttribute('aria-label','Quitter le salon');
+  if(live)start.setAttribute('aria-label',panel.dataset.circle?'Quitter le salon':'Quitter la table et modifier le radar');
   else start.removeAttribute('aria-label');
   plus.disabled=z>=256;minus.disabled=z<=1;
  }
@@ -995,7 +1009,7 @@ function lobbyAtlas(panel,onJoin,onEdit){
   if(mode!=='choose'&&!was)panel.querySelector('.zone-more').open=false;
   if(mode==='choose'){
    const members=panel.querySelector('.zone-members');
-   members.open=false;
+   members.open=false;members.classList.remove('is-waiting');
    members.querySelector('summary').removeAttribute('aria-label');
    members.querySelector('summary').textContent='Participants';
   }
@@ -1281,7 +1295,7 @@ function renderThemeLobby(resume=null){
     if(zone){
      const rows=data.members.slice(0,100);
      atlas.set('radar',zone.circle?rows.map(row=>({...row,hub:zone.hub})):rows,zone.circle?zone:null);
-     if(!zone.circle)panel.querySelector('.zone-members summary').textContent='Participants · '+(rows.length+1);
+     exit.textContent='Autres thèmes';
      data.names=rows.map(m=>m.name);
      data.portraits=rows.map(m=>m.portrait);
     }
@@ -1311,7 +1325,11 @@ function renderThemeLobby(resume=null){
     if(signature!==next){
      if(openPortrait&&(!data.premium||!data.portraits?.includes(openPortrait)))hidePortrait();
      waiting.hidden=names.length>0;
-     notice.hidden=!signature||names.length<=previousCount;
+     notice.hidden=!signature||names.length<=previousCount||!!zone;
+     if(zone&&signature&&names.length>previousCount){
+      const dock=panel.querySelector('.zone-members');
+      if(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)dock.animate?.([{boxShadow:'0 0 0 6px #eb87ad88'},{boxShadow:'0 0 0 18px #96bafa00'}],{duration:1200});
+     }
      if(!notice.hidden)notice.textContent=names.length===1?names[0]+' vient de rejoindre votre table !':'De nouveaux membres sont arrivés !';
      status.textContent=names.length?(names.length+1)+' personnes visibles · '+data.capacity+' places':'Table ouverte · Vous êtes seul pour le moment';
      if(zone)status.textContent=data.members.length>100?'100 premiers membres à portée':names.length?names.length+(names.length===1?' autre membre à portée':' autres membres à portée'):'Radar actif · Vous êtes seul pour le moment';
@@ -1322,15 +1340,18 @@ function renderThemeLobby(resume=null){
      list.replaceChildren(...[self?self+' (vous)':'Vous',...names].map((name,index)=>seatFor(name,index,data)));
      previousCount=names.length;signature=next;
     }else notice.hidden=true;
-    if(zone?.circle){
+    if(zone){
      const members=panel.querySelector('.zone-members'),summary=members.querySelector('summary');
      if(!summary.querySelector('strong')){
       summary.innerHTML='<strong></strong><small></small>';
       members.open=false;
      }
-     const minutes=Math.ceil(data.remaining/60000);
+     const minutes=zone.circle?Math.ceil(data.remaining/60000):0;
      const title=names.length?'Participants':'En attente';
-     const detail=(names.length+1)+'/'+zone.capacity+' · '+minutes+' min restante'+(minutes>1?'s':'');
+     const seats=zone.capacity?(names.length+1)+'/'+zone.capacity:'Radar libre';
+     const detail=zone.circle?seats+' · '+minutes+' min restante'+(minutes>1?'s':''):
+      zone.capacity?'Table '+data.number+' · '+seats:names.length+' à portée · '+seats;
+     members.classList.toggle('is-waiting',!names.length);
      if(status.textContent!==title+' · '+detail){
       summary.firstChild.textContent=title;
       summary.lastChild.textContent=detail;

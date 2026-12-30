@@ -1,5 +1,7 @@
 # Momento — parcours visiteur et membre
 
+Point 07 · 30 décembre 2026 — Proximité : table de ville sans GPS ou salons autour de soi avec accord. Priorité au salon du secteur non complet du format choisi. Un bandeau d’attente, puis la liste à la demande. Essai privé : chrono visuel, dernière minute et cœur au match réciproque, avec réduction des animations.
+
 Point 07 · 30 décembre 2026 — Proximité : en zoomant, les noms et points des communes apparaissent autour des villes de rendez-vous. Les boutons de table gardent la priorité. Les repères ne créent pas de salon et disparaissent au retour à la vue France.
 
 Point 06 · 30 décembre 2026 — Salon local actif : ville et rayon sur le repère, attente ou participants avec occupation et temps restant dans un bandeau inférieur. Toucher le bandeau ou le repère pour ouvrir les prénoms. La liste reste repliée à l’arrivée d’un membre si elle était fermée.

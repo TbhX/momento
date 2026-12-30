@@ -26,6 +26,10 @@ window.MomentoDeviceCheck=function(panel,visit,stopPreview,current){
  function stop(message=''){
   ++version;choices.hidden=true;box.classList.remove('in-call');
   screen.removeAttribute('data-initial');
+  screen.classList.remove('mutual');
+  label.classList.remove('last-minute');
+  label.style.removeProperty('--remaining');
+  choices.firstElementChild.textContent='';
   const s=session;session=null;
   if(s){
    clearInterval(s.watch);clearTimeout(s.timer);
@@ -48,6 +52,7 @@ window.MomentoDeviceCheck=function(panel,visit,stopPreview,current){
   box.classList.toggle('in-call',connected);
   choices.hidden=!connected;
   if(connected){
+   screen.classList.toggle('mutual',s.match===true);
    screen.dataset.initial=s.peer.slice(0,1).toUpperCase();
    like.textContent=s.liked?'Aimé':'J’aime';like.disabled=s.liked||s.busy;
    extend.hidden=!s.match||s.extra!=='none';
@@ -67,6 +72,8 @@ window.MomentoDeviceCheck=function(panel,visit,stopPreview,current){
   else if(s.pc?.connectionState!=='connected')label.textContent='Connexion…';
   else{
    const seconds=Math.max(0,Math.ceil((s.until-performance.now())/1000));
+   label.classList.toggle('last-minute',seconds<=60);
+   label.style.setProperty('--remaining',Math.min(1,seconds/(s.extra==='extended'?480:300))*360+'deg');
    label.textContent=(s.mode==='video'?'Vidéo':'Audio')+' · '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
   }
  }
@@ -185,7 +192,7 @@ window.MomentoDeviceCheck=function(panel,visit,stopPreview,current){
  async function refresh(names){
   lastNames=names;
   resume.hidden=!suppressed||names.length!==1;
-  waiting.hidden=names.length!==0;
+  waiting.hidden=true;
   if(names.length!==1){
    waiting.querySelector('strong').textContent='En attente d’un participant';
    suppressed=false;stop();return

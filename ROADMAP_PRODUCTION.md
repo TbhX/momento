@@ -1,5 +1,13 @@
 # Momento — travaux de production
 
+## 30 décembre 2026 — Checkout intégré réservé au laboratoire
+
+Migration 28 appliquée et archivée. Table privée RLS, RPC réservée au serveur, accès anon et authenticated refusés, zéro reçu hébergé au contrôle. Advisors sécurité : mêmes catégories avant/après (RLS privée sans politique et protection des mots de passe compromis désactivée). PGlite sur schéma et historique, delta rejoué deux fois : isolation, concurrence logique par clé, refus de réaffectation, confirmation répétée sans création de droit.
+
+Le Worker contrôle Auth, session, MFA, rôle admin, origine, quotas et catalogue. Une notification signée puis la relecture de session et du prix chez Stripe confirment uniquement un reçu de test. Scénarios locaux avec Stripe simulé : retour tardif ou altéré côté notification, prix différent, mode live, double clic, attente puis confirmation. Aucun paiement, abonnement ou accès réel, aucun essai Stripe connecté ou appareil physique.
+
+À valider en préproduction : connecter les secrets du bac à sable, vérifier le rendu Stripe et le parcours avec authentification bancaire, tester la livraison répétée du webhook et la fermeture du dialogue. Avant vente : gestion des paiements différés, remboursements et renouvellements, rapprochement durable, consentements et droits réels séparés. Voir PRODUCTION_AUTH.md.
+
 ## 30 décembre 2026 — Gestion des achats locaux dans le dialogue
 
 Parcours Chromium local en 360 et 1366 px, compte simulé : portefeuille → formule mensuelle → historique → arrêt du renouvellement → rétractation → offres. URL conservée, aucun débordement horizontal du dialogue. Tests de confirmation périmée, maintien de l’accès après résiliation puis fin après remboursement, historique paginé. Aucun avis connu à l’audit des dépendances de production.

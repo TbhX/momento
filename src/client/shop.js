@@ -140,3 +140,79 @@ function salonVideoStart(id){
 function salonPreparePrivateMedia(id){salonPrepareMedia();salonPreparation.privateRequest=id;$('#salonMediaStart').textContent='Autoriser et commencer l’aperçu privé';$('#modal .notice').textContent='Cet aperçu privé ne consomme aucune entrée de salon. L’accès vidéo est inclus avec Premium, ou utilise un crédit acheté après acceptation.';$('#salonMediaStatus').textContent='Votre accès vidéo sera utilisé seulement après autorisation des appareils. Un refus ne consomme rien.'}
 function salonPrivatePreview(id){document.body.classList.add('call-page');const r=salonState.shop.requests.find(r=>r.id===id),p=MomentoSalon.people.find(p=>p.id===r?.personId);if(!p)return;$('#salonContent').innerHTML=`<div class="notice"><b>Conversation privée · répétition locale</b><p>${txt(p.name)} est un profil fictif. Aucun son ni image ne sont transmis. Le format prévu est de 15 minutes ; cet aperçu local s’arrête après 2 minutes.</p></div>${privateCallMarkup(p,salonMedia.mode)}`;salonAttachPreview()}
 function salonFinishPrivate(id){salonStopMedia();MomentoShop.reply(salonState.shop,id,'finish');salonSave();salonOpen('videos')}
+
+let sandboxStripeLoader;
+function loadSandboxStripe(){
+ if(!sandboxStripeLoader)sandboxStripeLoader=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src='https://js.stripe.com/endive/stripe.js';
+  script.onload=()=>resolve(window.Stripe);
+  script.onerror=()=>{script.remove();sandboxStripeLoader=null;reject(Error('stripe_unavailable'))};
+  document.head.append(script);
+ });
+ return sandboxStripeLoader;
+}
+function openSandboxCheckout(gen){
+ if(!accountReady||!liveStatus?.admin||page!=='admin'||liveGeneration!==gen)return;
+ const dialog=$('#modal');
+ modal(`<section class="room-premium sandbox-checkout">
+  <h2 id="sandbox-title">Tester Stripe</h2>
+  <p>Carte de test uniquement. Aucun débit réel, aucun crédit ni abonnement Momento.</p>
+  <label>Offre<select class="wide" data-sku>${Object.entries(MomentoShop.catalog).map(([sku,item])=>
+   `<option value="${sku}">${item.name} · ${shopMoney(item.cents)}</option>`).join('')}</select></label>
+  <button class="primary wide" data-start>Ouvrir le paiement de test</button>
+  <p role="status"></p><div id="sandbox-stripe"></div>
+  <button class="secondary wide" data-check hidden>Vérifier la confirmation</button>
+  <button class="text-button wide" data-exit>Fermer</button></section>`);
+ dialog.setAttribute('aria-labelledby','sandbox-title');
+ const root=dialog.querySelector('.sandbox-checkout'),select=root.querySelector('select');
+ const start=root.querySelector('[data-start]'),check=root.querySelector('[data-check]'),out=root.querySelector('[role=status]');
+ let checkout=null,id=null,disposed=false;
+ const active=()=>!disposed&&dialog.open&&root.isConnected&&gen===liveGeneration&&page==='admin'&&accountReady&&liveStatus?.admin;
+ function dispose(){
+  disposed=true;observer.disconnect();dialog.removeEventListener('close',dispose);
+  checkout?.destroy();checkout=null;
+ }
+ const observer=new MutationObserver(()=>{if(!active())dispose()});
+ observer.observe(dialog,{childList:true,attributes:true,attributeFilter:['open']});
+ dialog.addEventListener('close',dispose);
+ root.querySelector('[data-exit]').onclick=()=>dialog.close();
+ check.onclick=async()=>{
+  if(!active()||!id||check.disabled)return;
+  check.disabled=true;out.textContent='Vérification auprès du serveur…';
+  try{
+   const status=await api('/admin/sandbox-checkout',{action:'status',id});
+   if(!active())return;
+   const confirmed=status.confirmed===true&&status.sku===select.value&&status.cents===MomentoShop.catalog[select.value].cents;
+   out.textContent=confirmed?'Test confirmé par le serveur · '+shopMoney(status.cents)+' · Aucun débit réel.':'Confirmation Stripe en attente. Ne payez pas une seconde fois.';
+   check.hidden=confirmed;
+  }catch{if(active())out.textContent='Confirmation indisponible. Réessayez la vérification.'}
+  finally{check.disabled=false}
+ };
+ start.onclick=async()=>{
+  if(!active()||start.disabled)return;
+  start.disabled=true;select.disabled=true;id??=crypto.randomUUID();
+  out.textContent='Préparation du test…';
+  try{
+   const Stripe=await loadSandboxStripe();
+   if(!active())return;
+   const data=await api('/admin/sandbox-checkout',{action:'start',id,sku:select.value,consent:true});
+   if(!active())return;
+   if(!data.publicKey?.startsWith('pk_test_')||!data.clientSecret?.startsWith('cs_test_'))throw Error();
+   const form=await Stripe(data.publicKey).createEmbeddedCheckoutPage({
+    fetchClientSecret:async()=>data.clientSecret,
+    onComplete:()=>{
+     if(!active())return;
+     checkout?.destroy();checkout=null;check.hidden=false;check.click();
+    }
+   });
+   if(!active()){form.destroy();return}
+   checkout=form;form.mount('#sandbox-stripe');start.hidden=true;out.textContent='';
+  }catch{
+   if(!active())return;
+   checkout?.destroy();checkout=null;
+   out.textContent='Impossible de charger Stripe. Vérifiez la configuration de test.';
+   start.disabled=false;start.textContent='Réessayer cette commande';
+  }
+ };
+}

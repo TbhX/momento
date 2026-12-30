@@ -1,5 +1,11 @@
 # Comptes utilisateurs Momento
 
+## Checkout de test isolé
+
+Le laboratoire natif n'utilise pas le laboratoire D1. Configurer uniquement dans les secrets Pages d'un environnement de test autorisé : STRIPE_SANDBOX_PUBLIC (clé publiable de test), STRIPE_SANDBOX_KEY (clé restreinte de test pour création et lecture de sessions Checkout avec lignes, prix et produits nécessaires) et STRIPE_SANDBOX_SIGNING (secret de signature de la destination de ce même bac). Cibler POST /api/stripe/sandbox-hook sur l'origine configurée pour checkout.session.completed, événement complet. Ne fournir aucune valeur dans le dépôt ou le chat.
+
+Après vérification de la configuration de test, STRIPE_SANDBOX_ENABLED=true permet l'accès depuis Administration avec TOTP. Désactiver pour retirer le parcours et les origines Stripe de la politique des pages. L'API refuse les clés live et les événements live. Stripe.js ne se charge qu'après clic explicite. Le serveur fixe le prix en EUR et n'enregistre ni coordonnées bancaires, ni secret de session, ni contenu du webhook. Les abonnements mensuels et annuels créés chez Stripe dans le bac de test doivent être gérés dans ce bac ; les boutons de simulation locale ne les modifient pas. Seule la confirmation initiale est suivie. Un reçu n'est ni un abonnement Momento, ni un crédit.
+
 La connexion par mot de passe propose « Se souvenir de moi sur cet appareil », décoché par défaut. Sans ce choix, les cookies de connexion sont des cookies de session du navigateur. Avec ce choix, ils persistent au maximum 30 jours à compter de la connexion ; le renouvellement ne repousse pas cette échéance. La déconnexion efface ce choix.
 
 Supabase Auth assure les comptes e-mail/mot de passe et les sessions ; les profils et médias privés sont associés à l’utilisateur. Aucun compte ChatGPT ou Cloudflare n’est requis pour les membres.

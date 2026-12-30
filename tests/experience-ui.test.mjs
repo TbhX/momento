@@ -2459,3 +2459,28 @@ test('member manages local renewal and refund in place without stale actions or 
   assert.equal(v.calls.some(p=>/checkout|shop-test/.test(p)),false);
  }finally{v.dom.window.close()}
 });
+
+test('Stripe sandbox stays in admin and waits for signed server confirmation',async()=>{
+ let confirmed=false,starts=0,complete,destroyed=0;
+ const v=await experience(true,{},true,'',{intercept:(path,opts)=>{
+  if(path.startsWith('/api/service/admin?'))return Response.json({role:'admin',counts:{},reports:[],audit:[],sandboxCheckout:true});
+  if(path==='/api/service/admin/sandbox-checkout'){
+   if(JSON.parse(opts.body).action==='start'){starts++;return Response.json({publicKey:'pk_test_fake',clientSecret:'cs_test_fake'})}
+   return Response.json({confirmed,cents:99,sku:'entry'});
+  }
+ }});
+ const {window:w,document:d}=v,tick=()=>new Promise(r=>setImmediate(r));
+ try{
+  await w.go('admin');const url=w.location.href;
+  w.Stripe=()=>({createEmbeddedCheckoutPage:async opts=>{
+   complete=opts.onComplete;return {mount:()=>{},destroy:()=>destroyed++};
+  }});
+  d.querySelector('.admin-card .admin-actions button:last-child').click();
+  const start=d.querySelector('.sandbox-checkout [data-start]');
+  start.click();start.click();d.querySelector('script[src^="https://js.stripe.com"]').onload();await tick();
+  complete();await tick();assert.match(d.querySelector('.sandbox-checkout').textContent,/en attente/);
+  confirmed=true;d.querySelector('.sandbox-checkout [data-check]').click();await tick();
+  assert.match(d.querySelector('.sandbox-checkout').textContent,/Test confirmé/);
+  assert.equal(destroyed,1);assert.equal(starts,1);assert.equal(w.location.href,url);
+ }finally{v.dom.window.close()}
+});

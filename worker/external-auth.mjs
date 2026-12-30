@@ -1,3 +1,4 @@
+import {sandboxCheckout,sandboxWebhook} from './checkout-sandbox.mjs';
 import {spotifyRoute,spotifyCallbackFailure,SPOTIFY_COOKIES} from './spotify.mjs';
 import {hardenResponse} from './security-headers.mjs';
 import {mfaRoute,requireMFA} from './security-mfa.mjs';
@@ -294,6 +295,7 @@ export function withExternalAuth(application,{staticHeaders={},staticBinding='PU
  for(const name of [...headers.keys()])if(name.toLowerCase().startsWith('oai-authenticated-'))headers.delete(name);
  const clean=new Request(request,{headers});
  if(url.pathname.startsWith('/api/')&&(request.headers.get('Sec-Fetch-Site')==='cross-site'||request.headers.has('Origin')&&request.headers.get('Origin')!==url.origin))return responseJSON({error:'invalid_origin'},403);
+ if(url.pathname==='/api/stripe/sandbox-hook')return sandboxWebhook(clean,env);
  if(['/signin-with-chatgpt','/signout-with-chatgpt','/callback'].includes(url.pathname))return responseJSON({error:'not_found'},404);
  const protectedPath=/^\/api\/(?:me(?:\/|$)|profile-photo\/|service(?:\/|$))/.test(url.pathname);
  if(url.pathname.startsWith('/salon/')){
@@ -313,6 +315,13 @@ export function withExternalAuth(application,{staticHeaders={},staticBinding='PU
   await requireMFA(context,data.user);
   if(spotifyPath){const current=await context.supabase.auth.getSession();return context.finish(await spotifyRoute(clean,{env,context,user:data.user,session:accessSessionId(current.data?.session),origin:config.origin,limit:async id=>{await countAttempt(env,'spotify-account',id,20,60000);await countAttempt(env,'spotify-ip',clientIP(clean),40,60000)},claim:(key,expires)=>reserveRecovery(env,key,expires)}))}
   if(usesSupabaseData(env)){
+   if(url.pathname==='/api/service/admin/sandbox-checkout'){
+    checkMutation(clean,config.origin);
+    const input=await limitedJSON(clean);
+    await countAttempt(env,'sandbox-account',data.user.id,30,60000);
+    await countAttempt(env,'sandbox-ip',clientIP(clean),60,60000);
+    return context.finish(responseJSON(await sandboxCheckout(env,context.supabase,data.user.id,input)));
+   }
    // Optional build-time adapter, never selected by a request or environment flag.
    if(memberService && url.pathname.startsWith('/api/service/')){
     const extra=await memberService(clean,{supabase:context.supabase,origin:config.origin,readJSON:limitedJSON});

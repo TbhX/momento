@@ -1,3 +1,4 @@
+import {checkoutReady} from './checkout-sandbox.mjs';
 /* Applied to successes and failures, including native Pages assets. */
 export function hardenResponse(response,request,env={}){
  const headers=new Headers(response.headers),type=headers.get('Content-Type')||'',path=new URL(request.url).pathname;
@@ -13,7 +14,10 @@ export function hardenResponse(response,request,env={}){
   // Native calls stay closed. Only the explicit, provider-owned track embed
   // is allowed on shell documents; never allow a conferencing frame or signalling.
   if(env.SUPABASE_DATA_ENABLED==='true')csp=csp.replace(/(?:^|;)\s*(?:connect-src|frame-src)\s+[^;]*/g,'')+"; connect-src 'self'; frame-src "+(allowSpotify?"https://open.spotify.com/embed/track/":"'none'");
-  headers.set('Content-Security-Policy',csp.replace(/(?:^|;)\s*(?:base-uri|frame-ancestors|script-src-elem)\s+[^;]*/g,'')+"; base-uri 'none'; frame-ancestors 'none'; script-src-elem 'self';");
+  const sandbox=allowSpotify&&checkoutReady(env)&&new URL(request.url).origin===env.MOMENTO_APP_ORIGIN;
+  if(sandbox)csp=csp.replace("connect-src 'self'","connect-src 'self' https://api.stripe.com https://checkout.stripe.com")
+    .replace('https://open.spotify.com/embed/track/','https://open.spotify.com/embed/track/ https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com');
+  headers.set('Content-Security-Policy',csp.replace(/(?:^|;)\s*(?:base-uri|frame-ancestors|script-src-elem)\s+[^;]*/g,'')+"; base-uri 'none'; frame-ancestors 'none'; script-src-elem 'self'"+(sandbox?' https://js.stripe.com':'')+';');
  }
  return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
 }

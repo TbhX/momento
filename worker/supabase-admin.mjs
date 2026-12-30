@@ -1,3 +1,4 @@
+import {checkoutReady} from './checkout-sandbox.mjs';
 import {accountFailure} from './supabase-server.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const states=['all','open','reviewing','resolved','dismissed'];
@@ -21,7 +22,7 @@ export async function supabaseAdminAPI(request,env,{context,origin,readJSON}){
   const status=url.searchParams.get('status')??'open',before=url.searchParams.get('before'),id=url.searchParams.get('beforeId');
   if(!states.includes(status)||((before===null)!==(id===null))||(before!==null&&(!/^\d{4}-\d{2}-\d{2}T[0-9:.+-]+Z?$/.test(before)||!Number.isFinite(Date.parse(before))||!UUID.test(id))))throw accountFailure('invalid_request',400);
   const value=await rpc(context.supabase,'admin_snapshot',{p_status:status,p_before:before,p_before_id:id});
-  return Response.json({...value,realSessions:false,paymentsEnabled:false,simulationOnly:true});
+  return Response.json({...value,...(value.role==='admin'&&checkoutReady(env)?{sandboxCheckout:true}:{}),realSessions:false,paymentsEnabled:false,simulationOnly:true});
  }
  if(path!=='/api/service/admin/reports')return null;
  if(request.method!=='POST')throw accountFailure('method_not_allowed',405);

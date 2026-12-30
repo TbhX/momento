@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 30 décembre 2026 — Repères communaux de Proximité
+
+34 700 repères supplémentaires en métropole, Corse comprise, aux coordonnées des mairies (API Géo). Les 46 villes de rendez-vous restent distinctes. Zoom maximal ×256. Trois fichiers statiques de même origine chargés selon le zoom, sans coordonnées dans les requêtes. Les noms sont filtrés dans la fenêtre visible avec priorité aux boutons, sans intercepter les gestes. Le fond reste simplifié : pas de précision à la rue ni de localisation des personnes par ces points.
+
+Contrôles locaux : régénération identique des trois fichiers et comparaison au build Pages. Chromium isolé à 390 et 1 366 px : zoom autour de Versailles, absence de chevauchement entre noms, déplacement tactile simulé et retour France, puis création et arrivée simulées. À vérifier sur téléphone physique en réseau lent. Aucune modification SQL, des admissions ou des droits.
+
 ## 30 décembre 2026 — Carte dégagée pendant l’attente locale
 
 Les sélecteurs verrouillés et la place vide disparaissent du salon local. Un seul bandeau regroupe le statut, le nombre de places, la durée et la sortie. Zoom et recentrage restent disponibles sur la carte lorsque les volets sont fermés. Aucun changement de présence, de géolocalisation, de droits photo ou de média.

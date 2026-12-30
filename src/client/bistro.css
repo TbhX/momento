@@ -636,3 +636,14 @@ body[data-palette] .zone-launch button.secondary:not(.call-end){background:linea
  .theme-lobby[data-circle] .zone-members summary::before{left:9px}
  .theme-lobby[data-circle] .zone-members small{font-size:11px}
 }
+
+/* Non-interactive town labels leave the entire map available for pinch and pan. */
+.zone-localities{position:absolute;inset:0;pointer-events:none;user-select:none;overflow:hidden}
+.zone-localities span{
+ position:absolute;left:0;top:0;width:max-content;white-space:nowrap;letter-spacing:normal;
+ font:600 12px/16px system-ui;color:#594865;text-shadow:0 0 2px white,0 1px 2px white,1px 0 white,-1px 0 white
+}
+.zone-localities span::after{
+ content:'';display:block;width:5px;height:5px;border-radius:50%;margin:2px auto -2.5px;
+ background:#957da6;box-shadow:0 0 0 1.5px white
+}

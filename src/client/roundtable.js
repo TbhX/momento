@@ -741,6 +741,75 @@ function mapCircles(box,hubs,range,format,enter,locate){
  document.addEventListener('visibilitychange',visibility);
  return {hide,destroy(){hide();document.removeEventListener('visibilitychange',visibility)}};
 }
+// Landmarks only: joining a table still requires a server-supported hub.
+// Load by zoom (never by position), and index once in projected map cells.
+const communeLayers=new Map();
+function localMapLabels(pins,redraw){
+ const layer=document.createElement('div');
+ layer.className='zone-localities';layer.setAttribute('aria-hidden','true');
+ pins.before(layer);
+ const pool=[],ready=new Map(),requested=new Set();
+ const measure=window.CanvasRenderingContext2D&&document.createElement('canvas').getContext('2d');
+ if(measure)measure.font='600 12px system-ui';
+ function load(level){
+  if(requested.has(level))return;
+  requested.add(level);
+  if(!communeLayers.has(level)){
+   const pending=fetch('/communes-'+level+'.json',{credentials:'omit',referrerPolicy:'no-referrer'})
+    .then(response=>{if(!response.ok)throw Error();return response.json()})
+    .then(rows=>{
+     const index=new Map();
+     rows.forEach(([min,lon,lat,name],rank)=>{
+      const x=20+(lon+4.5)*17.9,y=18+(51.1-lat)*27;
+      const key=Math.floor(x/4)*100+Math.floor(y/4);
+      if(!index.has(key))index.set(key,[]);
+      index.get(key).push({x,y,name,min,rank});
+     });
+     return index;
+    });
+   communeLayers.set(level,pending);
+   pending.catch(()=>communeLayers.delete(level));
+  }
+  communeLayers.get(level).then(index=>{
+   if(!layer.isConnected)return;
+   ready.set(level,index);redraw();
+  }).catch(()=>{});
+ }
+ return ({w,h,s,inset},x,y,z,used,controls)=>{
+  const limit=Math.min(90,Math.ceil(w*h/6800));
+  let shown=0;
+  const left=x-w/(2*s),top=y-(h/2-inset)/s;
+  for(const level of [2,11,32]){
+   if(z<level){requested.delete(level);continue}
+   load(level);
+   const index=ready.get(level);
+   if(!index)continue;
+   const places=[];
+   for(let i=Math.max(0,Math.floor(left/4));i<=Math.min(75,Math.floor((left+w/s)/4));i++){
+    for(let j=Math.max(0,Math.floor(top/4));j<=Math.min(75,Math.floor((top+h/s)/4));j++){
+     const cell=index.get(i*100+j);
+     if(cell)for(const p of cell)if(p.min<=z)places.push(p);
+    }
+   }
+   places.sort((a,b)=>a.rank-b.rank);
+   for(const p of places){
+    if(shown>=limit)break;
+    const px=(p.x-left)*s,py=(p.y-top)*s;
+    if(py<26||py>h-7||px<10||px>w-10)continue;
+    p.half??=Math.ceil((measure?.measureText(p.name).width||p.name.length*7)/2)+6;
+    if(px<p.half||px>w-p.half||used.some(q=>Math.abs(q.top-(py-10))<34&&Math.abs(q.left-px)<q.half+p.half+7))continue;
+    if(controls.some(c=>px+p.half>c.left&&px-p.half<c.right&&py+5>c.top&&py-26<c.bottom))continue;
+    used.push({left:px,top:py-10,half:p.half});
+    if(!pool[shown])pool.push(layer.appendChild(document.createElement('span')));
+    const node=pool[shown++];
+    if(node.textContent!==p.name)node.textContent=p.name;
+    node.hidden=false;
+    node.style.transform='translate('+px.toFixed(1)+'px,'+py.toFixed(1)+'px) translate(-50%,-100%)';
+   }
+  }
+  for(let i=shown;i<pool.length;i++)pool[i].hidden=true;
+ };
+}
 function lobbyAtlas(panel,onJoin,onEdit){
  const hubs=[["Paris",48.8566,2.3522],["Versailles",48.8049,2.1204],["Nanterre",48.8924,2.2071],["Saint-Denis",48.9362,2.3574],["Créteil",48.7904,2.4556],["Meaux",48.96,2.88],["Lille",50.6292,3.0573],["Roubaix",50.69,3.17],["Amiens",49.89,2.3],["Rouen",49.44,1.1],["Caen",49.18,-0.37],["Brest",48.39,-4.49],["Rennes",48.1173,-1.6778],["Nantes",47.2184,-1.5536],["Angers",47.47,-0.55],["Tours",47.39,0.69],["Orléans",47.9,1.91],["Poitiers",46.58,0.34],["La Rochelle",46.16,-1.15],["Bordeaux",44.8378,-0.5792],["Bayonne",43.49,-1.47],["Toulouse",43.6047,1.4442],["Pau",43.3,-0.37],["Perpignan",42.7,2.9],["Montpellier",43.6108,3.8767],["Nîmes",43.84,4.36],["Marseille",43.2965,5.3698],["Aix-en-Provence",43.53,5.45],["Nice",43.71,7.26],["Toulon",43.12,5.93],["Grenoble",45.19,5.72],["Lyon",45.764,4.8357],["Saint-Étienne",45.44,4.39],["Clermont-Ferrand",45.78,3.09],["Limoges",45.83,1.26],["Dijon",47.32,5.04],["Besançon",47.24,6.03],["Strasbourg",48.5734,7.7521],["Nancy",48.69,6.18],["Metz",49.12,6.18],["Reims",49.26,4.03],["Ajaccio",41.92,8.74],["Bastia",42.7,9.45],["Annecy",45.9,6.13],["Vincennes",48.847,2.439],["Montrouge",48.817,2.32]].map(([name,lat,lon],i)=>({id:i+1,name,x:20+(lon+4.5)*17.9,y:18+(51.1-lat)*27}));
  const box=document.createElement('section');
@@ -759,6 +828,7 @@ function lobbyAtlas(panel,onJoin,onEdit){
  const groups=new Map();
  const prominent=new Set([7,12,14,20,22,27,32,38,42]);
  const hub=()=>hubs[Number(city.value)-1],touches=new Map();
+ const labels=localMapLabels(pins,draw);
  const metrics=()=>{
   const w=view.clientWidth||360,h=view.clientHeight||540;
   const inset=live?0:Math.min(65,h*.1);
@@ -777,6 +847,14 @@ function lobbyAtlas(panel,onJoin,onEdit){
  });
  function draw(){
   const h=hub(),r=Number(range.value),{w,h:height,s,inset}=metrics();
+  const controls=[];
+  if(z>=2){
+   const origin=view.getBoundingClientRect();
+   for(const node of panel.querySelectorAll('.zone-launch,.zone-controls,.zone-tools,.zone-members summary')){
+    const rect=node.getBoundingClientRect();
+    if(rect.width)controls.push({left:rect.left-origin.left,right:rect.right-origin.left,top:rect.top-origin.top,bottom:rect.bottom-origin.top});
+   }
+  }
   svg.setAttribute('viewBox',[x-w/(2*s),y-(height/2-inset)/s,w/s,height/s].join(' '));
   function place(node,p){
    const left=w/2+(p.x-x)*s,top=height/2-inset+(p.y-y)*s;
@@ -811,11 +889,12 @@ function lobbyAtlas(panel,onJoin,onEdit){
    node.classList.toggle('occupied',names.length>0);
    node.setAttribute('aria-label',panel.dataset.circle?label+' · Voir les participants':p.name+(names.length?' · '+names.length+' à portée':''));
   }
+  labels({w,h:height,s,inset},x,y,z,used,controls);
   const caption=live?(panel.dataset.circle?'Quitter':'Modifier le radar'):(accountReady?(Number(format.value)?'Table de ville':'Rejoindre'):'Se connecter')+' · '+h.name+' · '+r+' km';
   if(start.textContent!==caption)start.textContent=caption;
   if(panel.dataset.circle)start.setAttribute('aria-label','Quitter le salon');
   else start.removeAttribute('aria-label');
-  plus.disabled=z>=96;minus.disabled=z<=1;
+  plus.disabled=z>=256;minus.disabled=z<=1;
  }
  function cancelMotion(){
   if(frame!=null)cancelAnimationFrame(frame);
@@ -838,12 +917,12 @@ function lobbyAtlas(panel,onJoin,onEdit){
  function zoom(factor,a=0,b=0){
   cancelMotion();
   const {s:before,inset}=metrics();
-  z=Math.max(1,Math.min(96,z*factor));
+  z=Math.max(1,Math.min(256,z*factor));
   const delta=1/before-1/metrics().s;
   x=clamp(x+a*delta);y=clamp(y+(b+inset)*delta);
   if(z===1){x=150;y=150}draw();
  }
- plus.onclick=()=>fly(x,y,Math.min(96,z*2));
+ plus.onclick=()=>fly(x,y,Math.min(256,z*2));
  minus.onclick=()=>z<=2?fly(150,150,1):fly(x,y,z/2);
  france.onclick=()=>fly(150,150,1);
  center.onclick=city.onchange=range.onchange=focusHub;
@@ -855,7 +934,7 @@ function lobbyAtlas(panel,onJoin,onEdit){
  view.ondblclick=e=>{
   if(e.target.closest('button'))return;
   const rect=view.getBoundingClientRect(),{s,inset}=metrics();
-  fly(clamp(x+(e.clientX-rect.left-rect.width/2)/s),clamp(y+(e.clientY-rect.top-rect.height/2+inset)/s),Math.min(96,z*2));
+  fly(clamp(x+(e.clientX-rect.left-rect.width/2)/s),clamp(y+(e.clientY-rect.top-rect.height/2+inset)/s),Math.min(256,z*2));
  };
  view.onkeydown=e=>{
   if(e.target!==view)return;

@@ -57,6 +57,32 @@ try:
                 }''')
             page.goto(base+'/?salon=nearby#table-ronde')
             if '--circles' in sys.argv:
+                page.emulate_media(reduced_motion='reduce')
+                page.locator('.zone-tools select').first.select_option('2')
+                labels = page.locator('.zone-localities span:visible')
+                labels.first.wait_for()
+                for _ in range(3):
+                    page.get_by_role('button',name='Zoom avant').click()
+                page.locator('.zone-localities').get_by_text('Viroflay',exact=True).first.wait_for()
+                assert 'Versailles' not in labels.all_text_contents()
+                assert labels.evaluate_all('''nodes=>{
+                    const boxes=nodes.map(n=>n.getBoundingClientRect());
+                    return boxes.every((a,i)=>boxes.slice(i+1).every(b=>
+                        a.right<=b.left || a.left>=b.right || a.bottom<=b.top || a.top>=b.bottom));
+                }''')
+                terrain = page.locator('.zone-viewport svg')
+                before_pan = terrain.get_attribute('viewBox')
+                rect = terrain.bounding_box()
+                touch = page.context.new_cdp_session(page)
+                touch.send('Emulation.setTouchEmulationEnabled',{'enabled':True})
+                for event,dx in [('touchStart',0),('touchMove',60),('touchEnd',None)]:
+                    touch.send('Input.dispatchTouchEvent',{'type':event,'touchPoints':[] if dx is None else [
+                        dict(x=rect['x']+60+dx,y=rect['y']+rect['height']*.35)]})
+                touch.detach()
+                assert terrain.get_attribute('viewBox') != before_pan
+                page.get_by_role('button',name='France',exact=True).click()
+                assert not labels.count()
+                page.emulate_media(reduced_motion='no-preference')
                 page.context.grant_permissions(['geolocation'])
                 page.context.set_geolocation(dict(latitude=[48.8566,45.764][i],longitude=[2.3522,4.8357][i],accuracy=100))
                 page.locator('.zone-tools select').first.select_option('32' if not i else '1')

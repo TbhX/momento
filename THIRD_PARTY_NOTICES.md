@@ -12,3 +12,8 @@ Les deux portraits déjà référencés dans le prototype sont fournis localemen
 - `src/client/home-portrait-2.jpg` : https://images.unsplash.com/photo-1500648767791-00dcc994a43e
 
 Aucun témoignage, nom de membre ou nombre d’inscrits réel n’est attribué à ces portraits.
+
+Carte des communes : API Découpage administratif (API Géo), données publiques récupérées le 30 décembre 2026.
+https://geo.api.gouv.fr/communes?fields=nom,code,mairie,centre,population&format=json
+Noms, coordonnées des mairies et classement par population, France métropolitaine et Corse.
+Adaptation : scripts/refresh-atlas.py. Fond : Natural Earth (naturalearthdata.com).

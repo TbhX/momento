@@ -4,20 +4,31 @@ import {randomUUID} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 
+import {preferencesValid,reciprocalWishes} from '../../src/domain/room-rotation.mjs';
+
+import {profiles} from './round-profiles.mjs';
+function wishes(input){
+ if(!input||!['music','travel','cinema','food','sport','any'].includes(input.interest))return null;
+ const {minAge,maxAge,genders,intentions,interest}=input;
+ const preferences={minAge,maxAge,genders,intentions,modes:['audio'],interest};
+ return preferencesValid({preferences})?structuredClone(preferences):null;
+}
 export function table(now=Date.now,four=false){
- const seats=['Lou','Ali','Camille',...(four?['Noa']:[])].map((name,i)=>({name,premium:i!==2,key:randomUUID(),seen:new Set(),inbox:[]}));
+ const seats=profiles.slice(0,four?4:3).map((profile,i)=>({...profile,premium:i!==2,key:randomUUID(),seen:new Set(),inbox:[]}));
  const expiry=now()+1800000;
  const split=pair=>{
   for(const seat of pair.users){
    seat.pair=null;seat.ready=null;seat.inbox=[];
   }
  };
- function dispatch({key,action,id,mode,signal,request,target},access){
-  const compatible=(a,b)=>!access||(a.access&&b.access&&a.access.group===b.access.group
-   &&!a.access.blocked.includes(b.key)&&!b.access.blocked.includes(a.key));
+ function dispatch({key,action,id,mode,signal,request,target,preferences},access){
+  const compatible=(a,b)=>reciprocalWishes(a,b)&&(!access||(a.access&&b.access&&a.access.group===b.access.group
+   &&!a.access.blocked.includes(b.key)&&!b.access.blocked.includes(a.key)));
   if(access){
    for(const [i,s] of seats.entries()){
-    s.access=access[i];s.premium=!!s.access?.premium;
+    s.access=access[i];
+    if(s.access){s.gender=s.access.gender;s.age=s.access.age}
+    s.premium=!!s.access?.premium;
    }
    for(const s of seats){
     if(s.pair&&(!compatible(...s.pair.users)||(s.ready==='video'&&!s.premium)))split(s.pair);
@@ -32,11 +43,17 @@ export function table(now=Date.now,four=false){
   }
   const me=seats.find(s=>s.key===key);
   if(!me||me.gone||(access&&!me.access))return null;
-  if(action==='join'&&!me.online)me.online=true;
+  if(action==='join'&&!me.online){
+   me.preferences=wishes(preferences);
+   if(!me.preferences)return null;
+   me.online=true;
+  }
   if(!me.online)return null;
   if(action==='leave'){me.online=false;me.gone=true;if(me.pair)split(me.pair);return {left:true}}
   me.last=t;
-  const available=()=>seats.filter(s=>s!==me&&s.online&&!s.pair&&compatible(me,s)&&!me.seen.has(s));
+  const affinity=s=>Number(me.preferences.interest!=='any'&&me.preferences.interest===s.preferences.interest);
+  const available=()=>seats.filter(s=>s!==me&&s.online&&!s.pair&&compatible(me,s)&&!me.seen.has(s))
+   .sort((a,b)=>affinity(b)-affinity(a));
   function link(peer){
    peer.seen.add(me);me.seen.add(peer);
    peer.pair=me.pair={id:randomUUID(),users:[peer,me],end:0,choices:new Map()};

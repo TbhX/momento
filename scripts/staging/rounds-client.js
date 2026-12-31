@@ -141,19 +141,26 @@ async function render(data){
  el('accept').hidden=el('decline').hidden=!proposal?.incoming;
  label(proposal?(proposal.incoming?'Trois minutes de plus ?':'Demande envoyée'):data.extended?'Trois minutes ajoutées':data.video?'En vidéo':'En audio');
 }
-async function sync(action='sync'){
+async function sync(action='sync',extra={}){
  const expected=id;
  try{
-  const result=await request(action);
+  const result=await request(action,extra);
   if(!active)return;
   last=performance.now();
   if(!switching&&expected===id)await render(result);
   if(active)timer=setTimeout(sync,350);
  }catch{if(active&&(id===expected||stream))leave();else if(active)timer=setTimeout(sync,350)}
 }
-el('join').onclick=()=>{
+el('wishes').onsubmit=event=>{
+ event.preventDefault();
  if(!key||active||document.hidden)return;
- active=true;last=performance.now();el('join').hidden=true;el('table').hidden=false;
+ const minAge=el('minAge').valueAsNumber,maxAge=el('maxAge').valueAsNumber;
+ if(minAge>maxAge)return label('L’âge minimum doit être inférieur ou égal au maximum.');
+ const gender=el('gender').value,intent=el('intent').value;
+ const preferences={minAge,maxAge,interest:el('interest').value,
+  genders:gender==='all'?['woman','man','nonbinary','other','unspecified']:[gender],
+  intentions:intent==='both'?['friendship','love']:[intent]};
+ active=true;last=performance.now();el('wishes').hidden=true;el('table').hidden=false;
  watch=setInterval(()=>{
   const now=performance.now();
   if(now-last>5500)return leave();
@@ -162,7 +169,7 @@ el('join').onclick=()=>{
   el('clock').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
   if(!seconds)release();
  },200);
- sync('join');
+ sync('join',{preferences});
 };
 for(const mode of ['audio','video'])el(mode).onclick=async()=>{
  if(!active||!id||pending)return;

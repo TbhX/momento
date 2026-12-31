@@ -14,13 +14,26 @@ small{color:#765571}
 #adjacent button:last-child{margin-left:auto}
 #adjacent button:first-child{margin-left:0}
 section,#peer{touch-action:pan-y}
+#wishes:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:left}
+#wishes label{display:grid;min-width:0;gap:5px;font:600 14px system-ui}
+#wishes select,#wishes input{width:100%;padding:10px;border:1px solid #e5d7e5;border-radius:12px;background:white;color:inherit;font:16px system-ui}
+#wishes :is(label:last-of-type,button){grid-column:1/-1}
 </style>
 <main><small>Momento · Table locale · Essai sans débit</small>
 <h1 id="peer">Speed dating</h1>
 <p id="status" role="status">Attendez un deuxième participant pour commencer.</p>
 <output id="clock"></output>
 <section><video id="remote" autoplay playsinline hidden></video><video id="self" autoplay playsinline muted hidden></video></section>
-<button id="join">Rejoindre</button>
+<form id="wishes">
+<label>Âge minimum<input id="minAge" required type="number" min="18" max="100" value="18"></label>
+<label>Âge maximum<input id="maxAge" required type="number" min="18" max="100" value="100"></label>
+<label>Je souhaite rencontrer<select required id="gender">
+<option value="">Choisir</option><option value="all">Tout le monde</option><option value="woman">Femmes</option><option value="man">Hommes</option><option value="nonbinary">Personnes non binaires</option><option value="other">Autres genres</option></select></label>
+<label>Mon envie<select required id="intent">
+<option value="">Choisir</option><option value="both">Amitié ou amour</option><option value="friendship">Amitié</option><option value="love">Amour</option></select></label>
+<label>Intérêt à privilégier<select id="interest">
+<option value="any">Sans préférence</option><option value="music">Musique</option><option value="travel">Voyages</option><option value="cinema">Cinéma</option><option value="food">Cuisine</option><option value="sport">Sport</option></select></label>
+<button id="join">Rejoindre</button></form>
 <div id="table" hidden>
 <div id="adjacent" aria-label="Changer de partenaire"></div>
 <button id="audio" hidden>Audio</button><button id="video" hidden>Vidéo Premium</button>

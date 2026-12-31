@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 31 décembre 2026 — Préférences réciproques du pilote Proximité
+
+La sélection initiale, les cartes latérales et les changements de duo réutilisent les critères du moteur de rotation. Âge et genre proviennent du profil synthétique relu dans la base locale de zone ; le navigateur choisit ses préférences pour la séance. Un thème commun entre deux choix explicites donne une priorité, sans lecture Spotify. Le choix du mode et les permissions restent distincts.
+
+Vérifications locales : critères unilatéraux, limites d’âge inclusives, faux champs de profil, tri par intérêt et non-divulgation des souhaits sur les cartes. Quatre Chromium et appareils simulés sur carte, passage de la vidéo à un nouveau duo audio. Aucune opération SQL distante. Restent à valider en préproduction : transport authentifié et révocable par duo, sessions sur appareils physiques, droits vidéo et charge avant ouverture. Le pilote reste exclu du site public.
+
 ## 30 décembre 2026 — Rotation à quatre sur la carte locale
 
 Le pilote isolé à quatre utilise désormais aussi les tables de ville de la base locale. Le relais revérifie les deux rayons à chaque action, en plus de la table, de la visite, du compte, de la session, des blocages et du Premium vidéo. Un changement vers une carte indisponible conserve le duo actuel si ce dernier reste valide.

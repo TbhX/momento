@@ -5,10 +5,12 @@ import {id as uid} from './helpers/readiness-pair.mjs';
 import {zoneSeats} from '../scripts/staging/zone-seats.mjs';
 import {table} from '../scripts/staging/rounds.mjs';
 
+const preferences={minAge:18,maxAge:100,genders:['man','woman','nonbinary','unspecified','other'],intentions:['friendship','love'],interest:'any'};
+
 test('private rounds require two choices, reciprocal extension and fresh consent on pass',()=>{
  let time=0;
  const {keys,dispatch}=table(()=>time);
- const call=(i,action='sync',id,extra={})=>dispatch({key:keys[i],action,id,...extra});
+ const call=(i,action='sync',id,extra={})=>dispatch({key:keys[i],preferences,action,id,...extra});
  assert.equal(call(0,'join').waiting,true);
  const {id}=call(1,'join');
  assert.equal(call(2,'join').waiting,true);
@@ -39,8 +41,8 @@ test('expired extension cannot move the end of a round',()=>{
  let t=0;
  const {keys,dispatch}=table(()=>t);
  const [a,b]=keys;
- dispatch({key:a,action:'join'});
- const {id}=dispatch({key:b,action:'join'});
+ dispatch({key:a,action:'join',preferences});
+ const {id}=dispatch({key:b,action:'join',preferences});
  for(const key of [a,b])dispatch({key,id,action:'ready',mode:'audio'});
  const request=dispatch({key:a,id,action:'extend'}).proposal.id;
  for(t=5000;t<=30000;t+=5000)for(const key of [a,b])dispatch({key,action:'sync'});
@@ -50,7 +52,7 @@ test('expired extension cannot move the end of a round',()=>{
 
 test('loopback frames belong only to the current pair after mutual consent',()=>{
  const {keys,dispatch}=table();
- const send=(i,action,id)=>dispatch({key:keys[i],action,id,mode:'audio',signal:'AQI='});
+ const send=(i,action,id)=>dispatch({key:keys[i],preferences,action,id,mode:'audio',signal:'AQI='});
  send(0,'join');
  const {id}=send(1,'join');
  send(2,'join');
@@ -70,9 +72,9 @@ test('loopback frames belong only to the current pair after mutual consent',()=>
 test('zone relay excludes other formats and drops queued frames on block or Premium loss',()=>{
  for(const cause of ['block','premium','visit','table']){
   const {keys,dispatch}=table();
-  const seats=keys.map(()=>({group:'50:1',premium:true,blocked:[]}));
+  const seats=keys.map(()=>({age:29,gender:'unspecified',group:'50:1',premium:true,blocked:[]}));
   seats[1].group='20:1';
-  const send=(i,action,id)=>dispatch({key:keys[i],action,id,mode:'video',signal:'AQI='},seats);
+  const send=(i,action,id)=>dispatch({key:keys[i],preferences,action,id,mode:'video',signal:'AQI='},seats);
   assert.ok(send(0,'join').waiting);
   assert.ok(send(1,'join').waiting);
   const {id}=send(2,'join');
@@ -90,7 +92,7 @@ test('zone relay excludes other formats and drops queued frames on block or Prem
 test('directional switch binds the visible neighbour, discards old frames and requires two new choices',()=>{
  for(const index of [0,1]){
   const {keys,dispatch}=table(Date.now,true);
-  const call=(i,action='sync',id,target)=>dispatch({key:keys[i],action,id,target,mode:'audio',signal:'AQI='});
+  const call=(i,action='sync',id,target)=>dispatch({key:keys[i],preferences,action,id,target,mode:'audio',signal:'AQI='});
   call(0,'join');
   const {id}=call(1,'join');
   call(0,'ready',id);call(1,'ready',id);
@@ -115,7 +117,7 @@ test('directional switch binds the visible neighbour, discards old frames and re
 
 test('a departure mid-gesture preserves the original pair instead of selecting the other neighbour',()=>{
  const {keys,dispatch}=table(Date.now,true);
- const send=(i,action='sync',id,target)=>dispatch({key:keys[i],action,id,target,mode:'audio'});
+ const send=(i,action='sync',id,target)=>dispatch({key:keys[i],preferences,action,id,target,mode:'audio'});
  send(0,'join');const {id}=send(1,'join');
  send(0,'ready',id);send(1,'ready',id);
  send(2,'join');send(2,'pass',send(3,'join').id);
@@ -131,7 +133,7 @@ test('four zone seats recheck both radars, blocks and sessions before switching 
  try{
   const room=table(()=>1000,true);
   const handle=await zoneSeats(room,db);
-  const send=(i,action='sync',id,target)=>handle('/round',{key:room.keys[i],action,id,target,mode:'audio',signal:'AQI='});
+  const send=(i,action='sync',id,target)=>handle('/round',{key:room.keys[i],preferences:{...preferences,maxAge:35},action,id,target,mode:'audio',signal:'AQI='});
   for(const [i,key] of room.keys.entries()){
    const body={action:'join',visit:uid(100+i),theme:'nearby',capacity:50,hub:i===2?2:1,radius:20};
    const row=await handle('/zone',{key,body});
@@ -142,7 +144,13 @@ test('four zone seats recheck both radars, blocks and sessions before switching 
   await send(0,'ready',id);await send(1,'ready',id);
   await send(2,'join');await send(2,'pass',(await send(3,'join')).id);
   const choices=async()=> (await send(0)).neighbours;
+  const [expired]=await choices();
+  await db.query('update public.profiles set age=36 where id=$1',[uid(3)]);
+  assert.deepEqual(await send(0,'switch',id,expired.token),{stale:true});
+  assert.deepEqual((await choices()).map(c=>c.name),['Noa']);
+  await db.query('update public.profiles set age=35 where id=$1',[uid(3)]);
   const [left,right]=await choices();
+  assert.notEqual(left.token,expired.token);
   assert.equal(left.name,'Camille');
   assert.equal(right.name,'Noa');
   await db.query('update private.theme_lobby set radar_km=5 where member_id=$1',[uid(3)]);
@@ -165,4 +173,37 @@ test('four zone seats recheck both radars, blocks and sessions before switching 
   assert.deepEqual(await send(0),{waiting:true});
   assert.equal(await send(2,'signal',next.id),null);
  }finally{await db.close()}
+});
+
+test('mutual filters check both profiles and never accept forged age, gender or ignored wishes',()=>{
+ for(const [a,b] of [
+  [{maxAge:30},{}],[{},{minAge:29}],[{genders:['woman']},{}],[{},{genders:['man']}],
+  [{intentions:['love']},{intentions:['friendship']}]
+ ]){
+  const {keys,dispatch}=table();
+  const join=(i,criteria)=>dispatch({key:keys[i],action:'join',gender:'woman',age:25,preferences:{...preferences,...criteria}});
+  assert.deepEqual(join(0,a),{waiting:true});
+  assert.deepEqual(join(1,b),{waiting:true});
+  assert.deepEqual(join(1,{}),{waiting:true});
+ }
+ const {keys,dispatch}=table();
+ for(const input of [undefined,{},...[
+  {minAge:17},{maxAge:101},{minAge:40,maxAge:39},{genders:[]},{intentions:['all']},{interest:'unknown'}
+ ].map(overrides=>({...preferences,...overrides}))]){
+  assert.equal(dispatch({key:keys[0],action:'join',preferences:input}),null);
+ }
+ const join=(i,age,gender)=>dispatch({key:keys[i],action:'join',preferences:{...preferences,minAge:age,maxAge:age,genders:[gender]}});
+ assert.equal(join(0,31,'man').waiting,true);
+ assert.equal(join(1,28,'woman').name,'Lou');
+});
+
+test('common interest ranks compatible neighbours without sharing their filters or excluding the other card',()=>{
+ const {keys,dispatch}=table(Date.now,true);
+ const send=(i,action,id)=>dispatch({key:keys[i],action,id,mode:'audio',preferences:{...preferences,interest:i===2?'sport':'music'}});
+ send(0,'join');const {id}=send(1,'join');
+ send(0,'ready',id);send(1,'ready',id);
+ send(2,'join');send(2,'pass',send(3,'join').id);
+ const {neighbours}=send(0,'sync');
+ assert.deepEqual(neighbours.map(c=>c.name),['Noa','Camille']);
+ for(const c of neighbours)assert.deepEqual(Object.keys(c).sort(),['name','token']);
 });

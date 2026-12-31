@@ -12,7 +12,7 @@ const pairKey = (a, b) => JSON.stringify(a < b ? [a, b] : [b, a]);
 const validList = (list, values) => Array.isArray(list) && list.length > 0 &&
   list.length <= values.length && new Set(list).size === list.length && list.every(x => values.includes(x));
 
-function preferencesValid(p) {
+export function preferencesValid(p) {
   const q = p.preferences;
   return q && validList(q.genders, ['woman', 'man', 'nonbinary', 'other', 'unspecified']) &&
     integer(q.minAge) && integer(q.maxAge) && q.minAge >= 18 && q.maxAge <= 100 && q.minAge <= q.maxAge &&
@@ -27,11 +27,15 @@ function mutualMode(a, b, now) {
   return a.preferences.modes.includes('audio') && b.preferences.modes.includes('audio') ? 'audio' : null;
 }
 
-function compatible(a, b, now) {
+export function reciprocalWishes(a, b) {
   const x = a.preferences, y = b.preferences;
   return x.genders.includes(b.gender) && y.genders.includes(a.gender) &&
     b.age >= x.minAge && b.age <= x.maxAge && a.age >= y.minAge && a.age <= y.maxAge &&
-    x.intentions.some(i => y.intentions.includes(i)) && mutualMode(a, b, now) !== null;
+    x.intentions.some(i => y.intentions.includes(i));
+}
+
+function compatible(a, b, now) {
+  return reciprocalWishes(a,b) && mutualMode(a, b, now) !== null;
 }
 
 function edgeSet(pairs) {

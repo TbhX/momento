@@ -1,4 +1,4 @@
-"""Three isolated loopback seats. No remote accounts, hosts or real devices."""
+"""Isolated loopback seats. No remote accounts, hosts or real devices."""
 from playwright.sync_api import sync_playwright
 import subprocess
 import sys
@@ -96,6 +96,12 @@ try:
                 page=join_map(page,i,url.split('#')[1])
             else:
                 page.goto(url)
+            if i==0:
+                page.click('#join')
+                assert page.is_visible('#wishes') and page.evaluate('tracks.length===0')
+            page.select_option('#gender','all')
+            page.select_option('#intent','friendship')
+            page.select_option('#interest','music' if i in (0,2) else 'travel')
             page.click('#join')
             pages.append(page)
             if i == 0:

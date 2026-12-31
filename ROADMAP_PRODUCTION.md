@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 31 décembre 2026 — Libérer les duos sans réponse dans le pilote local
+
+Le relais de test fixe le délai dès la proposition de duo. Les présences perdues sont traitées avant les absences de réponse. Les participants en pause ne figurent plus parmi les voisins disponibles. Ni la synchronisation ni une répétition de l’entrée ne lèvent cette pause. Le délai ne raccourcit pas un appel confirmé.
+
+Preuves : horloge simulée à la limite des 30 secondes, absence de réponse des deux côtés, déconnexion, ancien accord refusé. Trois Chromium sur carte avec PGlite et appareils simulés : arrêt des pistes du premier duo, reprise explicite sans capture, audio décodé dans le nouveau duo. Aucun changement de la table hébergée ni du SQL distant. Reste à valider la réservation persistante des binômes concurrents et la reprise sur appareils physiques avant ouverture.
+
 ## 31 décembre 2026 — Arrêt des médias de l’essai privé
 
 Les réponses de signalisation doivent confirmer le ticket, le partenaire, le rôle et le mode convenu. Le navigateur décompte le délai depuis le départ de la requête ; une réponse reçue après expiration ou après 11 secondes sans confirmation ne prolonge plus le tour. Le passage hors ligne arrête aussi les pistes.

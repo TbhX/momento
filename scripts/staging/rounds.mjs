@@ -39,7 +39,17 @@ export function table(now=Date.now,four=false){
   if(t>=expiry)return null;
   for(const s of seats){
    if(s.online&&t-s.last>=7000){s.online=false;s.gone=true;if(s.pair)split(s.pair)}
-   if(s.pair?.end&&s.pair.end<=t)split(s.pair);
+  }
+  // Sweep disconnected seats first: a departure is not a missed invitation.
+  for(const s of seats){
+   const pair=s.pair;
+   if(!pair)continue;
+   if(pair.end){
+    if(pair.end<=t)split(pair);
+   }else if(t>=pair.chooseBy){
+    for(const seat of pair.users)if(!seat.ready)seat.paused=true;
+    split(pair);
+   }
   }
   const me=seats.find(s=>s.key===key);
   if(!me||me.gone||(access&&!me.access))return null;
@@ -51,12 +61,17 @@ export function table(now=Date.now,four=false){
   if(!me.online)return null;
   if(action==='leave'){me.online=false;me.gone=true;if(me.pair)split(me.pair);return {left:true}}
   me.last=t;
+  if(me.paused){
+   if(action==='resume')me.paused=false;
+   else return ['sync','join'].includes(action)?{paused:true}:null;
+  }
+  if(action==='resume')action='sync';
   const affinity=s=>Number(me.preferences.interest!=='any'&&me.preferences.interest===s.preferences.interest);
-  const available=()=>seats.filter(s=>s!==me&&s.online&&!s.pair&&compatible(me,s)&&!me.seen.has(s))
+  const available=()=>seats.filter(s=>s!==me&&s.online&&!s.paused&&!s.pair&&compatible(me,s)&&!me.seen.has(s))
    .sort((a,b)=>affinity(b)-affinity(a));
   function link(peer){
    peer.seen.add(me);me.seen.add(peer);
-   peer.pair=me.pair={id:randomUUID(),users:[peer,me],end:0,choices:new Map()};
+   peer.pair=me.pair={id:randomUUID(),users:[peer,me],chooseBy:t+30000,end:0,choices:new Map()};
   }
   if(action==='switch'){
    const old=me.pair;
@@ -96,7 +111,7 @@ export function table(now=Date.now,four=false){
    p.offer=null;
   }else if(!['sync','join','ready'].includes(action))return null;
   const receipt={id:p.id,name:peer.name,premium:me.premium,first:p.users[0]===me,
-   remaining:p.end?p.end-t:0,extended:!!p.extended,ready:!!me.ready,
+   choiceMs:p.end?0:p.chooseBy-t,remaining:p.end?p.end-t:0,extended:!!p.extended,ready:!!me.ready,
    video:me.ready==='video'&&peer.ready==='video',
    proposal:p.offer&&{id:p.offer.id,incoming:p.offer.from!==me}};
   if(action==='sync'){

@@ -2,7 +2,7 @@
 const key=location.hash.slice(1), el=id=>document.getElementById(id);
 history.replaceState(null,'','/');
 let id=null,stream,recorder,url,until=0,active=false,timer,watch,proposal,pending=false,last=0;
-let switching=false,gesture=null;
+let resumeRequested=false,switching=false,gesture=null;
 function neighbours(rows){
  const root=el('adjacent');
  if(rows.length===root.children.length&&rows.every((r,i)=>root.children[i].dataset.token===r.token))return;
@@ -115,7 +115,15 @@ function connect(data){
  };
  out.start(200);
 }
-async function render(data){
+async function render(data,sent){
+ el('resume').hidden=true;
+ if(data.paused){
+  if(id)release();
+  el('peer').textContent='Rencontres en pause';
+  label('Délai de réponse écoulé. Micro et caméra éteints.');
+  el('resume').hidden=false;
+  return;
+ }
  if(id!==(data.id||null))release();
  if(data.waiting){
   el('peer').textContent='En attente des participants';label('Recherche d’une nouvelle personne. Micro et caméra éteints.');return;
@@ -125,12 +133,13 @@ async function render(data){
  el('pass').hidden=false;
  el('audio').hidden=data.ready||pending;
  el('video').hidden=!data.premium||data.ready||pending;
+ until=sent+(data.remaining||data.choiceMs);
+ if(performance.now()>=until&&(data.remaining||!stream))return release();
  if(!data.remaining){
   label(data.ready?'En attente de l’autre accord.':pending?'Autorisez votre appareil.':'Choisissez votre mode. Vidéo uniquement si vous la choisissez tous les deux.');
   return;
  }
  if(!stream)return leave();
- until=performance.now()+data.remaining;
  if(!recorder)connect(data);
  recorder.receive(data.frames||[]);
  if(!recorder)return;
@@ -142,15 +151,21 @@ async function render(data){
  label(proposal?(proposal.incoming?'Trois minutes de plus ?':'Demande envoyée'):data.extended?'Trois minutes ajoutées':data.video?'En vidéo':'En audio');
 }
 async function sync(action='sync',extra={}){
- const expected=id;
+ if(resumeRequested){action='resume';resumeRequested=false}
+ const expected=id,sent=performance.now();
  try{
   const result=await request(action,extra);
   if(!active)return;
   last=performance.now();
-  if(!switching&&expected===id)await render(result);
+  if(!switching&&expected===id)await render(result,sent);
   if(active)timer=setTimeout(sync,350);
  }catch{if(active&&(id===expected||stream))leave();else if(active)timer=setTimeout(sync,350)}
 }
+el('resume').onclick=()=>{
+ if(!active||id||el('resume').hidden)return;
+ el('resume').hidden=true;
+ resumeRequested=true;
+};
 el('wishes').onsubmit=event=>{
  event.preventDefault();
  if(!key||active||document.hidden)return;
@@ -167,7 +182,9 @@ el('wishes').onsubmit=event=>{
   if(!until)return;
   const seconds=Math.max(0,Math.ceil((until-now)/1000));
   el('clock').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
-  if(!seconds)release();
+  // Allow the last in-flight consent poll to confirm a call before dropping
+  // an already prepared stream. No recorder runs during this short grace.
+  if(!seconds&&(recorder||!stream||now>=until+1000))release();
  },200);
  sync('join',{preferences});
 };
@@ -176,11 +193,11 @@ for(const mode of ['audio','video'])el(mode).onclick=async()=>{
  const expected=id;pending=true;
  try{
   const media=await navigator.mediaDevices.getUserMedia({audio:true,video:mode==='video'});
-  if(id!==expected||!active||document.hidden){media.getTracks().forEach(t=>t.stop());return}
+  if(id!==expected||!active||document.hidden||performance.now()>=until){media.getTracks().forEach(t=>t.stop());return}
   stream=media;
   for(const track of media.getTracks())track.onended=()=>{if(media===stream)leave()};
   await request('ready',{mode});
- }catch{if(expected===id){if(stream)leave();else{pending=false;label('Autorisez le micro ou la caméra puis réessayez.')}}}
+ }catch{if(expected===id){if(stream)release();else{pending=false;label('Autorisez le micro ou la caméra puis réessayez.')}}}
 };
 el('pass').onclick=async()=>{
  if(!active||!id||switching)return;

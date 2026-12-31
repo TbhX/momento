@@ -108,6 +108,23 @@ try:
                 wait(page, "document.querySelector('#peer').textContent.startsWith('En attente')")
                 assert page.evaluate('tracks.length===0')
         a, b, c = pages[:3]
+        if '--idle' in sys.argv:
+            assert not four
+            a.click('#video')
+            wait(a, "tracks.length===2")
+            b.wait_for_selector('#resume', timeout=38000)
+            wait(a, "tracks.every(t=>t.readyState==='ended')")
+            assert b.evaluate("tracks.length===0")
+            wait(a, "document.querySelector('#peer').textContent==='Camille'")
+            b.click('#resume')
+            wait(b, "document.querySelector('#peer').textContent.startsWith('En attente')")
+            assert b.evaluate("tracks.length===0")
+            a.click('#audio')
+            c.click('#audio')
+            for seat in [a,c]:
+                wait(seat, "document.querySelector('#remote').webkitAudioDecodedByteCount>0")
+            print('Idle partner paused, tracks released, resume and fresh audio OK')
+            sys.exit(0)
         for page in [a, b]:
             page.click('#video')
         for page in [a, b]:

@@ -207,3 +207,47 @@ test('common interest ranks compatible neighbours without sharing their filters 
  assert.deepEqual(neighbours.map(c=>c.name),['Noa','Camille']);
  for(const c of neighbours)assert.deepEqual(Object.keys(c).sort(),['name','token']);
 });
+
+test('an unanswered invitation releases the ready member and parks the idle one until explicit resume',()=>{
+ let t=0;
+ const {keys,dispatch}=table(()=>t,true);
+ const send=(i,action='sync',id)=>dispatch({key:keys[i],action,id,preferences,mode:'audio'});
+ send(0,'join');
+ const {id,choiceMs}=send(1,'join');
+ assert.equal(choiceMs,30000);
+ send(0,'ready',id);
+ send(2,'join');
+ for(t=5000;t<30000;t+=5000)for(const i of [0,1,2])send(i);
+ t=29999;
+ assert.equal(send(1).choiceMs,1);
+ t=30000;
+ assert.equal(send(1,'ready',id),null);
+ assert.deepEqual(send(1),{paused:true});
+ const next=send(0);
+ assert.equal(next.name,'Camille');
+ assert.equal(next.ready,false);
+ assert.equal(next.choiceMs,30000);
+ assert.equal(send(2).id,next.id);
+ assert.deepEqual(send(3,'join'),{waiting:true});
+ assert.deepEqual(send(1,'join'),{paused:true});
+ const resumed=send(1,'resume');
+ assert.equal(resumed.name,'Noa');
+ assert.equal(resumed.remaining,0);
+ assert.equal(send(1,'ready',id),null);
+ assert.equal(send(3).id,resumed.id);
+});
+
+test('both idle participants pause; a disconnected partner does not pause the survivor',()=>{
+ for(const disconnect of [true,false]){
+  let t=0;
+  const {keys,dispatch}=table(()=>t);
+  const send=(i,action='sync')=>dispatch({key:keys[i],action,preferences});
+  send(0,'join');send(1,'join');
+  for(t=5000;t<30000;t+=5000){
+   send(0);
+   if(!disconnect||t<=20000)send(1);
+  }
+  assert.deepEqual(send(0),disconnect?{waiting:true}:{paused:true});
+  assert.deepEqual(send(1),disconnect?null:{paused:true});
+ }
+});

@@ -1,5 +1,7 @@
 # Momento — parcours visiteur et membre
 
+Point 07 · 31 décembre 2026 — Spotify. Connexion avant le duo dans Musique ou À proximité → Options. Dans l’appel privé compatible : Spotify → voir mes titres → décocher ce qui doit rester privé → partager. La sélection du partenaire est lisible sans connecter son propre Spotify. Une fois les deux sélections partagées, priorité aux titres identiques, puis aux artistes communs. Retrait dans l’appel et déconnexion dans la préparation.
+
 Point 07 · 31 décembre 2026 — Huit ambiances à table. Trois idées de conversation par salon, à choisir ou désélectionner sans envoi. En Proximité, elles restent dans Options après les réglages pour laisser la carte libre. Pendant la démo, « Autre question » relance la discussion sans quitter le tour.
 
 Point 07 · 31 décembre 2026 — Proximité : « Préparer mon appel » ouvre une scène inspirée du tour sans compte. L’onde sonore laisse place à l’initiale du partenaire lors de l’invitation privée. Test micro et vidéo Premium restent sur la carte, sans portrait fictif ni activation automatique.

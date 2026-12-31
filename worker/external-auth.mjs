@@ -313,7 +313,7 @@ export function withExternalAuth(application,{staticHeaders={},staticBinding='PU
   if(error||!identity)throw authFailure('authentication_required',401);
   await requireActiveSession(env,context,data.user.id);
   await requireMFA(context,data.user);
-  if(spotifyPath){const current=await context.supabase.auth.getSession();return context.finish(await spotifyRoute(clean,{env,context,user:data.user,session:accessSessionId(current.data?.session),origin:config.origin,limit:async id=>{await countAttempt(env,'spotify-account',id,20,60000);await countAttempt(env,'spotify-ip',clientIP(clean),40,60000)},claim:(key,expires)=>reserveRecovery(env,key,expires)}))}
+  if(spotifyPath){const current=await context.supabase.auth.getSession();return context.finish(await spotifyRoute(clean,{env,readJSON:limitedJSON,context,user:data.user,session:accessSessionId(current.data?.session),origin:config.origin,limit:async id=>{await countAttempt(env,'spotify-account',id,20,60000);await countAttempt(env,'spotify-ip',clientIP(clean),40,60000)},claim:(key,expires)=>reserveRecovery(env,key,expires)}))}
   if(usesSupabaseData(env)){
    if(url.pathname==='/api/service/admin/sandbox-checkout'){
     checkMutation(clean,config.origin);

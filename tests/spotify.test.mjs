@@ -82,3 +82,31 @@ test('Spotify popup returns only a one-attempt signal after validated OAuth stat
  }
  await assert.rejects(spotifyRoute(req('/api/spotify/connect','POST',{'X-Momento-Spotify-Window':'https://elsewhere.invalid'}),fixture()),/spotify_invalid_window/);
 });
+
+test('duet selections are scoped to active opposite seats, fresh Spotify likes and the exact ticket',async()=>{
+ const ticket=crypto.randomUUID(),visit=crypto.randomUUID(),f=fixture();
+ const id='A'.repeat(22),artist='B'.repeat(22);
+ let host=true,closed=false;
+ f.readJSON=r=>r.json();
+ f.context.supabase={rpc:async(name,args)=>{
+  assert.equal(name,'device_check');assert.equal(args.p_action,'state');assert.equal(args.p_visit,visit);
+  return {data:closed?null:{ticket:args.p_ticket,host,remaining:30000,mode:'audio'}};
+ }};
+ f.context.jar.set(cookies[1],await sealSpotify(secret,{kind:'access',user:'member',session:'session',token:'fake',expires:Date.now()+60000}));
+ f.fetcher=async()=>Response.json({items:[{track:{id,name:'Choix',artists:[{name:'Nom',id:artist}]}},{track:{id:'Z'.repeat(22),name:'Privé'}}]});
+ const post=(path,body)=>spotifyRoute(new Request(origin+'/api/spotify/'+path,{method:'POST',
+  headers:{Origin:origin,'X-Momento-Request':'1'},body:JSON.stringify({ticket,visit,...body})}),f);
+ await assert.rejects(post('share',{ids:[id,id]}),/invalid_request/);
+ await assert.rejects(post('share',{ids:['C'.repeat(22)]}),/spotify_selection_changed/);
+ const {value}=await (await post('share',{ids:[id]})).json();
+ assert.ok(!value.includes('Choix'));
+ await assert.rejects(post('receive',{value}),/pair_closed/);
+ host=false;f.context.jar.clear();
+ const {items}=await (await post('receive',{value})).json();
+ assert.deepEqual(items.map(t=>t.id),[id]);
+ assert.deepEqual(items[0].artistIds,[artist]);
+ await assert.rejects(post('receive',{value,ticket:crypto.randomUUID()}),/pair_closed/);
+ await assert.rejects(post('receive',{value:'x'+value}),/pair_closed/);
+ closed=true;
+ await assert.rejects(post('receive',{value}),/pair_closed/);
+});

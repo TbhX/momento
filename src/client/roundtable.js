@@ -1034,6 +1034,7 @@ function renderThemeLobby(resume=null){
  app.replaceChildren(panel);
  const demo=panel.querySelector('[data-try-demo]');
  const currentMember=()=>accountReady&&accountReference===owner&&panel.isConnected;
+ const musicPrep=['music','nearby'].includes(theme.slug)?window.MomentoDuetMusic?.prepare(currentMember):null;
  const trialLabel=demo.textContent;
  demo.className='secondary';
 
@@ -1083,6 +1084,7 @@ function renderThemeLobby(resume=null){
    const intro=panel.querySelector('p');
    intro.textContent='Votre prénom sera visible à table, votre photo pour les membres Premium. Aucun appel ni débit à l’entrée.';
    intro.before(MomentoThemes.conversationCard(theme.slug));
+   if(musicPrep)intro.after(musicPrep.panel);
   }
   const notice=document.createElement('div');
   notice.className='lobby-arrival';notice.setAttribute('role','status');notice.hidden=true;
@@ -1287,7 +1289,7 @@ function renderThemeLobby(resume=null){
   browse.onclick=()=>loadTables(!cursor);
   function close(){
    if(stopped)return;
-   stopped=true;atlas?.destroy();clearTimeout(timer);clearTimeout(discoveryTimer);clearRoster();
+   stopped=true;musicPrep?.reset();atlas?.destroy();clearTimeout(timer);clearTimeout(discoveryTimer);clearRoster();
    document.removeEventListener('visibilitychange',visibility);
    window.removeEventListener('pagehide',visibility);
    closeThemeLobby=null;
@@ -1427,6 +1429,7 @@ function renderThemeLobby(resume=null){
     if(!currentMember()||visitThemes()!==favorites)return;
     if(favorites.has('nearby'))favorites.delete('nearby');else favorites.add('nearby');fav();
    };
+   if(musicPrep)more.lastElementChild.append(musicPrep.panel);
    more.lastElementChild.append(filters,MomentoThemes.conversationCard(theme.slug),demo);
    members.className='zone-members';members.innerHTML='<summary>Participants</summary><div></div>';
    members.lastElementChild.append(check,panel.querySelector('.lobby-radar'),waiting);

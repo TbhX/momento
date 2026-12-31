@@ -34,7 +34,7 @@ window.MomentoDeviceCheck=function(panel,visit,stopPreview,current){
   const s=session;session=null;
   if(s){
    clearInterval(s.watch);clearTimeout(s.timer);
-   s.pc?.close();s.stream?.getTracks().forEach(t=>t.stop());
+   s.music?.destroy();s.pc?.close();s.stream?.getTracks().forEach(t=>t.stop());
    void request('leave',s.ticket).catch(()=>{});
   }
   for(const el of [remote,self]){el.srcObject=null;el.hidden=true}
@@ -69,6 +69,7 @@ window.MomentoDeviceCheck=function(panel,visit,stopPreview,current){
   box.classList.toggle('inviting',!connected);
   screen.dataset.initial=s.peer.slice(0,1).toUpperCase();
   choices.hidden=!connected;
+  s.music?.refresh();
   if(connected){
    screen.classList.toggle('mutual',s.match===true);
    like.textContent=s.liked?'Aimé':'J’aime';like.disabled=s.liked||s.busy;
@@ -97,7 +98,9 @@ window.MomentoDeviceCheck=function(panel,visit,stopPreview,current){
  async function receive(s,type,signal){
   if(!valid(s)||s.pc.remoteDescription)return;
   const sdp=atob(signal);
-  if(!sdp.startsWith('v=0')||/m=application/i.test(sdp)||(s.mode==='audio'&&/m=video/i.test(sdp)))throw Error();
+  const apps=sdp.split(/\r?\n/).filter(line=>/^m=application/i.test(line));
+  if(!sdp.startsWith('v=0')||(s.mode==='audio'&&/m=video/i.test(sdp)))throw Error();
+  if(apps.length&&(apps.length!==1||!s.music||!/^m=application \d+ UDP\/DTLS\/SCTP webrtc-datachannel$/.test(apps[0])))throw Error();
   await s.pc.setRemoteDescription({type,sdp});
  }
  async function send(s,type){
@@ -116,6 +119,13 @@ window.MomentoDeviceCheck=function(panel,visit,stopPreview,current){
  }
  async function connect(s){
   const pc=s.pc=new RTCPeerConnection({iceServers:[],bundlePolicy:'max-bundle'});
+  // One fixed negotiated stream; reject all unsolicited channels.
+  pc.ondatachannel=event=>event.channel.close();
+  if(window.MomentoDuetMusic&&pc.createDataChannel){
+   const channel=pc.createDataChannel('momento-spotify-v1',{negotiated:true,id:2,ordered:true});
+   s.music=MomentoDuetMusic.mount(box,channel,{visit,ticket:s.ticket},s.peer,
+    ()=>valid(s)&&!expired(s)&&pc.connectionState==='connected');
+  }
   pc.onconnectionstatechange=()=>{
    if(!valid(s))return;
    if(['failed','closed'].includes(pc.connectionState))return fail(s);

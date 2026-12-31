@@ -848,3 +848,17 @@ main#app>section.themed-lounge{
   width:100%;aspect-ratio:auto;background:none;margin:12px auto
  }
 }
+
+.music-prep{margin:8px 0;color:#583753}
+.music-prep summary,.duet-music summary{cursor:pointer;font:650 14px/1.35 system-ui;padding:10px;overflow-wrap:anywhere}
+.music-prep small,.music-prep output,.duet-library output{display:block;font:500 13px/1.4 system-ui;margin:6px}
+.zone-duet .duet-music{min-width:0;background:#ffffff12;border-radius:18px;color:white}
+.zone-duet .duet-music summary{color:#ffe1ed}
+.duet-library{max-height:min(28dvh,230px);overflow:auto;overscroll-behavior:contain;padding:0 10px 10px;scrollbar-width:thin}
+.duet-library fieldset{margin:0;padding:0;border:0;min-width:0}
+.duet-library label{display:flex;align-items:center;gap:12px}
+.duet-library input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:#ffc4dc}
+.duet-library a{display:block;text-align:left;color:white;overflow-wrap:anywhere;padding:10px 0;border-bottom:1px solid #fff2;font:500 14px/1.35 system-ui;text-decoration:none}
+.duet-library a span{display:block;color:#a6f1d8;font-weight:700;font-size:12px}
+.zone-duet .duet-library button.secondary{margin:5px auto;white-space:normal;overflow-wrap:anywhere}
+@media(max-height:700px){.duet-library{max-height:19dvh}}

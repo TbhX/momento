@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 31 décembre 2026 — Sélections Spotify du duo privé
+
+Le salon Musique permet la connexion, sans transformer la répétition en appel. L’échange est réservé au test privé à deux en zone Proximité. Le canal négocié unique transporte une sélection chiffrée ou son retrait ; les canaux entrants non sollicités sont fermés. Contrôle du ticket, des visites et du rôle opposé via la session membre à chaque partage et réception. Validité de l’enveloppe : 30 secondes. Le serveur relit les 20 titres aimés et refuse une sélection devenue invalide. Aucun audio, jeton ou champ libre transmis au partenaire. Pas de stockage permanent, de score ni de modification des rotations. Les choix confirmés sont comparés en mémoire par identifiant de morceau ou d’artiste. Un retrait ne peut effacer une copie faite par le destinataire.
+
+Vérifications locales : accès croisé, ticket fermé, altération, retrait et retours tardifs ; Chromium 390 et 1366 px, données Spotify, appareils et transport simulés, 20 titres de chaque côté, correspondances, match, prolongation et sortie. Essai WebRTC direct bloqué avant échange, aucun candidat réseau local. Aucun changement SQL ou d’ouverture. Reste à valider avec deux comptes Spotify autorisés sur deux appareils, notamment les autorisations OAuth mobiles, le retrait, la coupure du réseau et la conformité Spotify avant diffusion publique.
+
 ## 31 décembre 2026 — Cartes de conversation par thème
 
 Musique, À proximité, Culture, Voyages, Astro, Sport, Univers pro et Au hasard proposent chacun une illustration et trois amorces à partager oralement. Le choix reste dans la vue, sans stockage, envoi ni effet sur les personnes présentes. Animation réduite selon les préférences système. La démo conserve ses profils fictifs et ses propres questions.

@@ -19,6 +19,17 @@ def serve(route, index):
     if path.startswith('/api/service/community/') and req.method == 'POST':
         print(json.dumps([index, path, req.post_data_json]), file=proc.stdin, flush=True)
         return route.fulfill(json=json.loads(proc.stdout.readline()))
+    if path.startswith('/api/spotify/') and '--mock-media-link' in sys.argv:
+        def tracks(who):
+            return [dict(id=str(n if n else who+99).zfill(22),name='Titre '+str(n),
+                         artists='Artiste local',artistIds=['a'*22]) for n in range(20)]
+        if path.endswith('/likes'):
+            return route.fulfill(json=dict(items=tracks(index)))
+        if path.endswith('/share'):
+            assert len(req.post_data_json['ids']) == 20
+            return route.fulfill(json=dict(value='a'*16+'.packet',items=tracks(index)))
+        if path.endswith('/receive'):
+            return route.fulfill(json=dict(items=tracks(1-index)))
     if path == '/api/auth/config':
         return route.fulfill(json=dict(mode='supabase',configured=True,providers=[],email=True,emailSignup=True,emailMode='basic'))
     if path == '/api/me':
@@ -50,6 +61,10 @@ try:
                 page.add_init_script('''window.RTCPeerConnection=class {
                   iceGatheringState='complete';connectionState='new';
                   addTrack(){} close(){}
+                  createDataChannel(label,opts){
+                    if(!opts.negotiated||opts.id!==2)throw Error();
+                    return window.localMusic={readyState:'open',send(data){this.last=data},close(){}}
+                  }
                   createOffer(){return {sdp:'v=0\\r\\na=candidate:'+'x'.repeat(60)}}
                   createAnswer(){return this.createOffer()}
                   setLocalDescription(d){this.localDescription=d}
@@ -156,6 +171,18 @@ try:
             for p in pages:
                 p.locator('.duet-screen.mutual').wait_for()
                 assert p.locator('.zone-duet [role=status]').evaluate("e=>!!e.style.getPropertyValue('--remaining')")
+            for p in pages:
+                p.locator('.duet-music summary').click()
+                action(p,'Voir mes 20 derniers titres aimés')
+                p.locator('.duet-music button').filter(has_text='Partager avec').click()
+                p.wait_for_function('!!localMusic.last')
+            for p,partner in [(a,b),(b,a)]:
+                p.evaluate('value=>localMusic.onmessage({data:value})',partner.evaluate('localMusic.last'))
+                assert p.locator('.duet-library section a').count()==20
+                assert p.locator('.duet-library section span').last.inner_text()=='Artiste en commun'
+                assert p.locator('.duet-library section span').first.inner_text()=='Titre en commun'
+                assert p.locator('.duet-library').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+                p.locator('.duet-music summary').click()
             action(a,'Proposer 3 min · Essai sans débit')
             action(b,'Accepter')
             for p in pages:

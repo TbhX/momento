@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {JSDOM} from 'jsdom';
+
+const source=await readFile('src/client/duet-music.js','utf8');
+test('duet highlights only explicitly shared choices, preserves artist identity and clears late responses',async t=>{
+ const dom=new JSDOM('<main><div class="duet-screen"></div></main>',{runScripts:'outside-only'});
+ t.after(()=>dom.window.close());
+ const w=dom.window,d=w.document;
+ w.eval(source);
+ const sent=[],channel={readyState:'open',send:v=>sent.push(v),close(){}};
+ const packet='a'.repeat(16)+'.opaque';
+ const api=w.MomentoDuetMusic.mount(d.querySelector('main'),channel,{},'Léo',()=>true);
+ const track=(id,name,artist)=>({id,name,artists:'Même nom',artistIds:[artist]});
+ const mine=[track('a','Même titre','x'),track('b','Privé','y')];
+ const theirs=[track('c','<img>','y'),track('d','Autre morceau','x'),mine[0]];
+ w.fetch=async(path,options)=>{
+  if(path.endsWith('/likes'))return Response.json({items:mine});
+  if(path.endsWith('/receive'))return Response.json({items:theirs});
+  assert.deepEqual(JSON.parse(options.body).ids,['a']);
+  return Response.json({items:[mine[0]],value:packet});
+ };
+ channel.onopen();
+ const [load,send]=d.querySelectorAll('button');
+ await load.onclick();
+ assert.equal(sent.length,0);
+ await channel.onmessage({data:packet});
+ assert.equal(d.querySelectorAll('a span,img').length,0);
+ d.querySelectorAll('input')[1].click();
+ await send.onclick();
+ assert.deepEqual(sent,[packet]);
+ assert.deepEqual([...d.querySelectorAll('section a span')].map(e=>e.textContent),['Titre en commun','Artiste en commun']);
+ assert.match(d.querySelector('section a').textContent,/Même titre/);
+ await send.onclick();
+ assert.equal(sent[1],'withdraw');
+ assert.equal(d.querySelectorAll('a span').length,0);
+ let resolve;
+ w.fetch=()=>new Promise(r=>{resolve=r});
+ const pending=channel.onmessage({data:packet});
+ await channel.onmessage({data:'withdraw'});
+ resolve(Response.json({items:theirs}));await pending;
+ assert.equal(d.querySelectorAll('section a').length,0);
+ api.destroy();
+ assert.equal(d.querySelector('.duet-music'),null);
+});

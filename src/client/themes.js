@@ -58,6 +58,63 @@
    ${barArt[slug]}
   </svg>`;
  }
+ // Local conversation starters. No member data, affinity score or message.
+ const starters={
+  music:['La face B','Un morceau pour…',
+   ['Le premier regard','Quelle chanson démarre au moment où nos regards se croisent ?'],
+   ['La route','Tu prends le volant, je choisis la musique. Quel titre est interdit ?'],
+   ['La dernière danse','Le DJ te laisse finir la soirée. Tu passes quoi ?']],
+  nearby:['À deux pas','Une heure devant nous. On fait quoi ?',
+   ['En terrasse','Tu commandes toujours la même chose ou tu me laisses choisir ?'],
+   ['En balade','On se perd à pied dans une ville inconnue. Qu’est-ce qui te fait ralentir ?'],
+   ['Au marché','On a dix euros pour improviser un pique-nique. Tu prends quoi ?']],
+  culture:['Le générique','Notre rencontre serait plutôt…',
+   ['Une comédie','Quelle maladresse rendrait notre premier rendez-vous mémorable ?'],
+   ['Un polar','Quel objet dans ton sac donnerait une fausse piste sur toi ?'],
+   ['Un roman','Tu donnerais quel titre au chapitre que tu vis en ce moment ?']],
+  travel:['Escale surprise','Deux billets, départ demain…',
+   ['Lisbonne','On a raté le dernier tram. Tu préfères marcher ou trouver une terrasse ?'],
+   ['Tokyo','On entre dans un minuscule restaurant sans comprendre le menu. Comment tu choisis ?'],
+   ['Reykjavík','On attend une aurore qui ne vient pas. Tu me racontes quelle aventure ?']],
+  astrology:['Devine mon signe','Un indice sans révéler ton signe ?',
+   ['Mon caractère','Quel cliché sur ton signe te fait rire parce qu’il est un peu trop vrai ?'],
+   ['Mon intuition','La dernière fois que tu as suivi ton intuition, ça a donné quoi ?'],
+   ['Mes contraires','Quel trait de caractère chez ton opposé te plaît en secret ?']],
+  sport:['Le défi en duo','On forme une équipe pour…',
+   ['Danser','Tu dois m’apprendre un seul pas. Tu me montres lequel ?'],
+   ['Randonner','Une montée difficile : tu me motives avec une blague ou une récompense au sommet ?'],
+   ['Jouer','Quel jeu te transforme en adversaire redoutable en deux minutes ?']],
+  profession:['Après le boulot','Et si on échangeait nos vies ?',
+   ['Une journée','Quel moment de ta journée tu voudrais me faire vivre ?'],
+   ['Un talent','Si on échangeait un savoir-faire chacun, tu m’apprendrais quoi ?'],
+   ['Un rêve','Sans contrainte de salaire, quel métier tu essaierais juste pour le plaisir ?']],
+  random:['Le tirage surprise','Choisis une carte à retourner.',
+   ['Carte 1','Tu peux revivre une seule journée ordinaire. Laquelle ?'],
+   ['Carte 2','Quelle petite bizarrerie chez quelqu’un te fait tout de suite sourire ?'],
+   ['Carte 3','On invente une tradition rien qu’à nous. Par quoi on commence ?']]
+ };
+ function conversationCard(slug){
+  const key=get(slug).slug,[title,prompt,...options]=starters[key];
+  const questions=key==='random'?shuffle(options.map(row=>row[1])):options.map(row=>row[1]);
+  const card=document.createElement('div');
+  card.className='lobby-starter theme-'+key;
+  card.innerHTML=`<div class="starter-scene">${barIllustration(key)}<div><span>${escape(title)}</span><strong aria-live="polite" aria-atomic="true"></strong></div></div>
+   <div class="starter-options" role="group" aria-label="Idées de conversation · choix privé"></div>`;
+  const line=card.querySelector('strong'),group=card.lastElementChild;
+  line.textContent=prompt;
+  let current=-1;
+  options.forEach(([label],index)=>{
+   const button=document.createElement('button');
+   button.type='button';button.textContent=label;button.setAttribute('aria-pressed','false');
+   button.onclick=()=>{
+    current=current===index?-1:index;
+    line.textContent=current<0?prompt:questions[current];
+    Array.from(group.children).forEach((item,i)=>item.setAttribute('aria-pressed',String(i===current)));
+   };
+   group.append(button);
+  });
+  return card;
+ }
  function tiles(action,selected='',items=catalog){return `<div class="theme-tiles" aria-label="Thèmes des tables rondes">${items.map(t=>`<button type="button" class="theme-tile theme-${t.slug}" data-theme="${t.slug}" aria-pressed="${t.slug===selected}" data-tip="${escape(t.description)}"><span class="vibe-cover">${action==='homeThemeOpen'?barIllustration(t.slug):landscape(t.slug)}</span><span class="vibe-heading"><strong>${escape(t.label)}</strong><small>${escape(signatures[t.slug][0])}</small></span><span class="theme-tile-arrow" aria-hidden="true">↗</span></button>`).join('')}</div>`}
  function bindTiles(host,listener){
   if(!host||typeof listener!=='function')return;
@@ -622,7 +679,7 @@
  const panel=document.createElement('details');panel.className='room-connections';panel.innerHTML=`<summary>${badge(t.slug)}<span>${escape(a.name)}<small>Un point commun, un premier bonjour</small></span></summary><div class="room-connections-body"><p>Le thème ouvre la conversation. Vos envies et votre accord restent essentiels ; aucune affinité amoureuse n’est garantie.</p><blockquote aria-live="polite"></blockquote><button type="button" class="secondary">${icon('refresh')} Une autre question</button><p class="room-date-idea">${escape(a.date)}</p>${a.link?`<a href="${a.link[1]}" target="_blank" rel="noopener noreferrer">${escape(a.link[0])} ↗<small>Site externe · nouvel onglet</small></a>`:''}<small>Questions à partager oralement, sans enregistrement ni envoi automatique.</small></div>`;
  let questions=shuffle(a.questions),index=0;const quote=panel.querySelector('blockquote');quote.textContent=questions[0];panel.querySelector('button').addEventListener('click',()=>{index=(index+1)%questions.length;quote.textContent=questions[index]});host.append(panel);anchorPanel(panel);return panel;
  }
- let selected='music';const api={spotifyTrackCard,stopSpotifyPlayers,landscape,badge,signatureHeading,astroAllows,astroScore,zodiacPair,themeAllows,affinityLabel,themeMoment,catalog:Object.freeze(catalog),get,icon,hint,tiles,bindTiles,ambiance,mount,shuffle,cleanPreferences,mountPreferences,selected:()=>selected,select:slug=>{if(catalog.some(t=>t.slug===slug))selected=slug}};
+ let selected='music';const api={conversationCard,spotifyTrackCard,stopSpotifyPlayers,landscape,badge,signatureHeading,astroAllows,astroScore,zodiacPair,themeAllows,affinityLabel,themeMoment,catalog:Object.freeze(catalog),get,icon,hint,tiles,bindTiles,ambiance,mount,shuffle,cleanPreferences,mountPreferences,selected:()=>selected,select:slug=>{if(catalog.some(t=>t.slug===slug))selected=slug}};
  if(typeof module!=='undefined'){module.exports=api;return}root.MomentoThemes=api;
  let tip,anchor;
  function hide(){if(tip)tip.hidden=true;anchor?.removeAttribute('aria-describedby');anchor=null}

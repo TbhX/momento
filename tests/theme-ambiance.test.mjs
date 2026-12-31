@@ -260,3 +260,31 @@ test('Spotify playback is opt-in and remains in one isolated frame until closed 
   second.querySelector('.spotify-listen').click();assert.equal(host.querySelector('iframe'),null);
  }finally{w.close()}
 });
+
+test('each lounge offers three distinct private prompts with keyboard focus and reversible selection',async()=>{
+ const dom=new JSDOM('<main></main>',{runScripts:'outside-only'});
+ const w=dom.window;
+ w.eval(await readFile('src/client/themes.js','utf8'));
+ const questions=new Set();
+ for(const theme of w.MomentoThemes.catalog){
+  const card=w.MomentoThemes.conversationCard(theme.slug);
+  w.document.querySelector('main').replaceChildren(card);
+  const line=card.querySelector('[aria-live]'),initial=line.textContent;
+  const buttons=card.querySelectorAll('button');
+  assert.equal(buttons.length,3);
+  for(const button of buttons){
+   button.focus();
+   button.click();
+   assert.equal(w.document.activeElement,button);
+   assert.equal(card.querySelectorAll('[aria-pressed=true]').length,1);
+   assert.equal(button.getAttribute('aria-pressed'),'true');
+   assert.notEqual(line.textContent,initial);
+   questions.add(line.textContent);
+  }
+  buttons[2].click();
+  assert.equal(line.textContent,initial);
+  assert.equal(card.querySelector('[aria-pressed=true]'),null);
+ }
+ assert.equal(questions.size,24);
+ w.close();
+});

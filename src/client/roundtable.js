@@ -657,6 +657,13 @@ function tableSyncThemeMoment(f){
  ribbon.append(caption);peer.append(ribbon);
  const title=document.createElement('summary');panel.className='table-theme-moment theme-'+slug;title.innerHTML=MomentoThemes.signatureHeading(slug,slug==='music'?'Notre pause musicale':'Une question à deux',connection||MomentoThemes.ambiance(slug).name);panel.append(title);
  const q=document.createElement('p');q.textContent=info.question;panel.append(q);
+ const next=document.createElement('button');
+ next.type='button';next.className='text-button';next.textContent='Autre question';
+ const questions=[info.question,...MomentoThemes.ambiance(slug).questions.filter(item=>item!==info.question)];
+ let index=0;
+ q.setAttribute('aria-live','polite');
+ next.onclick=()=>{index=(index+1)%questions.length;q.textContent=questions[index]};
+ panel.append(next);
 }
 
 let closeThemeLobby=null;
@@ -1070,6 +1077,13 @@ function renderThemeLobby(resume=null){
    scan.setAttribute('aria-hidden','true');
    list.before(radar);radar.append(scan,list);
   }
+  if(!atlas){
+   panel.classList.add('theme-'+theme.slug,'themed-lounge');
+   panel.querySelector('.home-eyebrow').textContent=MomentoThemes.ambiance(theme.slug).name;
+   const intro=panel.querySelector('p');
+   intro.textContent='Votre prénom sera visible à table, votre photo pour les membres Premium. Aucun appel ni débit à l’entrée.';
+   intro.before(MomentoThemes.conversationCard(theme.slug));
+  }
   const notice=document.createElement('div');
   notice.className='lobby-arrival';notice.setAttribute('role','status');notice.hidden=true;
   status.after(notice);
@@ -1333,7 +1347,7 @@ function renderThemeLobby(resume=null){
      diagnostic?.refresh(names);
     }
     if(demo.hidden){demo.hidden=false;demo.textContent='Démo audio et vidéo · profils fictifs'}
-    panel.querySelector('p').textContent='Pour vous retrouver, choisissez '+theme.label+' · '+data.capacity+' places · Table '+data.number+'.';
+    panel.querySelector('p').textContent='Pour vous retrouver : '+theme.label+' · '+data.capacity+' places · Table '+data.number+'.';
     if(theme.slug==='nearby')panel.querySelector('p').textContent='Table de '+data.capacity+' places · France · sans géolocalisation.';
     list.classList.toggle('lobby-pair',names.length<2);
     panel.querySelector('h1').textContent=theme.label+' · Table '+data.number;
@@ -1413,7 +1427,7 @@ function renderThemeLobby(resume=null){
     if(!currentMember()||visitThemes()!==favorites)return;
     if(favorites.has('nearby'))favorites.delete('nearby');else favorites.add('nearby');fav();
    };
-   more.lastElementChild.append(filters,demo);
+   more.lastElementChild.append(filters,MomentoThemes.conversationCard(theme.slug),demo);
    members.className='zone-members';members.innerHTML='<summary>Participants</summary><div></div>';
    members.lastElementChild.append(check,panel.querySelector('.lobby-radar'),waiting);
    panel.append(more,members);

@@ -1,5 +1,7 @@
 # Momento — parcours visiteur et membre
 
+Point 07 · 31 décembre 2026 — Huit ambiances à table. Trois idées de conversation par salon, à choisir ou désélectionner sans envoi. En Proximité, elles restent dans Options après les réglages pour laisser la carte libre. Pendant la démo, « Autre question » relance la discussion sans quitter le tour.
+
 Point 07 · 31 décembre 2026 — Proximité : « Préparer mon appel » ouvre une scène inspirée du tour sans compte. L’onde sonore laisse place à l’initiale du partenaire lors de l’invitation privée. Test micro et vidéo Premium restent sur la carte, sans portrait fictif ni activation automatique.
 
 Point 07 · 31 décembre 2026 — Pilote local Proximité : une nouvelle entrée, même avec la même référence de visite, ne reprend pas l’ancien appel ni ses flux. L’autre membre peut poursuivre les rencontres avec un nouvel accord.

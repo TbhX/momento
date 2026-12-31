@@ -777,3 +777,74 @@ main#app>section.theme-lobby[data-room-theme=nearby]{max-width:none}
  .theme-lobby[data-zone-mode=radar] .zone-members.has-call.is-waiting summary{padding-left:42px}
  .theme-lobby[data-zone-mode=radar] .zone-members.has-call.is-waiting summary::before{width:28px;height:28px;left:8px}
 }
+
+/* Conversation cards stay local; the roster and admission controls are independent. */
+main#app:has(>.themed-lounge){
+ background:radial-gradient(ellipse at 50% 24%,var(--lounge-light,#f7eaf3),transparent 74%)
+}
+main#app:has(>.theme-travel),main#app:has(>.theme-sport){--lounge-light:#dff4e9}
+main#app:has(>.theme-culture),main#app:has(>.theme-random){--lounge-light:#ffebda}
+main#app:has(>.theme-astrology),main#app:has(>.theme-profession){--lounge-light:#e4e6fb}
+main#app>section.themed-lounge{
+ width:min(520px,100%);margin:8px auto;padding:20px;max-height:none;overflow:visible;
+ background:linear-gradient(155deg,var(--wash),#fff 63%);border:1px solid white;
+ box-shadow:0 12px 48px #34234f17
+}
+.themed-lounge>.home-eyebrow{color:var(--vibe);letter-spacing:.14em;font-size:11px}
+.theme-lobby.themed-lounge h1{font:500 32px/1.1 Georgia,serif;letter-spacing:-.025em;margin:5px auto 16px}
+.theme-lobby.themed-lounge>p{margin:12px auto;font:500 13px/1.4 system-ui;color:#62566a;max-width:49ch}
+.theme-lobby.themed-lounge .lobby-filters:not([hidden]){
+ grid-template-columns:minmax(90px,1fr) minmax(0,2fr);gap:10px;margin:12px 0
+}
+.themed-lounge .lobby-filters>:not(label){grid-column:1/-1}
+.themed-lounge .lobby-filters select{padding:10px 6px}
+.themed-lounge .lobby-filters button,.themed-lounge>[data-try-demo]{margin:0}
+.themed-lounge .lobby-pair{background:radial-gradient(circle,#fff 22%,var(--wash) 23% 60%,#fff 61% 64%,transparent 65%)}
+.themed-lounge .lobby-pair li:first-child{box-shadow:0 0 0 5px var(--wash),0 4px 14px #352a391f}
+.lobby-starter{
+ padding:12px;border-radius:22px;box-sizing:border-box;white-space:normal;
+ color:#fff;background:radial-gradient(ellipse at top left,var(--vibe),transparent 90%),#241d35;
+ text-align:left;overflow:hidden
+}
+.theme-lobby .starter-scene{display:flex;align-items:center;min-height:86px;gap:4px;padding-right:6px}
+.starter-scene .bar-art{width:29%;flex:none;color:#fff4ed;overflow:visible}
+.theme-lobby .starter-scene span{display:block;color:#ffedf4;font:650 11px/1.3 system-ui;text-transform:uppercase;letter-spacing:.1em;margin-bottom:5px}
+.theme-lobby .starter-scene strong{display:block;color:#fff;font:500 21px/1.15 Georgia,serif;letter-spacing:normal}
+.theme-lobby .starter-options{display:flex;gap:6px;margin-top:8px}
+.theme-lobby .starter-options button{
+ flex:1;min-width:0;padding:5px 3px;margin:0;white-space:normal;overflow-wrap:anywhere;cursor:pointer;
+ color:white;font:600 13px/1.2 system-ui;background:#ffffff14;border:1px solid #fff5;border-radius:22px
+}
+.theme-lobby .starter-options button[aria-pressed=true]{color:#2e2339;background:var(--wash)}
+.theme-lobby .starter-options button:focus-visible{outline:2px solid white;outline-offset:2px}
+.zone-more .lobby-starter{margin:12px 0}
+@media(max-width:540px){
+ main#app>section.themed-lounge{padding:12px;margin:0 auto}
+ .theme-lobby.themed-lounge h1{font-size:27px;margin-bottom:10px}
+ .theme-lobby .starter-scene strong{font-size:18px}
+ .theme-lobby .starter-options button{font-size:12px}
+ .lobby-starter{padding:9px}
+}
+@media(max-width:360px){
+ .theme-lobby .starter-scene .bar-art{width:21%}
+ .theme-lobby .starter-options{gap:3px}
+ .theme-lobby .starter-options button{font-size:11px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .theme-lobby .zone-duet.inviting,.theme-lobby .zone-duet.in-call{animation:duet-enter .32s ease-out}
+ .zone-stage svg,.zone-duet.inviting .duet-screen::before,.themed-lounge .lobby-pair li:only-child{
+  animation:duet-halo 2.8s ease-in-out infinite alternate
+ }
+ .starter-scene .bar-art{animation:starter-rise .45s ease-out}
+ .starter-options button{transition:background .18s,color .18s}
+}
+@keyframes starter-rise{from{opacity:0;transform:translateY(6px) rotate(-6deg)}}
+@keyframes duet-enter{from{opacity:0;translate:0 12px}}
+@keyframes duet-halo{to{box-shadow:0 0 0 9px #f4c4e332,0 0 24px #d8c6fe88}}
+
+@media(max-height:850px),(max-width:540px){
+ .theme-lobby.themed-lounge .lobby-pair:has(li:only-child){
+  flex-direction:row;flex-wrap:wrap;justify-content:center;gap:12px;
+  width:100%;aspect-ratio:auto;background:none;margin:12px auto
+ }
+}

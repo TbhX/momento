@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 31 décembre 2026 — Cartes de conversation par thème
+
+Musique, À proximité, Culture, Voyages, Astro, Sport, Univers pro et Au hasard proposent chacun une illustration et trois amorces à partager oralement. Le choix reste dans la vue, sans stockage, envoi ni effet sur les personnes présentes. Animation réduite selon les préférences système. La démo conserve ses profils fictifs et ses propres questions.
+
+Contrôle local : Chromium à 390 × 760 avec données isolées, huit salons ouverts, trois choix activés par thème, largeur des cartes vérifiée. Sélection conservée à l’entrée des sept tables hors carte. Test DOM des 24 questions distinctes, du focus et de la désélection. Pas de modification SQL, des droits ou des conditions d’ouverture. Reste à vérifier sur téléphone et ordinateur physiques, notamment avec plusieurs personnes et des prénoms longs.
+
 ## 31 décembre 2026 — Préparation et invitation sur la carte
 
 La carte occupe la largeur disponible. La préparation, l’invitation privée et le duo reprennent le fond prune et les commandes du tour sans compte. Hors Premium, la commande vidéo de préparation ouvre les formules sur place. L’aperçu local reste distinct d’un appel autorisé.

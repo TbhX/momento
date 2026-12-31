@@ -2,7 +2,7 @@
 window.MomentoDeviceCheck=function(panel,visit,stopPreview,current){
  const box=document.createElement('section');
  box.className='zone-duet';box.hidden=true;
- box.innerHTML='<strong></strong><div role="status"></div><div class="duet-screen"><video playsinline autoplay hidden></video><video playsinline muted autoplay hidden></video></div><div class="duet-actions"><button>Audio</button><button>Vidéo</button><button>Micro</button><button>Caméra</button><button>Écouter</button><button>Raccrocher</button></div><small>Test réservé à vos deux comptes · 5 min · Même Wi-Fi. Connexion directe : les informations réseau sont échangées. Vidéo si vous la choisissez tous les deux.</small>';
+ box.innerHTML='<strong></strong><div role="status"></div><div class="duet-screen"><video playsinline autoplay hidden></video><video playsinline muted autoplay hidden></video></div><div class="duet-actions"><button><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4"/></svg>Audio</button><button><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h12v12H3z M15 10l6-4v12l-6-4"/></svg>Vidéo</button><button>Micro</button><button>Caméra</button><button>Écouter</button><button>Raccrocher</button></div><small>Test réservé à vos deux comptes · 5 min · Même Wi-Fi. Connexion directe : les informations réseau sont échangées. Vidéo si vous la choisissez tous les deux.</small>';
  const waiting=document.createElement('div');
  waiting.className='zone-wait';
  waiting.innerHTML='<span>Table ouverte</span><strong>En attente d’un participant</strong>';
@@ -26,6 +26,7 @@ window.MomentoDeviceCheck=function(panel,visit,stopPreview,current){
  function stop(message=''){
   ++version;choices.hidden=true;box.classList.remove('in-call');
   screen.removeAttribute('data-initial');
+  box.classList.remove('inviting');
   screen.classList.remove('mutual');
   label.classList.remove('last-minute');
   label.style.removeProperty('--remaining');
@@ -65,10 +66,11 @@ window.MomentoDeviceCheck=function(panel,visit,stopPreview,current){
   const connected=s.pc?.connectionState==='connected';
   box.hidden=false;box.lastElementChild.hidden=connected;
   box.classList.toggle('in-call',connected);
+  box.classList.toggle('inviting',!connected);
+  screen.dataset.initial=s.peer.slice(0,1).toUpperCase();
   choices.hidden=!connected;
   if(connected){
    screen.classList.toggle('mutual',s.match===true);
-   screen.dataset.initial=s.peer.slice(0,1).toUpperCase();
    like.textContent=s.liked?'Aimé':'J’aime';like.disabled=s.liked||s.busy;
    extend.hidden=!s.match||s.extra!=='none';
    accept.hidden=decline.hidden=s.extra!=='received';

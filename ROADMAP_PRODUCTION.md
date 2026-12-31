@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 31 décembre 2026 — Préparation et invitation sur la carte
+
+La carte occupe la largeur disponible. La préparation, l’invitation privée et le duo reprennent le fond prune et les commandes du tour sans compte. Hors Premium, la commande vidéo de préparation ouvre les formules sur place. L’aperçu local reste distinct d’un appel autorisé.
+
+Contrôles locaux : 755 tests et build Pages, Chromium à deux sessions simulées, ouverture des formules sans capture, arrêt du micro à la fermeture du panneau et arrêt des pistes après révocation pendant une prolongation. Aucun changement de droits, de SQL distant ni d’ouverture des rencontres. Valider le rendu et la transmission sur deux appareils physiques.
+
 ## 31 décembre 2026 — Rotations Proximité liées à la session et à l’entrée
 
 Le pilote local enregistre côté serveur le compte Auth, la session, la visite et l’identifiant renouvelé à chaque entrée. Une seule lecture SQL par décision du relais vérifie le groupe, la portée, les blocages, les sessions, la double authentification, les profils et les droits Premium. Le navigateur ne reçoit pas ce registre.

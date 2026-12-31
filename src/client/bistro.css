@@ -680,3 +680,100 @@ body[data-palette] .zone-launch button.secondary:not(.call-end){background:linea
  filter:drop-shadow(0 3px 10px #77315533)
 }
 .in-call:has(.mutual) .duet-choices output{color:#83355e}
+
+/* Proximité — the map stays interactive around the call surface. */
+main#app>section.theme-lobby[data-room-theme=nearby]{max-width:none}
+.theme-lobby[data-zone-mode=radar] .zone-members.has-call.is-waiting summary{
+ padding-left:66px
+}
+.theme-lobby[data-zone-mode=radar] .zone-members.has-call.is-waiting summary::before{
+ width:42px;height:42px;left:13px;top:calc(50% - 21px);background:
+ linear-gradient(white,white) center/2px 22px,
+ linear-gradient(white,white) 35% center/2px 14px,
+ linear-gradient(white,white) 65% center/2px 14px,
+ linear-gradient(white,white) 21% center/2px 6px,
+ linear-gradient(white,white) 79% center/2px 6px,
+ linear-gradient(135deg,#bd5888,#584b95);
+ background-repeat:no-repeat;box-shadow:0 0 0 4px #f7e6f4
+}
+.theme-lobby[data-zone-mode=radar] .zone-members.has-call>div{
+ bottom:calc(100% + 8px);padding:0;max-height:min(56dvh,calc(100dvh - 285px));background:#fffafdfc;
+ box-shadow:0 18px 50px #39234836
+}
+.zone-members.has-call .lobby-radar{margin:0;padding:10px;box-sizing:border-box}
+.zone-members.has-call.is-waiting .lobby-radar{display:none}
+.theme-lobby .zone-check,.theme-lobby .zone-duet.inviting{
+ background:radial-gradient(ellipse at 30% 0,#82476670,transparent 65%),radial-gradient(ellipse at 100% 20%,#51549099,transparent 67%),#241d35;
+ color:white;border:none;padding:16px;text-align:center;border-radius:22px
+}
+.theme-lobby .zone-check[hidden],.zone-check [hidden],.zone-check small:empty{display:none!important}
+.theme-lobby .zone-check .zone-caption{
+ display:flex;justify-content:space-between;align-items:center;height:auto;position:static;background:none;
+ color:#f7dcea;padding:0;border:0;font:600 12px/1.4 system-ui;letter-spacing:.02em
+}
+.zone-check .zone-caption span+span{color:#d8dfff}
+.theme-lobby .zone-check .zone-stage,.theme-lobby .zone-duet.inviting .duet-screen{
+ display:grid;place-items:center;justify-content:center;height:clamp(72px,13dvh,128px);
+ background:repeating-radial-gradient(circle,#fff0 0 43px,#ffe7ff22 44px,#fff0 45px 58px);
+ mask-image:linear-gradient(transparent,#000 20%,#000 80%,transparent)
+}
+.zone-check svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;width:20px;height:20px;flex-shrink:0}
+.zone-stage svg,.zone-duet.inviting .duet-screen::before{
+ box-sizing:border-box;width:64px;height:64px;padding:13px;border-radius:50%;
+ background:linear-gradient(130deg,#ffbbd3,#c0c6ff 80%);color:#362447;box-shadow:0 0 0 7px #ffffff12,0 0 30px #fec4ef47
+}
+.theme-lobby[data-zone-mode=radar] .zone-members .zone-check strong,.theme-lobby .zone-duet.inviting strong{
+ display:block;color:white;font:500 clamp(20px,5.8vw,25px)/1.2 Georgia,serif;letter-spacing:0
+}
+.theme-lobby[data-zone-mode=radar] .zone-members .zone-check small,.theme-lobby .zone-duet.inviting small{color:#e1dbeb;margin:9px 0 0;font:500 12px/1.4 system-ui}
+.theme-lobby[data-zone-mode=radar] .zone-members .zone-check small[role=status]{color:#ffcadb}
+.theme-lobby .zone-check .zone-modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.theme-lobby .zone-check .zone-modes button.secondary,.theme-lobby .zone-duet.inviting .duet-actions button.secondary{
+ display:flex;align-items:center;justify-content:center;gap:7px;background:#ffffff13;border:1px solid #ffffff47;
+ color:white;border-radius:30px;min-height:44px;font:650 13px/1.2 system-ui;margin:0;padding:8px 10px
+}
+.theme-lobby .zone-check .zone-modes button:first-child,.theme-lobby .zone-duet.inviting .duet-actions button:first-child{
+ background:#ece8ff;color:#302540
+}
+.theme-lobby .zone-check .zone-modes button[data-testing]{background:#ffd5e4;color:#702343}
+.zone-check meter{margin-top:7px;display:block;accent-color:#7aebc8}
+.theme-lobby .zone-check .zone-stage:has(video:not([hidden])){
+ display:block;height:auto;mask-image:none;background:none;margin:8px auto
+}
+.zone-stage:has(video:not([hidden])) svg{display:none}
+.zone-stage video{transform:scaleX(-1);object-fit:contain;background:#151023}
+.theme-lobby .zone-duet.inviting{display:flex;flex-direction:column;z-index:9;width:min(410px,94%)}
+.zone-duet.inviting .duet-screen{order:-1}
+.zone-duet.inviting .duet-screen::before{content:attr(data-initial);font:32px/38px Georgia,serif}
+.zone-duet.inviting [role=status]{color:#ecdff6;margin-top:4px}
+.theme-lobby .zone-duet.inviting .duet-actions button:last-child{color:#ffcddd}
+@media(max-width:385px){
+ .theme-lobby .zone-check{padding:12px}
+ .theme-lobby .zone-check .zone-modes button.secondary{padding:6px;gap:4px;font-size:12px}
+ .theme-lobby[data-zone-mode=radar] .zone-members.has-call.is-waiting summary strong{font-size:14px;line-height:16px}
+}
+@media(max-height:600px){
+ .theme-lobby[data-zone-mode=radar] .zone-members.has-call>div{max-height:calc(100dvh - 230px)}
+ .zone-check .zone-stage:not(:has(video:not([hidden]))){display:none}
+}
+
+.theme-lobby .zone-duet.in-call{
+ background:linear-gradient(145deg,#46314e,#241d35 64%,#312f50);color:white;border-color:#fff6
+}
+.zone-duet.in-call>strong{font:500 24px/1.1 Georgia,serif;color:white}
+.zone-duet.in-call [role=status],.zone-duet.in-call .duet-choices output{color:#e5ddff}
+.zone-duet.in-call [role=status].last-minute{color:#ffb5d3}
+.zone-duet.in-call .duet-screen{
+ background:radial-gradient(circle,#fce0ef 0 42px,#ebb2db52 43px 48px,transparent 49px),
+  repeating-radial-gradient(circle,transparent 0 61px,#fff2 62px,transparent 63px 80px),
+  linear-gradient(120deg,#72445e,#434471)
+}
+.zone-duet.in-call .duet-screen::before{color:#583556}
+.theme-lobby .zone-duet.in-call button.secondary{background:#ffffff14;border:1px solid #ffffff47;color:#fff;border-radius:26px}
+.theme-lobby .zone-duet.in-call .duet-actions button:last-child{background:#ffd9e5;color:#731c3c}
+.theme-lobby .zone-duet.in-call .duet-choices button:is(:nth-of-type(2),:nth-of-type(4)){background:#e2e6ff;color:#302540}
+.zone-duet.inviting .duet-actions button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:360px){
+ .theme-lobby[data-zone-mode=radar] .zone-members.has-call.is-waiting summary{padding-left:42px}
+ .theme-lobby[data-zone-mode=radar] .zone-members.has-call.is-waiting summary::before{width:28px;height:28px;left:8px}
+}

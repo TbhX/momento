@@ -1,5 +1,7 @@
 # Momento — parcours visiteur et membre
 
+Point 07 · 31 décembre 2026 — Proximité : « Préparer mon appel » ouvre une scène inspirée du tour sans compte. L’onde sonore laisse place à l’initiale du partenaire lors de l’invitation privée. Test micro et vidéo Premium restent sur la carte, sans portrait fictif ni activation automatique.
+
 Point 07 · 31 décembre 2026 — Pilote local Proximité : une nouvelle entrée, même avec la même référence de visite, ne reprend pas l’ancien appel ni ses flux. L’autre membre peut poursuivre les rencontres avec un nouvel accord.
 
 Point 07 · 31 décembre 2026 — Pilote local Proximité : 30 secondes pour choisir audio ou vidéo après attribution d’un partenaire. Sans réponse, « Reprendre les rencontres » remet en file sans activer les appareils. La personne prête reste disponible pour un nouveau duo ; chaque rencontre demande deux nouveaux choix. L’attente seul reste sans décompte de réponse.

@@ -115,6 +115,15 @@ try:
                 assert not page.locator('.zone-tools').is_visible()
                 assert not page.locator('.zone-wait').is_visible()
                 assert not page.locator('.zone-heat:visible').count()
+                page.locator('.zone-members summary').click()
+                page.get_by_role('button',name='Vidéo Premium',exact=True).click()
+                page.locator('#modal [data-room-close]').click()
+                assert page.evaluate('tracks.length===0')
+                page.locator('.zone-check button:first-child').click()
+                page.wait_for_selector('.zone-check meter:visible')
+                page.locator('.zone-members summary').click()
+                page.wait_for_function("tracks.length===1 && tracks[0].readyState==='ended'")
+                page.evaluate('tracks=[]')
             pages.append(page)
         a,b=pages
         if '--circles' in sys.argv:

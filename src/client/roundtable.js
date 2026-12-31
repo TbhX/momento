@@ -1079,8 +1079,26 @@ function renderThemeLobby(resume=null){
   (panel.querySelector('.lobby-radar')||list).after(waiting);
   const check=document.createElement('section');
   check.className='zone-check';check.hidden=true;
-  check.innerHTML='<strong>Speed dating · test privé</strong><small>Test local, sans transmission. Les rencontres publiques restent fermées.</small><video muted playsinline autoplay hidden></video><meter aria-label="Niveau du micro" min="0" max="1" value="0" hidden></meter><div><button class="secondary" type="button">Tester le micro</button><button class="secondary" type="button">Tester la caméra</button></div><small role="status"></small>';
+  check.innerHTML=`
+   <div class="zone-caption"><span>Speed dating · 1:1</span><span>Aperçu privé</span></div>
+   <div class="zone-stage">
+    <svg aria-hidden="true" viewBox="0 0 48 48"><path d="M7 21v6m8-13v20m9-27v34m9-26v18m8-12v6"/></svg>
+    <video muted playsinline autoplay hidden></video>
+   </div>
+   <strong>Prêt à faire connaissance ?</strong>
+   <meter aria-label="Niveau du micro" min="0" max="1" value="0" hidden></meter>
+   <div class="zone-modes">
+    <button class="secondary" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></svg><span>Tester le micro</span></button>
+    <button class="secondary" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4"/></svg><span>Tester la caméra</span></button>
+   </div>
+   <small>Test sans transmission · Appels publics fermés</small>
+   <small role="status"></small>`;
   const [mic,cam]=check.querySelectorAll('button'),video=check.querySelector('video'),meter=check.querySelector('meter');
+  function resetLabels(){
+   mic.lastElementChild.textContent='Tester le micro';
+   cam.lastElementChild.textContent=panel.dataset.memberPlan==='true'?'Tester la caméra':'Vidéo Premium';
+   for(const button of [mic,cam])button.removeAttribute('data-testing');
+  }
   let diagnostic;
   let stream,context,frame,attempt=0,testing;
   function stopCheck(){
@@ -1089,14 +1107,14 @@ function renderThemeLobby(resume=null){
    context?.close().catch(()=>{});context=null;
    stream?.getTracks().forEach(t=>t.stop());stream=null;
    video.srcObject=null;video.hidden=meter.hidden=true;
-   meter.value=0;mic.textContent='Tester le micro';cam.textContent='Tester la caméra';
+   meter.value=0;resetLabels();
    check.lastElementChild.textContent='';
   }
   async function testDevice(mode,button){
    const same=testing===mode;
    stopCheck();
    if(same||!currentMember()||!started||document.hidden||check.hidden||button.hidden)return;
-   const ticket=attempt;testing=mode;button.textContent='Arrêter';
+   const ticket=attempt;testing=mode;button.dataset.testing=mode;button.lastElementChild.textContent='Arrêter';
    try{
     const media=await MomentoMedia.acquire(mode);
     if(ticket!==attempt||!currentMember()||document.hidden){MomentoMedia.stop(media);return}
@@ -1116,7 +1134,12 @@ function renderThemeLobby(resume=null){
     level();
    }catch(error){if(ticket===attempt){stopCheck();check.lastElementChild.textContent=MomentoMedia.error(error)}}
   }
-  mic.onclick=()=>testDevice('audio',mic);cam.onclick=()=>testDevice('video',cam);
+  mic.onclick=()=>testDevice('audio',mic);cam.onclick=()=>{
+   if(panel.dataset.memberPlan==='true')return testDevice('video',cam);
+   if(currentMember()&&started&&!check.hidden&&!document.hidden){
+    stopCheck();roomPremiumOffers($('#modal'),'premium',true);
+   }
+  };
   function hidePortrait(){
    if(openPortrait)document.querySelector('#modal [data-table-portrait]')?.closest('dialog')?.close();
    document.querySelector('#modal [data-table-portrait]')?.remove();
@@ -1303,12 +1326,11 @@ function renderThemeLobby(resume=null){
     updatePlan(data.premium);
     if(zone){
      if(testing==='video'&&data.premium!==true)stopCheck();
-     check.hidden=!!zone.circle;cam.hidden=data.premium!==true;
+     check.hidden=!!zone.circle;if(!testing)resetLabels();
      if(!zone.circle&&zone.capacity&&!diagnostic&&window.MomentoDeviceCheck){
       diagnostic=window.MomentoDeviceCheck(panel,visit,stopCheck,currentMember);
      }
      diagnostic?.refresh(names);
-     check.firstElementChild.textContent=data.premium?'Speed dating · test privé':'Speed dating · caméra Premium';
     }
     if(demo.hidden){demo.hidden=false;demo.textContent='Démo audio et vidéo · profils fictifs'}
     panel.querySelector('p').textContent='Pour vous retrouver, choisissez '+theme.label+' · '+data.capacity+' places · Table '+data.number+'.';
@@ -1347,10 +1369,11 @@ function renderThemeLobby(resume=null){
       members.open=false;
      }
      const minutes=zone.circle?Math.ceil(data.remaining/60000):0;
-     const title=names.length?'Participants':'En attente';
+     const title=names.length?'Participants':zone.circle?'En attente':'Préparer mon appel';
+     members.classList.toggle('has-call',!zone.circle);
      const seats=zone.capacity?(names.length+1)+'/'+zone.capacity:'Radar libre';
      const detail=zone.circle?seats+' · '+minutes+' min restante'+(minutes>1?'s':''):
-      zone.capacity?'Table '+data.number+' · '+seats:names.length+' à portée · '+seats;
+      zone.capacity?(names.length?'':'En attente · ')+'Table '+data.number+' · '+seats:names.length+' à portée · '+seats;
      members.classList.toggle('is-waiting',!names.length);
      if(status.textContent!==title+' · '+detail){
       summary.firstChild.textContent=title;

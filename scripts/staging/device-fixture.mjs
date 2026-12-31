@@ -13,8 +13,16 @@ const db=await createSupabaseFixture();
   await db.query("insert into auth.mfa_factors(id,user_id,status) values($1,$1,'verified')",[A]);
 
 const origin='http://127.0.0.1:8790';
+let revoked;
 for await(const line of createInterface({input:process.stdin})){
  const [i,path,body]=JSON.parse(line);
+ // Local harness command over stdin, never an HTTP route.
+ if(path==='expire-local-session'){
+  await db.query("update auth.sessions set not_after=clock_timestamp()-interval '1 second' where id=$1",[[A,B][i]]);
+  revoked=i;
+  console.log('{"expired":true}');continue;
+ }
+ if(i===revoked){console.log('{"closed":true}');continue}
  const request=new Request(origin+path,{method:'POST',headers:{Origin:origin,'X-Momento-Request':'1'},body:JSON.stringify(body)});
  const supabase={rpc:(name,args)=>db.transaction(async tx=>{
   await actor(tx,[A,B][i],i?'aal1':'aal2');

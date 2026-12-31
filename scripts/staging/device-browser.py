@@ -152,11 +152,16 @@ try:
             for p in pages:
                 p.locator('.duet-choices output').get_by_text('Prolongé de 3 min').wait_for()
                 assert p.locator('.zone-duet').evaluate('el=>el.scrollHeight<=el.clientHeight+1')
-            action(b,'Passer')
-            b.locator('.zone-wait').wait_for()
+            if '--revoke' in sys.argv:
+                print(json.dumps([1,'expire-local-session',{}]),file=proc.stdin,flush=True)
+                assert json.loads(proc.stdout.readline())['expired']
+            else:
+                action(b,'Passer')
+                b.locator('.zone-wait').wait_for()
             for p in pages:
                 p.wait_for_function("tracks.length===2 && tracks.every(t=>t.readyState==='ended')")
-            print('Mock media link: waiting, presence, match, extension, pass and cleanup OK')
+                assert p.evaluate("Array.from(document.querySelectorAll('.duet-screen video')).every(v=>!v.srcObject)")
+            print('Mock media link: waiting, presence, match, extension, cleanup OK', 'revoked' if '--revoke' in sys.argv else 'passed')
             for p in pages:
                 p.unroute_all(behavior='wait')
                 p.context.browser.close()

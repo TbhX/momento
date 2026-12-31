@@ -45,6 +45,21 @@ window.MomentoDeviceCheck=function(panel,visit,stopPreview,current){
   if(session!==s)return;
   suppressed=true;stop(message);
  }
+ // A late response cannot renew a lapsed session or add network time to a round.
+ const maxSilence=11000;
+ function expired(s,now=performance.now()){
+  return now>=s.until||now-s.last>=maxSilence;
+ }
+ function confirms(s,data){
+  return !data.closed&&data.ticket===s.ticket&&data.peer===s.peer&&data.host===s.host
+   &&Number.isInteger(data.remaining)&&data.remaining>0&&data.remaining<=480000
+   &&(!s.mode||data.mode===s.mode);
+ }
+ function offline(){
+  ++version;
+  if(session)fail(session,'Connexion perdue. Reconnectez-vous puis réessayez.');
+ }
+ window.addEventListener('offline',offline);
  function controls(s){
   if(!valid(s))return;
   const connected=s.pc?.connectionState==='connected';
@@ -95,7 +110,7 @@ window.MomentoDeviceCheck=function(panel,visit,stopPreview,current){
    fail(s,'Aucun accès au réseau local. Vérifiez le Wi-Fi et les permissions réseau, puis réessayez.');return;
   }
   const result=await request(type,s.ticket,btoa(pc.localDescription.sdp));
-  if(result.closed)throw Error();
+  if(!confirms(s,result)||expired(s))throw Error();
  }
  async function connect(s){
   const pc=s.pc=new RTCPeerConnection({iceServers:[],bundlePolicy:'max-bundle'});
@@ -120,10 +135,14 @@ window.MomentoDeviceCheck=function(panel,visit,stopPreview,current){
  async function poll(s,choice,action='state'){
   s.busy=true;
   try{
+   const sent=performance.now();
+   if(expired(s,sent))return fail(s,'Essai terminé.');
    const data=await request(choice?'ready':action,s.ticket,choice);
    if(!valid(s))return;
-   if(data.closed||data.ticket!==s.ticket||data.peer!==s.peer)return fail(s,'Essai terminé. Vérifiez que vous êtes toujours deux à table.');
-   s.last=performance.now();s.until=s.last+data.remaining;
+   const now=performance.now();
+   if(!confirms(s,data)||expired(s,now)||sent+data.remaining<=now)
+    return fail(s,'Essai terminé. Vérifiez que vous êtes toujours deux à table.');
+   s.last=sent;s.until=sent+data.remaining;
    s.match=data.match;s.liked=data.liked;s.extra=data.extra;
    if(data.mode){
     if(!s.stream||data.mode==='video'&&s.choice!=='video')throw Error();
@@ -132,7 +151,10 @@ window.MomentoDeviceCheck=function(panel,visit,stopPreview,current){
     if(valid(s)&&data.signal&&!s.pc.remoteDescription){
      await receive(s,s.host?'answer':'offer',data.signal);
      if(!valid(s))return;
-     if(s.host)await request('ack',s.ticket);else await send(s,'answer');
+     if(s.host){
+      const ack=await request('ack',s.ticket);
+      if(!confirms(s,ack)||expired(s))throw Error();
+     }else await send(s,'answer');
     }
    }
    if(!valid(s))return;
@@ -145,18 +167,23 @@ window.MomentoDeviceCheck=function(panel,visit,stopPreview,current){
  async function choose(choice){
   const s=session;
   if(!s||!valid(s)||s.choice)return;
+  if(performance.now()>=s.until)return fail(s,'Invitation expirée.');
   if(!window.RTCPeerConnection)return fail(s,'WebRTC indisponible sur ce navigateur.');
   s.choice=choice;stopPreview();
   panel.querySelector('.zone-members').open=false;
   controls(s);label.textContent='Autorisez vos appareils…';
   try{
    const stream=await MomentoMedia.acquire(choice==='video'?'av':'audio');
-   if(!valid(s)){MomentoMedia.stop(stream);return}
+   if(!valid(s)||performance.now()>=s.until){
+    MomentoMedia.stop(stream);
+    if(session===s)fail(s,'Invitation expirée.');
+    return;
+   }
    s.stream=stream;
    for(const t of stream.getTracks())t.onended=()=>fail(s,'Appareil déconnecté.');
    s.last=performance.now();
    s.watch=setInterval(()=>{
-    if(!valid(s)||performance.now()-s.last>11000||performance.now()>=s.until)return fail(s,'Essai terminé.');
+    if(!valid(s)||expired(s))return fail(s,'Essai terminé.');
     if(s.pc&&s.pc.connectionState!=='connected'&&performance.now()-s.started>22000)return fail(s,'Connexion directe impossible. Utilisez le même Wi-Fi, hors réseau invité.');
     controls(s);
    },500);
@@ -197,16 +224,18 @@ window.MomentoDeviceCheck=function(panel,visit,stopPreview,current){
    waiting.querySelector('strong').textContent='En attente d’un participant';
    suppressed=false;stop();return
   }
+  if(session&&session.peer!==names[0]){suppressed=false;stop()}
   if(suppressed&&box.hidden){waiting.hidden=false;return}
   if(probing||session?.choice||suppressed||!current()||document.hidden)return;
-  const token=version;probing=true;
+  const token=version,sent=performance.now();probing=true;
   try{
    const data=await request('discover');
    if(version!==token||!current()||document.hidden||session?.choice)return;
-   if(data.closed||!data.ticket||data.peer!==names[0]){stop();return}
-   session={...data,until:performance.now()+data.remaining};
+   if(data.closed||!data.ticket||data.peer!==lastNames[0]||!Number.isInteger(data.remaining)
+      ||sent+data.remaining<=performance.now()){stop();return}
+   session={...data,until:sent+data.remaining};
    mic.textContent='Couper micro';cam.textContent='Couper caméra';play.hidden=true;controls(session);
   }catch{if(version===token&&!session?.choice)stop()}finally{probing=false}
  }
- return {refresh,destroy(){stop();box.remove();waiting.remove()}};
+ return {refresh,destroy(){window.removeEventListener('offline',offline);stop();box.remove();waiting.remove()}};
 };

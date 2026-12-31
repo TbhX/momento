@@ -2,7 +2,7 @@
 
 Option --circles de device-browser.py : Paris et Lyon simulés avec sélections de villes inversées, création et arrivée distante avec distance réciproque. Aucun appareil physique.
 
-Avec python scripts/staging/device-browser.py /chemin/chromium --mock-media-link, seul le transport WebRTC est simulé en plus des appareils, comptes et services locaux. Contrôle les deux interfaces, votes, accord, passage et libération. Ne prouve pas la transmission.
+Avec python scripts/staging/device-browser.py /chemin/chromium --mock-media-link, seul le transport WebRTC est simulé en plus des appareils, comptes et services locaux. Contrôle les deux interfaces, votes, accord, passage et libération. Ne prouve pas la transmission. Ajouter `--revoke` à `--mock-media-link` pour faire expirer la session invitée dans PGlite après la prolongation au lieu de passer, puis vérifier l’arrêt des pistes et le retrait des flux dans les deux fenêtres.
 
 ## Diagnostic WebRTC de la carte
 

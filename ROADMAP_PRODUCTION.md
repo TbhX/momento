@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 31 décembre 2026 — Arrêt des médias de l’essai privé
+
+Les réponses de signalisation doivent confirmer le ticket, le partenaire, le rôle et le mode convenu. Le navigateur décompte le délai depuis le départ de la requête ; une réponse reçue après expiration ou après 11 secondes sans confirmation ne prolonge plus le tour. Le passage hors ligne arrête aussi les pistes.
+
+Preuves locales : tests de réponse tardive, rôle incohérent, remplacement et perte réseau. Deux Chromium avec PGlite, comptes, appareils et transport simulés : après un match et une prolongation acceptée, expiration de la session invitée et retrait des flux des deux côtés. Aucun changement SQL distant. Le contrôle dépend de l’exécution du navigateur et des vérifications périodiques : il ne garantit pas une coupure instantanée du lien direct. À vérifier sur PC et téléphone en réseau réel avant de généraliser aux rotations à plusieurs.
+
 ## 31 décembre 2026 — Préférences réciproques du pilote Proximité
 
 La sélection initiale, les cartes latérales et les changements de duo réutilisent les critères du moteur de rotation. Âge et genre proviennent du profil synthétique relu dans la base locale de zone ; le navigateur choisit ses préférences pour la séance. Un thème commun entre deux choix explicites donne une priorité, sans lecture Spotify. Le choix du mode et les permissions restent distincts.

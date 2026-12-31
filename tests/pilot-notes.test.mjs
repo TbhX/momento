@@ -39,11 +39,17 @@ for(const source of ['schemas','migrations'])test('isolated match notes require 
   const first=await viaHTTP('send',id(100),'bonjour');
   assert.deepEqual(await notes('send',id(100),'bonjour'),first);
   await denied(db,()=>notes('send',id(100),'autre'),/request_conflict/);
-  for(let i=1;i<=12;i++)await notes('send',id(100+i),'B'+i);
+  const sent=[first.id];
+  for(let i=1;i<=12;i++)sent.push((await notes('send',id(100+i),'B'+i)).id);
+  // PGlite can timestamp several inserts identically. Exercise the UUID
+  // tie-break across pages, and erase exactly the request being retried.
+  await own(db);
+  await db.query('update private.pilot_notes set sent_at=now() where match_id=$1',[match]);
   await actor(db,A);const {items}=await notes('read');
   assert.equal(items.length,12);assert.ok(items.every(x=>!x.mine&&!x.sender&&!x.request_id));
-  assert.equal((await notes('read',null,null,items.at(-1).id)).items[0].id,first.id);
-  await actor(db,B);await notes('erase',items[0].id);
+  const tail=await notes('read',null,null,items.at(-1).id);
+  assert.deepEqual([...items,...tail.items].map(x=>x.id),[...sent].sort().reverse());
+  await actor(db,B);await notes('erase',sent[12]);
   await denied(db,()=>notes('send',id(112),'B12'),/request_conflict/);
   await actor(db,A);await viaHTTP('withdraw');await actor(db,B);assert.deepEqual(await viaHTTP('read'),{enabled:false});
   await actor(db,A);await notes('allow');

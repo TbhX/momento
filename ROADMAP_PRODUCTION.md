@@ -1,5 +1,13 @@
 # Momento — travaux de production
 
+## 31 décembre 2026 — Rotations Proximité liées à la session et à l’entrée
+
+Le pilote local enregistre côté serveur le compte Auth, la session, la visite et l’identifiant renouvelé à chaque entrée. Une seule lecture SQL par décision du relais vérifie le groupe, la portée, les blocages, les sessions, la double authentification, les profils et les droits Premium. Le navigateur ne reçoit pas ce registre.
+
+Preuves : 13 tests ciblés, dont retour avec la même visite sur déclarations et historique locaux, activation MFA sur déclarations et substitution de session sur historique. Quatre Chromium sur carte, médias simulés : vidéo, caméra coupée, prolongation, changement de partenaire et nouvel audio. Le déploiement précédent a réussi ; cinq contrôles HTTP anonymes conformes. Aucun SQL distant modifié.
+
+Limites : les identités Auth sont simulées, les clés du banc local ne sont pas un mécanisme d’authentification réseau. Les affectations restent en mémoire. Avant ouverture : réservations atomiques entre processus, liaison aux sessions vérifiées du Worker et validation des interruptions sur appareils réels.
+
 ## 31 décembre 2026 — Libérer les duos sans réponse dans le pilote local
 
 Le relais de test fixe le délai dès la proposition de duo. Les présences perdues sont traitées avant les absences de réponse. Les participants en pause ne figurent plus parmi les voisins disponibles. Ni la synchronisation ni une répétition de l’entrée ne lèvent cette pause. Le délai ne raccourcit pas un appel confirmé.

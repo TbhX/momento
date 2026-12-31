@@ -27,7 +27,7 @@ export function table(now=Date.now,four=false){
   if(access){
    for(const [i,s] of seats.entries()){
     s.access=access[i];
-    if(s.access){s.gender=s.access.gender;s.age=s.access.age}
+    if(s.access){s.name=s.access.name??s.name;s.gender=s.access.gender;s.age=s.access.age}
     s.premium=!!s.access?.premium;
    }
    for(const s of seats){

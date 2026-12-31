@@ -251,3 +251,43 @@ test('both idle participants pause; a disconnected partner does not pause the su
   assert.deepEqual(send(1),disconnect?null:{paused:true});
  }
 });
+
+for(const source of ['schemas','migrations'])test('zone relay pins each Auth session and visit generation on '+source,async()=>{
+ const db=await createSupabaseFixture(source);
+ try{
+  const room=table(()=>1000,true);
+  const handle=await zoneSeats(room,db);
+  const enter=i=>handle('/zone',{key:room.keys[i],body:{
+   action:'join',theme:'nearby',capacity:50,hub:1,radius:20,visit:uid(100+i)
+  }});
+  const send=(i,action='sync',id)=>handle('/round',{key:room.keys[i],preferences,action,id,
+   mode:'audio',signal:'AQI=',member_id:uid(4),session_id:uid(503),strong:true,premium:true});
+  for(let i=0;i<4;i++)assert.equal((await enter(i)).active,true);
+  await db.query("update public.profiles set display_name='Lou Martin' where id=$1",[uid(1)]);
+  for(const i of [0,2]){
+   await send(i,'join');
+   const pair=await send(i+1,'join');
+   if(i===0)assert.equal(pair.name,'Lou');
+   else assert.equal((await send(i)).premium,false);
+   assert.ok(!JSON.stringify(pair).includes('00000000-'));
+   await send(i,'ready',pair.id);
+   await send(i+1,'ready',pair.id);
+   assert.ok(await send(i,'signal',pair.id));
+   if(i===0){
+    // Identical browser visit and same session; SQL rotates the internal portrait.
+    assert.equal((await enter(i)).active,true);
+   }else if(source==='schemas'){
+    await db.query("insert into auth.mfa_factors(id,user_id,status) values($1,$2,'verified')",[uid(80),uid(3)]);
+   }else{
+    await db.query('insert into auth.sessions(id,user_id) values($1,$2)',[uid(90),uid(3)]);
+    await db.query('update private.theme_lobby set session_id=$1 where member_id=$2',[uid(90),uid(3)]);
+   }
+   assert.equal(await send(i,'signal',pair.id),null);
+   const current=await send(i+1);
+   assert.notEqual(current.id,pair.id);
+   assert.deepEqual(current.frames??[],[]);
+   assert.ok(!current.ready);
+   await send(i+1,'leave');
+  }
+ }finally{await db.close()}
+});

@@ -32,7 +32,8 @@ begin
  if not exists(select 1 from private.runtime_settings where billing_environment='test' and not admissions_enabled)
  then return null; end if;
  select * into mine from private.theme_lobby where member_id=me and session_id=(auth.jwt()->>'session_id')::uuid
- and visit=p_visit and theme='zone' and expires_at>clock_timestamp();
+ and visit=p_visit and expires_at>clock_timestamp()
+ and theme in ('zone','music','nearby','culture','travel','astrology','sport','profession','random');
  if not found then return null; end if;
  if p_action='discover' then
   delete from private.device_checks where deadline<=clock_timestamp();
@@ -40,7 +41,7 @@ begin
    and mine.strong and exists(select 1 from auth.mfa_factors where user_id=me and status='verified') then
    if private.require_administrator()<>'admin' then return null;end if;
    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('device-check'),pg_catalog.hashtext(me::text));
-   select * into other from private.theme_lobby where theme='zone' and member_id<>me and capacity=mine.capacity
+   select * into other from private.theme_lobby where theme=mine.theme and member_id<>me and capacity=mine.capacity
     and table_no=mine.table_no and expires_at>clock_timestamp() limit 1;
    if not found or private.is_blocked(other.member_id) then return null; end if;
    delete from private.device_checks where owner_id=me and (host_visit<>mine.portrait_id or guest_visit<>other.portrait_id
@@ -69,13 +70,13 @@ begin
  join private.theme_lobby g on g.portrait_id=d.guest_visit
  join auth.sessions gs on gs.user_id=g.member_id and gs.id=g.session_id and (gs.not_after is null or gs.not_after>t)
  join public.profiles gp on gp.id=g.member_id and gp.status='active'
- where h.portrait_id=d.host_visit and h.member_id=d.owner_id and h.theme='zone' and h.strong and h.expires_at>t
+ where h.portrait_id=d.host_visit and h.member_id=d.owner_id and h.theme=mine.theme and h.strong and h.expires_at>t
  and exists(select 1 from auth.mfa_factors where user_id=h.member_id and status='verified')
- and not exists(select 1 from private.theme_lobby third where third.theme='zone' and third.capacity=h.capacity
+ and not exists(select 1 from private.theme_lobby third where third.theme=h.theme and third.capacity=h.capacity
   and third.table_no=h.table_no and third.expires_at>t and third.member_id not in (h.member_id,g.member_id))
- and g.theme='zone' and g.capacity=h.capacity and g.table_no=h.table_no and g.expires_at>t
+ and g.theme=h.theme and g.capacity=h.capacity and g.table_no=h.table_no and g.expires_at>t
  and (g.strong or not exists(select 1 from auth.mfa_factors where user_id=g.member_id and status='verified'))
- and private.radar_overlap(h.zone_hub,h.radar_km,g.zone_hub,g.radar_km)
+ and (h.theme<>'zone' or private.radar_overlap(h.zone_hub,h.radar_km,g.zone_hub,g.radar_km) is true)
  and not private.is_blocked(case when is_host then g.member_id else h.member_id end);
  if not found then delete from private.device_checks where ticket=p_ticket;return null;end if;
  if p_action='ready' then
@@ -139,4 +140,4 @@ begin
 end $$;
 revoke all on function private.discard_device_check() from public,anon,authenticated;
 create or replace trigger discard_device_check after delete or update of portrait_id on private.theme_lobby
-for each row when (old.theme='zone') execute function private.discard_device_check();
+for each row execute function private.discard_device_check();

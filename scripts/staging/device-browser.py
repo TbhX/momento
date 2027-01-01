@@ -9,6 +9,8 @@ from urllib.parse import urlparse
 
 base = 'http://127.0.0.1:8790'
 root = Path('pages-dist').resolve()
+theme = sys.argv[sys.argv.index('--theme')+1] if '--theme' in sys.argv else 'nearby'
+assert theme in ('music','culture','nearby','travel','astrology','sport','profession','random')
 
 
 def serve(route, index):
@@ -70,7 +72,14 @@ try:
                   setLocalDescription(d){this.localDescription=d}
                   setRemoteDescription(d){this.remoteDescription=d;this.connectionState='connected';this.onconnectionstatechange()}
                 }''')
-            page.goto(base+'/?salon=nearby#table-ronde')
+            page.goto(base+'/?salon='+theme+'#table-ronde')
+            if theme!='nearby':
+                page.get_by_role('button',name='Lancer la table',exact=True).click()
+                page.locator('.theme-lobby li').first.wait_for()
+                if not i:
+                    assert not page.is_visible('.zone-duet')
+                pages.append(page)
+                continue
             if '--circles' in sys.argv:
                 page.emulate_media(reduced_motion='reduce')
                 page.locator('.zone-tools select').first.select_option('2')
@@ -166,7 +175,7 @@ try:
             def action(p, name):
                 p.locator('.zone-duet').get_by_role('button',name=name,exact=True).click()
             for p in pages:
-                p.locator('.zone-heat:visible').first.wait_for()
+                if theme=='nearby':p.locator('.zone-heat:visible').first.wait_for()
                 action(p,'J’aime')
             for p in pages:
                 p.locator('.duet-screen.mutual').wait_for()

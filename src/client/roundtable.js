@@ -1343,7 +1343,9 @@ function renderThemeLobby(resume=null){
     if(zone){
      if(testing==='video'&&data.premium!==true)stopCheck();
      check.hidden=!!zone.circle;if(!testing)resetLabels();
-     if(!zone.circle&&zone.capacity&&!diagnostic&&window.MomentoDeviceCheck){
+    }
+    if(!zone||(!zone.circle&&zone.capacity)){
+     if(!diagnostic&&window.MomentoDeviceCheck){
       diagnostic=window.MomentoDeviceCheck(panel,visit,stopCheck,currentMember);
      }
      diagnostic?.refresh(names);

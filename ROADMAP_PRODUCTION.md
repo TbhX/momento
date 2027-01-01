@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 1er janvier 2027 — Appel privé dans les huit thèmes
+
+Le client et la fonction de signalisation ne se limitent plus aux zones de Proximité. Essai privé uniquement : deux comptes, administrateur vérifié en AAL2, environnement test, admissions fermées, accord de chaque appareil. Même thème, capacité et numéro ; recoupement des radars toujours nécessaire en zone. Les salons temporaires restent exclus. Une troisième présence interrompt l’essai et changer de table invalide le ticket. Aucun appel collectif ou ouverture publique.
+
+Preuves : rejeu local du delta sur déclarations et historique, isolation des thèmes, visites et formats ; deux fenêtres Chromium, audio simulé et raccrochage sur les huit thèmes. Musique : vidéo, titres, match, prolongation et passage simulés. Migration 29 appliquée, corps et déclencheur relus, historique aligné, tables protégées par RLS, accès directs refusés et catégories des advisors inchangées. Aucun compte de test hébergé. Prochaine vérification : appareils physiques sur le même Wi-Fi, OAuth Spotify et flux WebRTC réels.
+
 ## 1er janvier 2027 — Parcourir les sélections pendant un duo
 
 Le choix des titres et le bouton de partage sont séparés de la liste du partenaire. Une arrivée de titres ne déplace pas la sélection privée en cours. Aucun nouvel accès Spotify, droit média ou stockage. Tests locaux : filtre par titre ou artiste, retrait, sélection unique et désélection globale ; Chromium 390 et 1366 px, deux sessions avec appareils, transport et titres simulés. Les commandes d’appel restent visibles à 390 × 760. Restent à valider OAuth et l’échange direct sur appareils physiques avec comptes autorisés. Le partage reste réservé au duo privé en Proximité.

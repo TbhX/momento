@@ -83,3 +83,49 @@ for(const source of ['schemas','migrations'])test('owner device check · '+sourc
   assert.equal(await scalar(db,'select count(*)::int from public.encounters'),0);
  }finally{await db.close()}
 });
+
+for(const source of ['schemas','migrations'])test('private calls are isolated by theme, capacity, number and visit · '+source,async()=>{
+ const db=await createSupabaseFixture(source);
+ try{
+  const delta=await readFile('supabase/migrations/20270101192124_private_theme_calls.sql','utf8');
+  await db.exec(delta);await db.exec(delta);
+  for(const [i,user] of [A,B,C].entries()){
+   await db.query('insert into auth.users(id) values($1)',[user]);
+   await db.query('insert into auth.sessions(id,user_id) values($1,$1)',[user]);
+   await db.query("insert into public.profiles(id,display_name,age,city,terms_version,privacy_version) values($1,$2,28,'Paris','test','test')",[user,['Lou','Ali','Camille'][i]]);
+  }
+  await db.query("insert into private.admin_roles(user_id,role) values($1,'admin')",[A]);
+  await db.query("insert into auth.mfa_factors(id,user_id,status) values($1,$1,'verified')",[A]);
+  let ticket=null;const signal='Q'.repeat(70);
+  const call=(user,action,value=null,visit=user)=>db.transaction(async tx=>{await actor(tx,user,user===A?'aal2':'aal1');return rpc(tx,'device_check',[action,visit,action==='discover'?null:ticket,value])});
+  const join=(user,theme,capacity=20)=>db.transaction(async tx=>{
+   await actor(tx,user,user===A?'aal2':'aal1');
+   return rpc(tx,'theme_tables_action',[theme,'join',user,capacity,0]);
+  });
+  await join(B,'music');await join(C,'music');
+  assert.equal(await call(B,'discover'),null);
+  await join(A,'travel');assert.equal(await call(A,'discover'),null);
+  await join(C,'sport',100);
+  await join(B,'travel',50);assert.equal(await call(A,'discover'),null);
+  await join(B,'travel');
+  await db.query('update private.theme_lobby set table_no=2 where member_id=$1',[B]);
+  assert.equal(await call(A,'discover'),null);
+  for(const theme of ['music','travel','astrology','culture','nearby','profession','sport','random']){
+   await join(A,theme);await join(B,theme);
+   ticket=(await call(A,'discover')).ticket;
+   await call(A,'ready','video');
+   assert.equal((await call(B,'discover')).ticket,ticket);
+   assert.equal((await call(B,'ready',theme==='music'?'video':'audio')).mode,theme==='music'?'video':'audio');
+   await call(A,'offer',signal);
+   assert.equal((await call(B,'state')).signal,signal);
+   await join(B,theme==='music'?'culture':'music');
+   assert.equal(await scalar(db,'select count(*)::int from private.device_checks'),0);
+   assert.equal(await call(A,'state'),null);
+  }
+  await join(A,'music');await join(B,'music');
+  ticket=(await call(A,'discover')).ticket;
+  await join(C,'music');
+  assert.equal(await call(A,'state'),null);
+  assert.equal(await scalar(db,'select count(*)::int from public.encounters'),0);
+ }finally{await db.close()}
+});

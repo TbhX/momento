@@ -182,7 +182,8 @@ window.MomentoDeviceCheck=function(panel,visit,stopPreview,current){
   if(performance.now()>=s.until)return fail(s,'Invitation expirée.');
   if(!window.RTCPeerConnection)return fail(s,'WebRTC indisponible sur ce navigateur.');
   s.choice=choice;stopPreview();
-  panel.querySelector('.zone-members').open=false;
+  const members=panel.querySelector('.zone-members');
+  if(members)members.open=false;
   controls(s);label.textContent='Autorisez vos appareils…';
   try{
    const stream=await MomentoMedia.acquire(choice==='video'?'av':'audio');

@@ -174,13 +174,19 @@ try:
             for p in pages:
                 p.locator('.duet-music summary').click()
                 action(p,'Voir mes 20 derniers titres aimés')
-                p.locator('.duet-music button').filter(has_text='Partager avec').click()
+                p.locator('.duet-music [data-share]').click()
                 p.wait_for_function('!!localMusic.last')
             for p,partner in [(a,b),(b,a)]:
                 p.evaluate('value=>localMusic.onmessage({data:value})',partner.evaluate('localMusic.last'))
                 assert p.locator('.duet-library section a').count()==20
                 assert p.locator('.duet-library section span').last.inner_text()=='Artiste en commun'
                 assert p.locator('.duet-library section span').first.inner_text()=='Titre en commun'
+                p.locator('.music-switch button').nth(1).click()
+                assert p.locator('.duet-library section a:visible').count()==20
+                p.locator('.music-switch button').last.click()
+                assert p.locator('[data-share]').is_visible()
+                p.locator('.music-switch button').first.click()
+                assert p.locator('.zone-duet').evaluate('el=>el.scrollHeight<=el.clientHeight+1')
                 assert p.locator('.duet-library').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
                 p.locator('.duet-music summary').click()
             action(a,'Proposer 3 min · Essai sans débit')

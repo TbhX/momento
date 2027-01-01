@@ -1,5 +1,7 @@
 # Momento — parcours visiteur et membre
 
+Point 07 · 1er janvier 2027 — Dans le duo privé, le volet Spotify donne la priorité aux morceaux reçus. Le prénom ouvre la liste complète, « En commun » isole les morceaux identiques et ceux d’un artiste commun, « Moi » prépare le partage. Le compteur de titres communs exclut les correspondances par artiste seul. Tout décocher puis choisir un morceau reste possible sans envoi automatique.
+
 Point 07 · 31 décembre 2026 — Spotify. Connexion avant le duo dans Musique ou À proximité → Options. Dans l’appel privé compatible : Spotify → voir mes titres → décocher ce qui doit rester privé → partager. La sélection du partenaire est lisible sans connecter son propre Spotify. Une fois les deux sélections partagées, priorité aux titres identiques, puis aux artistes communs. Retrait dans l’appel et déconnexion dans la préparation.
 
 Point 07 · 31 décembre 2026 — Huit ambiances à table. Trois idées de conversation par salon, à choisir ou désélectionner sans envoi. En Proximité, elles restent dans Options après les réglages pour laisser la carte libre. Pendant la démo, « Autre question » relance la discussion sans quitter le tour.

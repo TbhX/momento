@@ -65,10 +65,43 @@ window.MomentoDuetMusic=(()=>{
  function mount(box,channel,pair,peer,active){
   const panel=document.createElement('details');
   panel.className='duet-music';panel.hidden=true;
-  panel.innerHTML='<summary>Spotify · Nos titres</summary><div class="duet-library"><section></section><output></output><button type="button" class="secondary">Voir mes 20 derniers titres aimés</button><fieldset hidden><legend>Ma sélection privée</legend></fieldset><button type="button" class="secondary" hidden></button></div>';
+  panel.innerHTML=`<summary>Spotify · Nos titres</summary>
+   <div class="duet-library">
+    <div class="music-switch" role="group" aria-label="Sélections Spotify" hidden>
+     <button type="button"></button><button type="button">En commun</button><button type="button">Moi</button>
+    </div>
+    <section hidden></section>
+    <div class="music-own">
+     <button type="button" class="secondary" data-load>Voir mes 20 derniers titres aimés</button>
+     <div class="music-selection" hidden>
+      <button type="button" data-all></button>
+      <button type="button" class="secondary" data-share></button>
+     </div>
+     <fieldset hidden><legend>Ma sélection privée</legend></fieldset>
+    </div>
+    <output></output>
+   </div>`;
   box.querySelector('.duet-screen').after(panel);
-  const [load,send]=panel.querySelectorAll('button'),list=panel.querySelector('fieldset');
+  const load=panel.querySelector('[data-load]'),send=panel.querySelector('[data-share]'),list=panel.querySelector('fieldset');
   const summary=panel.firstElementChild,other=panel.querySelector('section'),note=panel.querySelector('output');
+  const own=panel.querySelector('.music-own'),all=panel.querySelector('[data-all]'),nav=panel.querySelector('.music-switch');
+  const [partner,common,self]=nav.children;
+  partner.textContent=peer;
+  let view=self;
+  function show(button){
+   view=button;
+   for(const item of nav.children)item.setAttribute('aria-pressed',String(item===button));
+   own.hidden=button!==self;
+   other.hidden=!own.hidden;
+   note.hidden=own.hidden;
+   for(const link of other.querySelectorAll('a'))link.hidden=button===common&&!link.querySelector('span');
+   other.scrollTop=0;
+   nav.parentElement.scrollTop=0;
+  }
+  for(const item of nav.children)item.onclick=()=>show(item);
+  panel.ontoggle=()=>{
+   if(panel.open&&theirs.length)show(partner);
+  };
   const controller=new AbortController(),signal=controller.signal;
   let mine=[],theirs=[],shared=[],sequence=0,received=0;
   const live=()=>!signal.aborted&&active()&&channel.readyState==='open';
@@ -80,13 +113,15 @@ window.MomentoDuetMusic=(()=>{
   }
   function render(){
    other.replaceChildren();
+   nav.hidden=!theirs.length;
    summary.textContent=theirs.length?'Spotify · '+peer+' · '+theirs.length:'Spotify · Nos titres';
-   if(!theirs.length)return;
-   const heading=document.createElement('b');
-   heading.textContent='Titres de '+peer+' sur Spotify';
-   other.append(heading);
+   if(!theirs.length){show(self);return}
    const ranked=rank(theirs,shared);
-   if(ranked[0].score)summary.textContent+=ranked[0].score===2?' · Titre en commun':' · Artiste en commun';
+   const titles=ranked.filter(item=>item.score===2).length;
+   const matches=ranked.filter(item=>item.score>0).length;
+   common.hidden=!matches;
+   if(titles)summary.textContent='Spotify · '+peer+' · '+titles+(titles===1?' titre commun':' titres communs');
+   else if(matches)summary.textContent+=' · Artiste en commun';
    for(const {track,score} of ranked){
     const a=row(track);
     if(score){
@@ -96,15 +131,23 @@ window.MomentoDuetMusic=(()=>{
     }
     other.append(a);
    }
+   show(view===common&&!matches?partner:view);
   }
   function selection(){
    return mine.filter((_,i)=>list.elements[i].checked);
   }
   function sync(){
    const count=selection().length;
+   all.textContent=count===mine.length?'Tout décocher':'Tout cocher';
    send.disabled=!count;
-   send.textContent='Partager avec '+peer+' · '+count;
+   send.setAttribute('aria-label','Partager avec '+peer+' · '+count);
+   send.textContent='Partager · '+count;
   }
+  all.onclick=()=>{
+   const select=selection().length!==mine.length;
+   for(const check of list.elements)check.checked=select;
+   sync();
+  };
   load.onclick=async()=>{
    if(!live())return;
    load.disabled=true;note.textContent='Chargement…';
@@ -113,14 +156,16 @@ window.MomentoDuetMusic=(()=>{
     if(!live())return;
     mine=items.slice(0,20);
     if(!mine.length){note.textContent='Aucun titre aimé disponible.';return}
-    load.hidden=true;list.hidden=send.hidden=false;
+    load.hidden=true;list.hidden=send.parentElement.hidden=false;
     for(const t of mine){
      const label=document.createElement('label'),check=document.createElement('input');
      check.type='checkbox';check.checked=true;check.onchange=sync;
-     label.append(check,row(t));list.append(label);
+     const title=document.createElement('span');
+     title.textContent=t.name+(t.artists?' · '+t.artists:'');
+     label.append(check,title);list.append(label);
     }
     sync();
-    note.textContent='Décochez les titres à garder privés. Seuls les choix partagés seront comparés pour cet appel.';
+    note.textContent='Seuls les titres cochés seront partagés avec '+peer+' pour cet appel.';
    }catch(error){
     if(live())note.textContent=error.message==='spotify_reconnect'?'Avant l’appel, ouvrez Options → Spotify pour vous connecter.':'Titres indisponibles. Réessayez.';
    }finally{load.disabled=false}
@@ -129,34 +174,40 @@ window.MomentoDuetMusic=(()=>{
    if(!live()||send.disabled)return;
    if(shared.length){
     try{channel.send('withdraw')}catch{channel.close();return}
-    shared=[];render();list.hidden=list.disabled=false;sync();
+    shared=[];render();all.hidden=list.hidden=list.disabled=false;sync();
     note.textContent='Demande de retrait envoyée.';return;
    }
    const ids=selection().map(t=>t.id);
    if(!ids.length)return;
-   send.disabled=list.disabled=true;
+   all.disabled=send.disabled=list.disabled=true;
    try{
     const {value,items}=await request('share',{...pair,ids},signal);
     if(!live())return;
     channel.send(value);
-    shared=items;render();list.hidden=true;
+    shared=items;render();list.hidden=all.hidden=true;
+    if(theirs.length)show(partner);
+    send.removeAttribute('aria-label');
     send.textContent='Retirer ma sélection';note.textContent='Sélection envoyée pour cet appel.';
    }catch{
     if(live()){note.textContent='Envoi impossible. Vérifiez votre accès Spotify.';list.disabled=false}
-   }finally{send.disabled=false}
+   }finally{all.disabled=send.disabled=false}
   };
   channel.onopen=()=>{if(live())panel.hidden=false};
   channel.onmessage=async({data})=>{
    if(!live())return;
    if(typeof data!=='string'||data.length>63000||++received>40){channel.close();return}
    const token=++sequence;
+   const previous=view;
    theirs=[];render();
    if(data==='withdraw')return;
    if(!/^[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]+$/.test(data)){channel.close();return}
    try{
     const {items}=await request('receive',{...pair,value:data},signal);
     if(!live()||sequence!==token)return;
-    theirs=items;render();
+    theirs=items;
+    // Do not move a member who is still picking their own tracks.
+    if(previous!==self||!mine.length||shared.length)view=partner;
+    render();
    }catch{if(live()&&token===sequence)note.textContent='Sélection indisponible.'}
   };
   function destroy(){

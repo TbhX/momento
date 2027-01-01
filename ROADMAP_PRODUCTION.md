@@ -1,5 +1,9 @@
 # Momento — travaux de production
 
+## 1er janvier 2027 — Parcourir les sélections pendant un duo
+
+Le choix des titres et le bouton de partage sont séparés de la liste du partenaire. Une arrivée de titres ne déplace pas la sélection privée en cours. Aucun nouvel accès Spotify, droit média ou stockage. Tests locaux : filtre par titre ou artiste, retrait, sélection unique et désélection globale ; Chromium 390 et 1366 px, deux sessions avec appareils, transport et titres simulés. Les commandes d’appel restent visibles à 390 × 760. Restent à valider OAuth et l’échange direct sur appareils physiques avec comptes autorisés. Le partage reste réservé au duo privé en Proximité.
+
 ## 31 décembre 2026 — Sélections Spotify du duo privé
 
 Le salon Musique permet la connexion, sans transformer la répétition en appel. L’échange est réservé au test privé à deux en zone Proximité. Le canal négocié unique transporte une sélection chiffrée ou son retrait ; les canaux entrants non sollicités sont fermés. Contrôle du ticket, des visites et du rôle opposé via la session membre à chaque partage et réception. Validité de l’enveloppe : 30 secondes. Le serveur relit les 20 titres aimés et refuse une sélection devenue invalide. Aucun audio, jeton ou champ libre transmis au partenaire. Pas de stockage permanent, de score ni de modification des rotations. Les choix confirmés sont comparés en mémoire par identifiant de morceau ou d’artiste. Un retrait ne peut effacer une copie faite par le destinataire.

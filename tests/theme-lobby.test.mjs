@@ -26,6 +26,23 @@ for(const source of ['schemas','migrations'])test('theme presence, independent a
   assert.deepEqual((await send(A,'renew')).names,['Ali']);
   for(const action of ['hello','wave','coffee','welcome','clear','custom'])await assert.rejects(send(A,action),/invalid_request/);
   assert.equal((await send(B,'renew')).greetings,undefined);
+  const pick=(user,theme,picks,action='join',visit=user)=>db.transaction(async tx=>{
+   await actor(tx,user);return rpc(tx,'theme_picks_action',[theme,action,visit,20,0,picks]);
+  });
+  assert.equal(await scalar(db,"select has_function_privilege('anon','public.theme_picks_action(text,text,uuid,int,int,text[])','execute')"),false);
+  for(const [theme,mine,theirs] of [['culture',['c2'],['c2','c23']],['travel',['vFR'],['nFR']],['astrology',['a7'],['a11']],['sport',['s99'],['p99']],['profession',['j15','in:lou-test'],['j2']]]){
+   assert.deepEqual((await pick(A,theme,mine)).picks,[]);
+   assert.deepEqual((await pick(B,theme,theirs)).picks,[mine]);
+   assert.deepEqual((await pick(A,theme,[],'renew')).picks,[theirs]);
+   assert.deepEqual((await pick(B,theme,theirs,'renew')).picks,[[]]);
+   assert.equal((await pick(B,theme,[],'renew',A)).active,false);
+  }
+  for(const [theme,tags] of [['travel',['vZZ']],['culture',['c24']],['sport',['s1','s1']],['astrology',['a2','a3']],['profession',['in:../../evil']],['music',['in:lou-test']]])
+   await assert.rejects(pick(A,theme,tags),/invalid_request/);
+  await db.query('insert into public.blocks(actor_id,target_id) values($1,$2)',[B,A]);
+  assert.deepEqual((await pick(A,'profession',[],'renew')).picks,[]);
+  await db.exec('delete from public.blocks');
+  await send(A,'join');await send(B,'join');
   const path=B+'/avatar-'+id(99)+'.jpg';
   await db.query("insert into public.profile_media(user_id,kind,object_path) values($1,'avatar',$2)",[B,path]);
   const portrait=key=>db.transaction(async tx=>{await actor(tx,A);return rpc(tx,'theme_portrait_path',[key])});
@@ -157,5 +174,7 @@ test('lobby accepts only a same-origin action without account selectors',async()
  await assert.rejects(send({...zone,radius:50}));
  await assert.rejects(send({...zone,latitude:42}));
  assert.equal((await (await send(zone)).json()).name,'radar_action');
+ await assert.rejects(send({...body,picks:['https://example.com']}));
+ assert.equal((await (await send({...body,picks:['m1']})).json()).name,'theme_picks_action');
  assert.deepEqual(await (await send(body)).json(),{name:'theme_tables_action',args:{p_theme:'music',p_action:'join',p_visit:A,p_capacity:20,p_number:0}});
 });

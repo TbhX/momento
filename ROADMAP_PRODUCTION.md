@@ -1,5 +1,15 @@
 # Momento — travaux de production
 
+## 2 janvier 2027 — Affinités à la table des membres
+
+Les choix sont facultatifs, partagés avec les membres visibles de la table au prochain renouvellement, sans enregistrement dans le profil. Filtre immédiat sur la liste reçue, sans déplacer de membre ni transformer un groupe en binôme autorisé. Un changement de choix n’interrompt pas un appel en cours. Les présences périmées ne sont plus visibles ; le nettoyage physique suit celui des visites.
+
+Culture : 24 œuvres et quatre catégories. Voyages : 249 pays et territoires, envies, visites et recherche de conseils. Astro : 12 signes, pourcentages ludiques et seuil de 80 %. Sport : 100 disciplines, pratique et découverte. Univers pro : 16 secteurs et partage explicite d’un lien LinkedIn déclaré, non vérifié. Musique : styles et sorties en complément du volet Spotify. Hasard : tirage parmi sept thèmes avant entrée. Proximité : carte conservée.
+
+Delta déclaratif rejoué deux fois sur chaque base PGlite isolée, puis migration 30 appliquée et historique aligné. Contrôle distant : RLS, aucune lecture directe membre, wrapper refusé aux anonymes, autorisé aux membres ; admissions, publication et prolongations publiques fermées. Advisors sécurité inchangés. Aucun compte de test hébergé.
+
+Chromium local, deux contextes et base isolée : sélections à 390 × 760 et bureau, filtres, invitation pro et tirage ; appels audio simulés dans les huit salons, raccrochage et arrêt des pistes. Reste à valider avec deux appareils physiques, notamment le clavier mobile, le rendu des drapeaux et le renouvellement des choix sur réseau lent. Aucun essai Spotify réel ni changement des droits d’appel.
+
 ## 2 janvier 2027 — Huit activités à voix haute dans le duo privé
 
 La face cachée (Musique), Une heure à deux (Proximité), Moteur, action ! (Culture), Escale mystère (Voyages), Entre les étoiles (Astro), Chacun son tempo (Sport), Après le boulot (Univers pro) et Le duo improbable (Au hasard). L’interface choisit la consigne à partir du rôle existant dans l’appel. Les deux personnes s’accordent oralement sur le numéro ; le choix reste local et disparaît à la sortie. Aucun nouveau canal, suivi ou droit média.

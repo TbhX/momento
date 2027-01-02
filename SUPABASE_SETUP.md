@@ -1,5 +1,7 @@
 # Supabase dans Momento
 
+Migration 30 : 20270102102607_theme_picks appliquée et archivée. Ne pas rejouer. Choix facultatifs liés à la présence dans private.theme_lobby, sans historique de goûts. Le wrapper public.theme_picks_action est INVOKER, l’implémentation privée vérifie les clés et conserve les contrôles de session, blocage et table. L’ancien contrat reste utilisable sans choix.
+
 Migration 29 : 20270101192124_private_theme_calls appliquée et archivée. Ne pas rejouer. Essai privé existant limité aux deux visites de la même table thématique, contrôles administrateur et MFA conservés. Les salons locaux temporaires ne sont pas inclus.
 
 Migration 27 : 20261229085346_local_map_circles appliquée et archivée. Ne pas rejouer. Salons locaux temporaires, sans ouverture des admissions, des ventes ou des médias.

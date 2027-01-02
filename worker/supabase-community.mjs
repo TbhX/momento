@@ -77,11 +77,19 @@ export async function supabaseCommunityAPI(request,env,{context,origin,readJSON}
    }
    return Response.json(await rpc(context.supabase,'radar_action',{p_action:body.action,p_visit:identifier(body.visit),p_hub:body.hub,p_radius:body.radius}));
   }
-  if(!body||Object.keys(body).some(k=>!['theme','action','visit','capacity','number'].includes(k))||!['join','renew','leave','list'].includes(body.action)||
+  if(!body||Object.keys(body).some(k=>!['theme','action','visit','capacity','number','picks'].includes(k))||!['join','renew','leave','list'].includes(body.action)||
    !['music','nearby','culture','travel','astrology','sport','profession','random'].includes(body.theme))throw accountFailure('invalid_request',400);
   const {capacity=20,number=0}=body;
   if(![20,50,100].includes(capacity)||!Number.isInteger(number)||number<0||number>2147483647)throw accountFailure('invalid_request',400);
-  return Response.json(await rpc(context.supabase,'theme_tables_action',{p_theme:body.theme,p_action:body.action,p_visit:identifier(body.visit),p_capacity:capacity,p_number:number}));
+  const args={p_theme:body.theme,p_action:body.action,p_visit:identifier(body.visit),p_capacity:capacity,p_number:number};
+  if(Object.hasOwn(body,'picks')){
+   const {picks}=body;
+   if(!['join','renew'].includes(body.action)||!Array.isArray(picks)||picks.length>24||
+    picks.some(k=>typeof k!=='string'||k.length>103||!/^(?:[a-z][0-9]{1,2}|[nv][A-Z]{2}|in:[a-zA-Z0-9][a-zA-Z0-9-]{2,99})$/.test(k)))
+    throw accountFailure('invalid_request',400);
+   return Response.json(await rpc(context.supabase,'theme_picks_action',{...args,p_picks:picks}));
+  }
+  return Response.json(await rpc(context.supabase,'theme_tables_action',args));
  }
  if(path==='/community/seats'){
   if(request.method!=='GET')throw accountFailure('method_not_allowed',405);

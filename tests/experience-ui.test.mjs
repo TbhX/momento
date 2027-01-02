@@ -1679,7 +1679,7 @@ test('email sign-in resumes the requested theme without a home detour or early p
 });
 
 test('Spotify popup targets the existing picker and ignores a late return after navigation',async()=>{
- const v=await experience(true,{},false,'?salon=music#table-ronde'),{window:w,document:d}=v;d.querySelector('[data-try-demo]').click();
+ const v=await experience(true,{},false,'?salon=music#table-ronde'),{window:w,document:d}=v;w.tableDemoOpen('music');
  try{
   let channel,popup,likes=0;
   w.BroadcastChannel=class{
@@ -1716,7 +1716,7 @@ test('Spotify popup targets the existing picker and ignores a late return after 
 });
 
 test('a blocked Spotify popup uses the normal redirect and no window identifier',async()=>{
- const v=await experience(true,{},false,'?salon=music#table-ronde'),{window:w,document:d}=v;d.querySelector('[data-try-demo]').click();
+ const v=await experience(true,{},false,'?salon=music#table-ronde'),{window:w,document:d}=v;w.tableDemoOpen('music');
  try{
   let external,headers;
   w.BroadcastChannel=class{close(){}};w.open=()=>null;
@@ -1728,7 +1728,7 @@ test('a blocked Spotify popup uses the normal redirect and no window identifier'
 });
 
 test('Momento favorites prioritize shared titles before choosing audio and reserve names for Premium',async()=>{
- const v=await experience(true,{},false,'?salon=music#table-ronde'),{window:w,document:d}=v;d.querySelector('[data-try-demo]').click();
+ const v=await experience(true,{},false,'?salon=music#table-ronde'),{window:w,document:d}=v;w.tableDemoOpen('music');
  try{
   w.pauseCallClock();w.tableFilter('all');
   d.querySelector('[data-pick-favorites]').click();
@@ -1767,7 +1767,7 @@ test('Momento favorites prioritize shared titles before choosing audio and reser
 });
 
 test('music consent is independent, a cancelled edit is ignored and clearing removes all affinities',async()=>{
- const v=await experience(true,{},false,'?salon=music#table-ronde'),{window:w,document:d}=v;d.querySelector('[data-try-demo]').click();
+ const v=await experience(true,{},false,'?salon=music#table-ronde'),{window:w,document:d}=v;w.tableDemoOpen('music');
  try{
   w.pauseCallClock();w.tableFilter('all');w.setCallPremium(true);w.elapseCall(1);
   const open=()=>d.querySelector('[data-pick-favorites]').click();
@@ -1788,7 +1788,7 @@ test('music consent is independent, a cancelled edit is ignored and clearing rem
 });
 
 test('a local music file is only attached during a duo and released after the exit review',async()=>{
- const v=await experience(true,{},false,'?salon=music#table-ronde'),{window:w,document:d}=v;d.querySelector('[data-try-demo]').click();
+ const v=await experience(true,{},false,'?salon=music#table-ronde'),{window:w,document:d}=v;w.tableDemoOpen('music');
  try{
   w.pauseCallClock();w.tableFilter('all');
   const input=d.querySelector('[data-song-file]'),urls=[],paused=[];
@@ -2358,7 +2358,7 @@ test('empty member lobby starts solo and can restart after expiry without changi
  }finally{v.dom.window.close()}
 });
 
-test('member table keeps the live visit until explicit switch to the full rehearsal',async()=>{
+test('member table only offers real participants and leaves explicitly',async()=>{
  const v=await experience(true,{},false,'?salon=travel#table-ronde');
  try{
   const {window:w,document:d}=v,actions=[];
@@ -2366,18 +2366,11 @@ test('member table keeps the live visit until explicit switch to the full rehear
   w.api=async(path,body)=>{actions.push(body.action);return {active:true,names:['Ali'],number:1,capacity:50,premium:false}};
   d.querySelector('.theme-lobby .primary').click();
   await new Promise(r=>setImmediate(r));
-  d.querySelector('[data-try-demo]').click();
-  d.querySelector('[data-trial-cancel]').click();
+  assert.equal(d.querySelector('[data-try-demo],.roundtable-demo'),null);
   assert.deepEqual(actions,['join']);
-  assert.ok(d.querySelector('.theme-lobby'));
-  d.querySelector('[data-try-demo]').click();
-  d.querySelector('[data-trial-start]').click();
+  assert.match(d.querySelector('.theme-lobby ul').textContent,/Ali/);
+  d.querySelector('.theme-lobby > button.text-button').click();
   assert.deepEqual(actions,['join','leave']);
-  assert.equal(d.querySelector('.theme-lobby'),null);
-  assert.equal(d.querySelector('.roundtable-demo').dataset.roomCapacity,'50');
-  assert.ok(d.querySelector('#tableExtend'));
-  assert.ok(d.querySelector('.table-quick-actions'));
-  assert.ok(d.querySelector('.table-device-preparation'));
  }finally{v.dom.window.close()}
 });
 
@@ -2509,4 +2502,24 @@ test('Stripe sandbox stays in admin and waits for signed server confirmation',as
   assert.match(d.querySelector('.sandbox-checkout').textContent,/Test confirmé/);
   assert.equal(destroyed,1);assert.equal(starts,1);assert.equal(w.location.href,url);
  }finally{v.dom.window.close()}
+});
+
+test('visit walls filter actual seats and keep the original portrait and visit',async()=>{
+ for(const [theme,k,peer] of [['culture','c2','c2'],['travel','nJP','vJP'],['sport','s0','s0'],['astrology','a7','a11'],['profession','j0','j0']]){
+  const v=await experience(true,{},false,'?salon='+theme+'#table-ronde');
+  try{
+   const {document:d,window:w}=v;
+   const picks=[],key='00000000-0000-4000-8000-000000000022';
+   w.api=async(path,body)=>{if(body.action==='join')picks.push(...body.picks);return {active:true,names:['Ali','Lou'],number:1,capacity:20,picks:[[],[peer]],premium:true,portraits:[null,key]}};
+   const items=d.querySelectorAll('.wall-grid button');
+   if(theme==='travel')assert.equal(items.length,249);
+   items[theme==='travel'?7:Number(k.slice(1))].click();
+   d.querySelector('.theme-lobby .primary').click();await new Promise(r=>setImmediate(r));
+   assert.deepEqual(picks,[k]);
+   const f=d.querySelector('.wall-filter select');f.value=theme==='travel'?'guide':'match';f.onchange();
+   const seats=d.querySelectorAll('.theme-lobby li');assert.equal(seats.length,2);
+   assert.match(seats[1].textContent,/Lou/);assert.match(seats[1].textContent,/Voir la photo/);
+   f.value='all';f.onchange();assert.equal(d.querySelectorAll('.theme-lobby li').length,3);
+  }finally{v.dom.window.close()}
+ }
 });

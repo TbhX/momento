@@ -173,7 +173,7 @@
   });
   return card;
  }
- function tiles(action,selected='',items=catalog){return `<div class="theme-tiles" aria-label="Thèmes des tables rondes">${items.map(t=>`<button type="button" class="theme-tile theme-${t.slug}" data-theme="${t.slug}" aria-pressed="${t.slug===selected}" data-tip="${escape(t.description)}"><span class="vibe-cover">${action==='homeThemeOpen'?barIllustration(t.slug):landscape(t.slug)}</span><span class="vibe-heading"><strong>${escape(t.label)}</strong><small>${escape(signatures[t.slug][0])}</small></span><span class="theme-tile-arrow" aria-hidden="true">↗</span></button>`).join('')}</div>`}
+ function tiles(action,selected='',items=catalog){return `<div class="theme-tiles" aria-label="Thèmes des tables rondes">${items.map(t=>`<button type="button" class="theme-tile theme-${t.slug}" data-theme="${t.slug}" aria-pressed="${t.slug===selected}" data-tip="${escape(t.description)}"><span class="vibe-cover">${barIllustration(t.slug)}</span><span class="vibe-heading"><strong>${escape(t.label)}</strong><small>${escape(signatures[t.slug][0])}</small></span><span class="theme-tile-arrow" aria-hidden="true">↗</span></button>`).join('')}</div>`}
  function bindTiles(host,listener){
   if(!host||typeof listener!=='function')return;
   host.querySelectorAll('.theme-tiles [data-theme]').forEach(button=>{
@@ -737,7 +737,151 @@
  const panel=document.createElement('details');panel.className='room-connections';panel.innerHTML=`<summary>${badge(t.slug)}<span>${escape(a.name)}<small>Un point commun, un premier bonjour</small></span></summary><div class="room-connections-body"><p>Le thème ouvre la conversation. Vos envies et votre accord restent essentiels ; aucune affinité amoureuse n’est garantie.</p><blockquote aria-live="polite"></blockquote><button type="button" class="secondary">${icon('refresh')} Une autre question</button><p class="room-date-idea">${escape(a.date)}</p>${a.link?`<a href="${a.link[1]}" target="_blank" rel="noopener noreferrer">${escape(a.link[0])} ↗<small>Site externe · nouvel onglet</small></a>`:''}<small>Questions à partager oralement, sans enregistrement ni envoi automatique.</small></div>`;
  let questions=shuffle(a.questions),index=0;const quote=panel.querySelector('blockquote');quote.textContent=questions[0];panel.querySelector('button').addEventListener('click',()=>{index=(index+1)%questions.length;quote.textContent=questions[index]});host.append(panel);anchorPanel(panel);return panel;
  }
- let selected='music';const api={duetGame,spotifyWindow,conversationCard,spotifyTrackCard,stopSpotifyPlayers,landscape,badge,signatureHeading,astroAllows,astroScore,zodiacPair,themeAllows,affinityLabel,themeMoment,catalog:Object.freeze(catalog),get,icon,hint,tiles,bindTiles,ambiance,mount,shuffle,cleanPreferences,mountPreferences,selected:()=>selected,select:slug=>{if(catalog.some(t=>t.slug===slug))selected=slug}};
+ // Stable keys shared with the visit RPC. Append only; never renumber.
+ const sports='Marche|Course à pied|Vélo|Natation|Danse|Yoga|Musculation|Football|Basket|Tennis|Padel|Escalade|Boxe|Arts martiaux|Randonnée|Ski|Trail|Marathon|Athlétisme|Triathlon|Cyclisme sur route|VTT|BMX|Roller|Skateboard|Parkour|Gymnastique|Pilates|Fitness|CrossFit|Haltérophilie|Calisthenics|Stretching|Zumba|Salsa|Bachata|Hip-hop|Danse classique|Danse contemporaine|Badminton|Squash|Tennis de table|Pickleball|Volley-ball|Beach-volley|Handball|Rugby|Futsal|Football américain|Baseball|Softball|Cricket|Hockey sur gazon|Hockey sur glace|Ultimate|Water-polo|Surf|Bodyboard|Paddle|Planche à voile|Kitesurf|Voile|Kayak|Canoë|Aviron|Plongée|Apnée|Aquagym|Natation artistique|Équitation|Golf|Escrime|Tir à l’arc|Pétanque|Bowling|Billard|Judo|Karaté|Taekwondo|Aïkido|Jiu-jitsu brésilien|MMA|Muay-thaï|Kick-boxing|Lutte|Capoeira|Tai-chi|Snowboard|Ski de fond|Patinage|Alpinisme|Spéléologie|Canyoning|Parapente|Karting|Motocross|Course d’orientation|Boccia|Basket fauteuil|Handbike'.split('|');
+ const works=[
+  ['Films','Amélie Poulain','Interstellar','Parasite','La Haine','Le Voyage de Chihiro','Intouchables'],
+  ['Livres','Le Petit Prince','Dune','L’Étranger','Orgueil et Préjugés','Bel-Ami','Le Comte de Monte-Cristo'],
+  ['Art','La Nuit étoilée','Les Nymphéas','Le Cri','Guernica','La Grande Vague','Le Baiser'],
+  ['Séries','Dark','The Bear','Arcane','Friends','Lupin','Severance']
+ ];
+ const sectors='Création & design|Numérique|Santé|Éducation|Commerce|Médias|Finance|Droit|Tourisme|Artisanat|Industrie|Écologie|Sport|Service public|Associatif|Recherche'.split('|');
+ function visitWall(slug,redraw){
+  const config={
+   travel:['Mon passeport','nv',countries.map(x=>x.name),['Prochaine destination','Déjà visité']],
+   astrology:['Mon signe','a',signs],profession:['Mon univers pro','j',sectors],
+   sport:['Mon terrain de jeu','sp',sports,['Je pratique','J’aimerais essayer']],
+   culture:['Mon mur de favoris','c',works.flatMap(x=>x.slice(1))],
+   music:['Mes styles et sorties','m',preferenceFields.music.flatMap(x=>x[1])],
+   random:['Une surprise à deux','r',preferenceFields.random[0][1]]
+  }[slug];
+  if(!config)return null;
+  const [title,prefixes,labels,modes]=config;
+  const travel=slug==='travel',astro=slug==='astrology',sport=slug==='sport',culture=slug==='culture';
+  const limit=astro?1:travel?24:8,chosen=new Set(),lookup=new Map();
+  const key=(i,m=0)=>prefixes[m]+(travel?countries[i].code:i);
+  labels.forEach((name,i)=>[...prefixes].forEach((_,m)=>lookup.set(key(i,m),{i,m,name})));
+  const el=document.createElement('details');
+  el.className='visit-wall';
+  el.innerHTML='<summary>'+barIllustration(slug)+'<strong>'+title+'</strong><span></span></summary>'+
+    '<small>Vos choix sont visibles par les membres de cette table pendant votre visite.'+(astro?' Score ludique, sans valeur prédictive.':'')+'</small>'+
+    '<div class="wall-tabs"></div><div class="wall-grid"></div><div class="wall-end"><small aria-live="polite"></small><button type="button">Terminé</button></div>';
+  const grid=el.querySelector('.wall-grid'),tabs=el.querySelector('.wall-tabs'),end=el.querySelector('.wall-end');
+  const summary=el.querySelector('summary span'),info=end.querySelector('small');
+  end.querySelector('button').onclick=()=>{el.open=false;el.querySelector('summary').focus()};
+  const filter=document.createElement('div');filter.className='wall-filter';filter.hidden=true;
+  filter.innerHTML='<select aria-label="Filtrer les membres visibles"></select><small aria-live="polite"></small>';
+  const select=filter.firstChild;
+  select.onchange=redraw;
+  const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;return b};
+  let mode=0,category=0,only=false,linkedin='';
+  function group(options,fn){
+   const buttons=options.map((name,i)=>button(name,()=>{buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));fn(i);grid.scrollTop=0;paint()}));
+   buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(!i)));tabs.append(...buttons);
+  }
+  if(modes)group(modes,i=>mode=i);
+  if(culture)group(['Tout',...works.map(w=>w[0])],i=>category=i);
+  const search=document.createElement('input');
+  if(travel||sport||culture){
+   search.type='search';search.placeholder=travel?'Rechercher un pays':sport?'Rechercher un sport':'Rechercher une œuvre';
+   search.setAttribute('aria-label',search.placeholder);
+   search.oninput=()=>{grid.scrollTop=0;paint()};
+   const row=document.createElement('div');row.className='wall-search';
+   const mine=button('Mes choix',()=>{only=!only;mine.setAttribute('aria-pressed',String(only));paint()});
+   mine.setAttribute('aria-pressed','false');row.append(search,mine);grid.before(row);
+  }
+  if(slug==='profession'){
+   const row=document.createElement('div');row.className='wall-search';
+   const field=document.createElement('input');field.placeholder='linkedin.com/in/votre-profil';field.setAttribute('aria-label','Profil LinkedIn facultatif');field.autocomplete='off';
+   const share=button('Partager',()=>{
+    if(linkedin){linkedin='';field.disabled=false;field.value='';share.textContent='Partager';changed();return}
+    const match=field.value.trim().match(/^(?:https:\/\/)?(?:www\.)?linkedin\.com\/in\/([a-z0-9][a-z0-9-]{2,99})\/?(?:[?#].*)?$/i);
+    if(!match){info.textContent='Lien attendu : linkedin.com/in/votre-profil';return}
+    linkedin='in:'+match[1];field.value='linkedin.com/in/'+match[1];field.disabled=true;share.textContent='Retirer';changed();
+   });
+   row.append(field,share);end.before(row);
+  }
+  const clean=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+  const tiles=labels.map((name,i)=>{
+   const b=button('',()=>{
+    const k=key(i,mode);
+    if(chosen.has(k))chosen.delete(k);
+    else{
+     if(astro)chosen.clear();
+     if(chosen.size>=limit){info.textContent='Maximum atteint · retirez un choix';return}
+     chosen.add(k);
+    }
+    changed();
+   });
+   if(astro)b.innerHTML=zodiacArt(i);
+   if(travel){const flag=document.createElement('b');flag.textContent=countries[i].flag;flag.setAttribute('aria-hidden','true');b.append(flag)}
+   if(culture){const tag=document.createElement('small');tag.textContent=works[Math.floor(i/6)][0];b.append(tag)}
+   b.append(document.createTextNode(name),document.createElement('small'));
+   b.dataset.item=String(i);grid.append(b);return b;
+  });
+  const empty=document.createElement('small');empty.textContent='Aucun résultat';grid.append(empty);
+  function paint(){
+   const q=clean(search.value),own=lookup.get([...chosen][0])?.name;
+   let count=0;
+   tiles.forEach((b,i)=>{
+    const selected=chosen.has(key(i,mode));
+    b.hidden=(only&&!selected)||(category&&Math.floor(i/6)!==category-1)||!clean(labels[i]+' '+(travel?countries[i].code:'')).includes(q);
+    if(!b.hidden)count++;
+    b.setAttribute('aria-pressed',String(selected));
+    if(astro){
+     const score=astroScore(own,labels[i]);
+     b.lastChild.textContent=score?score+' %':'';
+     b.style.setProperty('--score',score?'hsl('+((score-55)*3.8+22)+' 64% 85%)':'white');
+    }
+   });
+   empty.hidden=count!==0;
+  }
+  function changed(){
+   summary.textContent=chosen.size?String(chosen.size):'Choisir';
+   info.textContent=chosen.size+' / '+limit+(linkedin?' · LinkedIn partagé':'');
+   const prev=select.value;
+   select.replaceChildren(new Option('Tous les membres','all'));
+   if(chosen.size){
+    select.add(new Option(astro?'Affinités ≥ 80 %':sport?'Même pratique':'En commun','match'));
+    if(modes)select.add(new Option(travel?'Ils y sont déjà allés':'Ils le pratiquent','guide'));
+    if(!astro)select.add(new Option('Découvertes','new'));
+   }
+   if(astro)signs.forEach((s,i)=>select.add(new Option(s,key(i))));
+   else for(const k of chosen){
+    const {name,m}=lookup.get(k);
+    select.add(new Option((modes?modes[m]+' · ':'')+name,k));
+   }
+   if([...select.options].some(o=>o.value===prev))select.value=prev;
+   paint();redraw();
+  }
+  function decorate(seat,raw){
+   const peer=Array.isArray(raw)?raw:[],keys=peer.filter(k=>lookup.has(k)),match=keys.filter(k=>chosen.has(k)&&(!sport||k.startsWith('s')));
+   const guide=keys.filter(k=>modes&&lookup.get(k).m===(travel?1:0)&&chosen.has(key(lookup.get(k).i,travel?0:1)));
+   const score=astro?astroScore(lookup.get([...chosen][0])?.name,lookup.get(keys[0])?.name):null;
+   const f=select.value;
+   const show=f==='all'||(f==='match'?(astro?score>=80:match.length>0):f==='guide'?guide.length>0:f==='new'?keys.length&&!keys.some(k=>chosen.has(k)):keys.includes(f));
+   if(!show)return false;
+   if(keys.length){
+    const note=document.createElement('small');note.className='seat-picks';
+    const names=arr=>arr.map(k=>lookup.get(k).name).join(', ');
+    const priority=[...new Set([...guide,...match,...keys])];
+    const label=k=>{const {m,name}=lookup.get(k);return modes?(travel?['Envie de ','Déjà visité : ']:['Pratique : ','À essayer : '])[m]+name:name};
+    note.textContent=score?names(keys)+' · '+score+' %':guide.length?label(guide[0]):match.length?'En commun : '+names(match.slice(0,2)):label(priority[0]);
+    if(score)note.style.background='hsl('+((score-55)*3.8+22)+' 64% 85%)';
+    if(keys.length>1){
+     const details=document.createElement('details'),head=document.createElement('summary');
+     head.append(note);details.append(head,document.createTextNode(priority.map(label).join(' · ')));seat.append(details);
+    }else seat.append(note);
+   }
+   const link=peer.find(k=>slug==='profession'&&typeof k==='string'&&/^in:[a-z0-9][a-z0-9-]{2,99}$/i.test(k));
+   if(link){
+    const a=document.createElement('a');a.textContent='LinkedIn';a.href='https://www.linkedin.com/in/'+link.slice(3);a.target='_blank';a.rel='noopener noreferrer';seat.append(a);
+   }
+   return true;
+  }
+  return {el,filter,decorate,picks:()=>[...chosen,...(linkedin?[linkedin]:[])],init:changed};
+ }
+ let selected='music';const api={visitWall,barIllustration,duetGame,spotifyWindow,conversationCard,spotifyTrackCard,stopSpotifyPlayers,landscape,badge,signatureHeading,astroAllows,astroScore,zodiacPair,themeAllows,affinityLabel,themeMoment,catalog:Object.freeze(catalog),get,icon,hint,tiles,bindTiles,ambiance,mount,shuffle,cleanPreferences,mountPreferences,selected:()=>selected,select:slug=>{if(catalog.some(t=>t.slug===slug))selected=slug}};
  if(typeof module!=='undefined'){module.exports=api;return}root.MomentoThemes=api;
  let tip,anchor;
  function hide(){if(tip)tip.hidden=true;anchor?.removeAttribute('aria-describedby');anchor=null}

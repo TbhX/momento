@@ -1029,28 +1029,12 @@ function renderThemeLobby(resume=null){
  const theme=MomentoThemes.get(MomentoThemes.selected()),owner=accountReference;
  const panel=document.createElement('section');
  panel.className='theme-lobby';panel.dataset.roomTheme=theme.slug;
- panel.innerHTML='<span class="home-eyebrow">TABLE DES MEMBRES</span><h1></h1><p>Vous pouvez lancer la table même seul. Si une table de ce format est disponible, vous la rejoindrez. Votre prénom sera visible à table et les membres Premium pourront voir votre photo. Aucun appel, aucune entrée consommée.</p><div role="status"></div><ul aria-label="Membres présents"></ul><button class="primary" type="button">Lancer la table</button><button class="text-button" type="button">Changer de thème</button><button type="button" class="text-button" data-try-demo>Table complète · profils fictifs</button>';
+ panel.innerHTML='<span class="home-eyebrow">TABLE DES MEMBRES</span><h1></h1><p>Vous pouvez lancer la table même seul. Si une table de ce format est disponible, vous la rejoindrez. Votre prénom sera visible à table et les membres Premium pourront voir votre photo. Aucun appel, aucune entrée consommée.</p><div role="status"></div><ul aria-label="Membres présents"></ul><button class="primary" type="button">Lancer la table</button><button class="text-button" type="button">Changer de thème</button>';
  panel.querySelector('h1').textContent=theme.label;
  app.replaceChildren(panel);
- const demo=panel.querySelector('[data-try-demo]');
  const currentMember=()=>accountReady&&accountReference===owner&&panel.isConnected;
  const musicPrep=['music','nearby'].includes(theme.slug)?window.MomentoDuetMusic?.prepare(currentMember):null;
- const trialLabel=demo.textContent;
- demo.className='secondary';
-
- demo.onclick=()=>{
-  if(!currentMember())return;
-  if(!started){tableDemoOpen(theme.slug,null,Number(size.value));return}
-  modal('<h2>Essayer le speed dating</h2><p>Vous quitterez cette table pour rejoindre la démonstration avec des profils fictifs. Retrouvez les filtres, le choix de place, l’audio, la vidéo Premium, les likes, les matchs, les réactions, le passage au profil suivant et la prolongation de 3 minutes. Aucun appel avec les membres présents.</p><button class="primary wide" type="button" data-trial-start>Quitter et essayer</button><button class="text-button wide" type="button" data-trial-cancel>Rester à table</button>');
-  const dialog=document.querySelector('#modal');
-  dialog.querySelector('[data-trial-cancel]').onclick=()=>dialog.close();
-  dialog.querySelector('[data-trial-start]').onclick=()=>{
-   dialog.close();
-   if(currentMember()&&started&&!document.hidden)tableDemoOpen(theme.slug,null,Number(size.value));
-  };
- };
   const [join,exit]=panel.querySelectorAll('button'),status=panel.querySelector('[role=status]'),list=panel.querySelector('ul');
-  exit.before(demo);
   let visit=crypto.randomUUID();
   let stopped=false,timer,started=false,previousCount=0,signature='',openPortrait=null;
   let atlas,zone;
@@ -1085,6 +1069,52 @@ function renderThemeLobby(resume=null){
    intro.textContent='Votre prénom sera visible à table, votre photo pour les membres Premium. Aucun appel ni débit à l’entrée.';
    intro.before(MomentoThemes.conversationCard(theme.slug));
    if(musicPrep)intro.after(musicPrep.panel);
+  }
+  let roster=null;
+  const wall=MomentoThemes.visitWall(theme.slug,drawSeats);
+  if(wall){
+   status.before(wall.el);list.before(wall.filter);wall.init();
+   if(theme.slug==='random'){
+    const draw=document.createElement('button');draw.type='button';draw.className='secondary draw-room';
+    draw.textContent='Tirer un thème au hasard';
+    draw.onclick=()=>{
+     if(started||!currentMember())return;
+     const pool=MomentoThemes.catalog.filter(t=>t.slug!=='random');
+     close();MomentoThemes.select(MomentoThemes.shuffle(pool)[0].slug);renderThemeLobby();
+    };
+    wall.el.before(draw);
+   }
+  }
+  function drawSeats(local=true){
+   if(!roster)return;
+   const {self,names,data}=roster;
+   const seats=[seatFor(self?self+' (vous)':'Vous',0,data)];
+   names.forEach((name,i)=>{
+    const seat=seatFor(name,i+1,data);
+    if(!wall||wall.decorate(seat,data.picks?.[i]))seats.push(seat);
+   });
+   list.classList.toggle('lobby-pair',seats.length<3);
+   list.replaceChildren(...seats);
+   if(wall){
+    const box=panel.querySelector('.zone-duet');
+    box?.querySelector('.duet-affinity')?.remove();
+    if(box&&names.length===1&&seats.length===2){
+     const cue=document.createElement('div');cue.className='duet-affinity';
+     for(const item of seats[1].querySelectorAll('.seat-picks,a'))cue.append(item.cloneNode(true));
+     if(cue.childNodes.length)box.firstElementChild.after(cue);
+    }
+    if(local)refreshInvitation();
+    wall.filter.hidden=false;
+    wall.filter.lastChild.textContent=seats.length===1&&names.length?'Aucun résultat':(seats.length-1)+' / '+names.length;
+   }
+  }
+  function refreshInvitation(){
+   if(!diagnostic||!roster)return;
+   const names=roster.names;
+   // Only the full server roster can qualify for a duo. Filtering cannot make a group eligible.
+   const excluded=wall&&names.length===1&&list.childElementCount===1;
+   if(excluded&&panel.querySelector('.zone-duet:is(.inviting,.in-call):not([hidden])'))return;
+   diagnostic.refresh(excluded?[]:names);
   }
   const notice=document.createElement('div');
   notice.className='lobby-arrival';notice.setAttribute('role','status');notice.hidden=true;
@@ -1204,11 +1234,12 @@ function renderThemeLobby(resume=null){
   function clearRoster(){
    diagnostic?.destroy();diagnostic=null;stopCheck();check.hidden=true;
    closeTableOffer();
-   document.querySelector('#modal[open] [data-trial-start]')?.closest('dialog')?.close();
    if(panel.dataset.memberPlan!==undefined){
     delete panel.dataset.memberPlan;
     syncPlanBadge();
    }
+   roster=null;if(wall)wall.filter.hidden=true;
+   panel.classList.remove('seated');
    hidePortrait();waiting.hidden=true;notice.hidden=true;list.replaceChildren();signature='';
   }
   const filters=document.createElement('section');
@@ -1232,7 +1263,7 @@ function renderThemeLobby(resume=null){
   const send=(action,number=Number(choice.value))=>zone?.circle?api('/community/circles',{
    action:action==='join'&&!zone.id?'create':action,visit,lat:zone.lat,lon:zone.lon,radius:zone.radius,capacity:zone.capacity,
    id:action==='leave'?null:zone.id??null
-  }):zone?api('/community/lobby',{theme:theme.slug,action,visit,hub:zone.hub,radius:zone.radius,...(zone.capacity?{capacity:zone.capacity}:{})}):api('/community/lobby',{theme:theme.slug,action,visit,capacity:Number(size.value),number});
+  }):zone?api('/community/lobby',{theme:theme.slug,action,visit,hub:zone.hub,radius:zone.radius,...(zone.capacity?{capacity:zone.capacity}:{})}):api('/community/lobby',{theme:theme.slug,action,visit,capacity:Number(size.value),number,...(wall&&['join','renew'].includes(action)?{picks:wall.picks()}:{})});
   async function discover(){
    if(stopped||started||document.hidden||!currentMember())return;
    clearTimeout(discoveryTimer);
@@ -1313,7 +1344,7 @@ function renderThemeLobby(resume=null){
    panel.querySelector('p').textContent=intro;
    visit=crypto.randomUUID();started=false;previousCount=0;
    filters.hidden=false;join.hidden=false;choice.length=1;cursor=0;browse.disabled=false;
-   demo.textContent=trialLabel;demo.hidden=false;exit.textContent='Changer de thème';browse.textContent='Actualiser les tables';
+   exit.textContent='Changer de thème';browse.textContent='Actualiser les tables';
    occupied.replaceChildren();updateLaunch();status.textContent=message;join.focus();
   }
   async function refresh(action){
@@ -1348,12 +1379,11 @@ function renderThemeLobby(resume=null){
      if(!diagnostic&&window.MomentoDeviceCheck){
       diagnostic=window.MomentoDeviceCheck(panel,visit,stopCheck,currentMember);
      }
-     diagnostic?.refresh(names);
+
     }
-    if(demo.hidden){demo.hidden=false;demo.textContent='Démo audio et vidéo · profils fictifs'}
     panel.querySelector('p').textContent='Pour vous retrouver : '+theme.label+' · '+data.capacity+' places · Table '+data.number+'.';
     if(theme.slug==='nearby')panel.querySelector('p').textContent='Table de '+data.capacity+' places · France · sans géolocalisation.';
-    list.classList.toggle('lobby-pair',names.length<2);
+    panel.classList.add('seated');
     panel.querySelector('h1').textContent=theme.label+' · Table '+data.number;
     if(atlas&&!zone)panel.querySelector('.zone-members').open=action==='join'||panel.querySelector('.zone-members').open;
     if(zone){
@@ -1361,7 +1391,7 @@ function renderThemeLobby(resume=null){
      panel.querySelector('p').textContent=zone.circle?'Présence locale · Distances approximatives · Appels publics fermés.':'Zone choisie, sans GPS. Quittez la table pour changer de zone ou de rayon.';
      waiting.textContent='En attente de participants à portée des deux radars.';
     }
-    const next=JSON.stringify([names,data.premium,data.portraits,zone?.circle?data.members.map(m=>m.km):null]);
+    const next=JSON.stringify([names,data.picks,data.premium,data.portraits,zone?.circle?data.members.map(m=>m.km):null]);
     if(signature!==next){
      if(openPortrait&&(!data.premium||!data.portraits?.includes(openPortrait)))hidePortrait();
      waiting.hidden=names.length>0;
@@ -1377,9 +1407,10 @@ function renderThemeLobby(resume=null){
       status.textContent='Table '+data.number+' · '+(names.length+1)+'/'+zone.capacity+(names.length?' · Membres présents':' · En attente');
      }
      const self=(accountProfile?.name||'').trim().split(/\s+/)[0];
-     list.replaceChildren(...[self?self+' (vous)':'Vous',...names].map((name,index)=>seatFor(name,index,data)));
+     roster={self,names,data};drawSeats(false);
      previousCount=names.length;signature=next;
     }else notice.hidden=true;
+    refreshInvitation();
     if(zone){
      const members=panel.querySelector('.zone-members'),summary=members.querySelector('summary');
      if(!summary.querySelector('strong')){
@@ -1416,7 +1447,8 @@ function renderThemeLobby(resume=null){
   }
   join.onclick=()=>{
    if(stopped||started||document.hidden||!currentMember())return;
-   clearTimeout(discoveryTimer);sequence++;started=true;atlas?.set(zone?'radar':'national',[],zone?.circle?zone:null);demo.hidden=true;filters.hidden=true;join.hidden=true;exit.textContent='Quitter la table';exit.focus();
+   if(wall)wall.el.open=false;
+   clearTimeout(discoveryTimer);sequence++;started=true;atlas?.set(zone?'radar':'national',[],zone?.circle?zone:null);filters.hidden=true;join.hidden=true;exit.textContent='Quitter la table';exit.focus();
    status.textContent='Connexion…';void refresh('join');
   };
   if(atlas){
@@ -1432,7 +1464,7 @@ function renderThemeLobby(resume=null){
     if(favorites.has('nearby'))favorites.delete('nearby');else favorites.add('nearby');fav();
    };
    if(musicPrep)more.lastElementChild.append(musicPrep.panel);
-   more.lastElementChild.append(filters,MomentoThemes.conversationCard(theme.slug),demo);
+   more.lastElementChild.append(filters,MomentoThemes.conversationCard(theme.slug));
    members.className='zone-members';members.innerHTML='<summary>Participants</summary><div></div>';
    members.lastElementChild.append(check,panel.querySelector('.lobby-radar'),waiting);
    panel.append(more,members);

@@ -1,5 +1,11 @@
 # Momento — travaux de production
 
+## 2 janvier 2027 — Huit activités à voix haute dans le duo privé
+
+La face cachée (Musique), Une heure à deux (Proximité), Moteur, action ! (Culture), Escale mystère (Voyages), Entre les étoiles (Astro), Chacun son tempo (Sport), Après le boulot (Univers pro) et Le duo improbable (Au hasard). L’interface choisit la consigne à partir du rôle existant dans l’appel. Les deux personnes s’accordent oralement sur le numéro ; le choix reste local et disparaît à la sortie. Aucun nouveau canal, suivi ou droit média.
+
+Contrôle DOM des 24 paires de consignes, du choix de manche et de la remise à zéro. Nouvel essai navigateur en mode simulé : ouverture du jeu, puis de Spotify sans cumul des panneaux. Aucun changement de schéma ni d’admission. À valider sur deux appareils physiques, notamment avec les réglages de texte agrandi.
+
 ## 1er janvier 2027 — Appel privé dans les huit thèmes
 
 Le client et la fonction de signalisation ne se limitent plus aux zones de Proximité. Essai privé uniquement : deux comptes, administrateur vérifié en AAL2, environnement test, admissions fermées, accord de chaque appareil. Même thème, capacité et numéro ; recoupement des radars toujours nécessaire en zone. Les salons temporaires restent exclus. Une troisième présence interrompt l’essai et changer de table invalide le ticket. Aucun appel collectif ou ouverture publique.

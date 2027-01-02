@@ -1,5 +1,7 @@
 # Momento — parcours visiteur et membre
 
+Point 07 · 2 janvier 2027 — Dans le duo privé, le décor du salon accompagne l’invitation puis l’audio et laisse place à la caméra en vidéo. Une activité facultative par thème, trois manches numérotées. Annoncez le même numéro à voix haute : les consignes se complètent. Le jeu et Spotify se replient mutuellement. Aucun texte à saisir, aucun choix transmis.
+
 Point 07 · 1er janvier 2027 — L’essai privé Audio/Vidéo des tables Proximité est aussi disponible dans Musique, Culture, Voyages, Astro, Sport, Univers pro et Au hasard. Sur la même table (thème, capacité et numéro), l’administrateur avec MFA choisit en premier, puis son deuxième compte reçoit l’invitation. L’interface de démonstration à profils fictifs reste séparée.
 
 Point 07 · 1er janvier 2027 — Dans le duo privé, le volet Spotify donne la priorité aux morceaux reçus. Le prénom ouvre la liste complète, « En commun » isole les morceaux identiques et ceux d’un artiste commun, « Moi » prépare le partage. Le compteur de titres communs exclut les correspondances par artiste seul. Tout décocher puis choisir un morceau reste possible sans envoi automatique.

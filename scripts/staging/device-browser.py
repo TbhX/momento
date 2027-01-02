@@ -181,7 +181,11 @@ try:
                 p.locator('.duet-screen.mutual').wait_for()
                 assert p.locator('.zone-duet [role=status]').evaluate("e=>!!e.style.getPropertyValue('--remaining')")
             for p in pages:
+                p.locator('.duet-game summary').click()
+                p.locator('.game-cue button').nth(1).click()
+                assert p.locator('.game-cue b').inner_text().startswith('2')
                 p.locator('.duet-music summary').click()
+                assert not p.locator('.duet-game').evaluate('el=>el.open')
                 action(p,'Voir mes 20 derniers titres aimés')
                 p.locator('.duet-music [data-share]').click()
                 p.wait_for_function('!!localMusic.last')

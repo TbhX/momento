@@ -20,6 +20,14 @@ window.MomentoDeviceCheck=function(panel,visit,stopPreview,current){
  const [pass,like,extend,accept,decline]=choices.querySelectorAll('button');
  const screen=box.querySelector('.duet-screen');
  for(const b of box.querySelectorAll('button')){b.type='button';b.className='secondary'}
+ const theme=window.MomentoThemes?.get(panel.dataset.roomTheme);
+ if(theme){
+  box.dataset.duet=theme.slug;
+  box.classList.add('theme-'+theme.slug);
+  screen.insertAdjacentHTML('beforeend',MomentoThemes.landscape(theme.slug));
+  screen.dataset.lounge=MomentoThemes.ambiance(theme.slug).name;
+  box.firstElementChild.dataset.salon=theme.label+' · '+screen.dataset.lounge;
+ }
  let session,version=0,probing=false,suppressed=false,lastNames=[];
  const valid=s=>session===s&&current()&&!document.hidden&&box.isConnected;
  const request=(action,ticket,value)=>api('/community/device-check',{action,visit,ticket,value});
@@ -34,7 +42,7 @@ window.MomentoDeviceCheck=function(panel,visit,stopPreview,current){
   const s=session;session=null;
   if(s){
    clearInterval(s.watch);clearTimeout(s.timer);
-   s.music?.destroy();s.pc?.close();s.stream?.getTracks().forEach(t=>t.stop());
+   s.game?.remove();s.music?.destroy();s.pc?.close();s.stream?.getTracks().forEach(t=>t.stop());
    void request('leave',s.ticket).catch(()=>{});
   }
   for(const el of [remote,self]){el.srcObject=null;el.hidden=true}
@@ -71,6 +79,10 @@ window.MomentoDeviceCheck=function(panel,visit,stopPreview,current){
   choices.hidden=!connected;
   s.music?.refresh();
   if(connected){
+   if(theme&&!s.game){
+    s.game=MomentoThemes.duetGame(theme.slug,s.host);
+    screen.after(s.game);
+   }
    screen.classList.toggle('mutual',s.match===true);
    like.textContent=s.liked?'Aimé':'J’aime';like.disabled=s.liked||s.busy;
    extend.hidden=!s.match||s.extra!=='none';

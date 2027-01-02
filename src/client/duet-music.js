@@ -64,7 +64,7 @@ window.MomentoDuetMusic=(()=>{
  }
  function mount(box,channel,pair,peer,active){
   const panel=document.createElement('details');
-  panel.className='duet-music';panel.hidden=true;
+  panel.className='duet-music';panel.setAttribute('name','duet-panels');panel.hidden=true;
   panel.innerHTML=`<summary>Spotify · Nos titres</summary>
    <div class="duet-library">
     <div class="music-switch" role="group" aria-label="Sélections Spotify" hidden>

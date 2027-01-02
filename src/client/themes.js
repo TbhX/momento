@@ -59,6 +59,64 @@
   </svg>`;
  }
  // Local conversation starters. No member data, affinity score or message.
+ // Two complementary roles, played by voice. Never send a choice or a new signal.
+ const duets={
+  music:['La face cachée',
+   ['Le blind test','Décris un clip sans nommer le morceau ni l’artiste.','Devine le clip. Tu peux demander l’époque et un indice de plus.'],
+   ['La dédicace','Invente une occasion à fêter ensemble.','Choisis un titre pour cette fête et raconte pourquoi.'],
+   ['Le dernier slow','Quel titre garderais-tu pour la dernière danse ?','Invente la première phrase que tu dirais en invitant l’autre à danser.']],
+  nearby:['Une heure à deux',
+   ['Le rendez-vous','Propose un décor public : parc, marché ou terrasse.','Tu as dix euros pour surprendre ton duo dans ce décor. Tu fais quoi ?'],
+   ['Le détour','Invente un arrêt surprise sur le chemin du retour.','Choisis un trajet à pied, à vélo ou en bateau. Où faites-vous escale ?'],
+   ['Plan pluie','La pluie commence. Trouve un abri insolite pour deux.','Imagine une activité à deux sous cet abri, sans téléphone.']],
+  culture:['Moteur, action !',
+   ['La rencontre','Commence par « Je crois que vous avez ma valise… ».','Réponds comme si cette valise cachait un secret.'],
+   ['Le doublage','Décris une scène de film sans ses dialogues.','Prête ta voix au personnage principal. Fais-en une comédie.'],
+   ['Le générique','Invente le titre du film de votre rencontre.','Présente ce film en une phrase, comme dans une bande-annonce.']],
+  travel:['Escale mystère',
+   ['La destination','Fais deviner une ville avec trois indices : un plat, un son, une couleur.','Devine la ville. Si tu hésites, demande un indice sur la météo.'],
+   ['Bagage cabine','On part sans valise. Choisis deux objets indispensables.','Ajoute un seul objet complètement inutile et défends ton choix.'],
+   ['Carte postale','Termine la carte postale par une promesse pour demain.','Commence par « On ne pensait pas finir la journée ici… ».']],
+  astrology:['Entre les étoiles',
+   ['Mon signe secret','Décris deux de tes qualités et un petit défaut sans donner ton signe.','Tente de deviner son signe. Quel indice t’a mis sur la piste ?'],
+   ['À ton tour','Devine son signe à partir de sa façon de gérer les imprévus.','Un train raté et quatre heures devant toi : comment réagis-tu ?'],
+   ['Notre constellation','Invente une constellation qui vous ressemble.','Donne un nom à cette constellation et raconte sa légende.']],
+  sport:['Chacun son tempo',
+   ['Le rythme','Tape un rythme de quatre temps dans tes mains.','Reproduis le rythme puis ajoute un temps. À vous de continuer !'],
+   ['La finale','Commente sa victoire comme à la radio.','Choisis une discipline insolite dans laquelle tu viens de gagner la finale.'],
+   ['Notre équipe','Trouve un nom pour votre équipe de deux.','Invente votre cri de victoire, même à voix basse.']],
+  profession:['Après le boulot',
+   ['Métier mystère','Décris un métier de rêve en trois verbes, sans le nommer.','Devine le métier. Tu peux demander quel outil sert le plus.'],
+   ['Le pitch','Choisis un objet banal près de toi.','Vends cet objet en quinze secondes comme une invention révolutionnaire.'],
+   ['Associés','Imagine ce que vous pourriez créer avec vos deux talents.','Choisis un talent que tu aimerais apporter à un projet commun.']],
+  random:['Le duo improbable',
+   ['Deux vérités','Dis trois choses anodines sur toi, dont une inventée.','Repère le mensonge. Une seule question avant de trancher !'],
+   ['Le mot secret','Fais deviner « parapluie » sans dire pluie, eau ni abri.','Devine l’objet. Tu peux poser trois questions fermées.'],
+   ['Et ensuite ?','Commence par « À minuit, le téléphone a sonné… ».','Poursuis par « Au bout du fil, c’était… ». Inventez la suite à tour de rôle.']]
+ };
+ function duetGame(slug,host){
+  const key=get(slug).slug,[title,...steps]=duets[key];
+  const game=document.createElement('details');
+  game.className='duet-game';game.setAttribute('name','duet-panels');
+  game.innerHTML=`<summary>${badge(key)}${escape(title)}</summary>
+   <div class="game-cue"><div aria-live="polite" aria-atomic="true"><b></b><p></p></div>
+   <div role="group" aria-label="Choisissez le même numéro à voix haute"></div></div>`;
+  const group=game.querySelector('[role=group]');
+  function select(index){
+   const step=steps[index];
+   game.querySelector('b').textContent=(index+1)+' · '+step[0];
+   game.querySelector('p').textContent=step[host?1:2];
+   Array.from(group.children).forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
+  }
+  steps.forEach(([label],i)=>{
+   const button=document.createElement('button');
+   button.type='button';button.textContent=i+1;button.setAttribute('aria-label',(i+1)+' · '+label);
+   button.onclick=()=>select(i);group.append(button);
+  });
+  group.insertAdjacentHTML('beforebegin','<div class="game-tip">Choisissez le même numéro à voix haute.</div>');
+  select(0);
+  return game;
+ }
  const starters={
   music:['La face B','Un morceau pour…',
    ['Le premier regard','Quelle chanson démarre au moment où nos regards se croisent ?'],
@@ -679,7 +737,7 @@
  const panel=document.createElement('details');panel.className='room-connections';panel.innerHTML=`<summary>${badge(t.slug)}<span>${escape(a.name)}<small>Un point commun, un premier bonjour</small></span></summary><div class="room-connections-body"><p>Le thème ouvre la conversation. Vos envies et votre accord restent essentiels ; aucune affinité amoureuse n’est garantie.</p><blockquote aria-live="polite"></blockquote><button type="button" class="secondary">${icon('refresh')} Une autre question</button><p class="room-date-idea">${escape(a.date)}</p>${a.link?`<a href="${a.link[1]}" target="_blank" rel="noopener noreferrer">${escape(a.link[0])} ↗<small>Site externe · nouvel onglet</small></a>`:''}<small>Questions à partager oralement, sans enregistrement ni envoi automatique.</small></div>`;
  let questions=shuffle(a.questions),index=0;const quote=panel.querySelector('blockquote');quote.textContent=questions[0];panel.querySelector('button').addEventListener('click',()=>{index=(index+1)%questions.length;quote.textContent=questions[index]});host.append(panel);anchorPanel(panel);return panel;
  }
- let selected='music';const api={spotifyWindow,conversationCard,spotifyTrackCard,stopSpotifyPlayers,landscape,badge,signatureHeading,astroAllows,astroScore,zodiacPair,themeAllows,affinityLabel,themeMoment,catalog:Object.freeze(catalog),get,icon,hint,tiles,bindTiles,ambiance,mount,shuffle,cleanPreferences,mountPreferences,selected:()=>selected,select:slug=>{if(catalog.some(t=>t.slug===slug))selected=slug}};
+ let selected='music';const api={duetGame,spotifyWindow,conversationCard,spotifyTrackCard,stopSpotifyPlayers,landscape,badge,signatureHeading,astroAllows,astroScore,zodiacPair,themeAllows,affinityLabel,themeMoment,catalog:Object.freeze(catalog),get,icon,hint,tiles,bindTiles,ambiance,mount,shuffle,cleanPreferences,mountPreferences,selected:()=>selected,select:slug=>{if(catalog.some(t=>t.slug===slug))selected=slug}};
  if(typeof module!=='undefined'){module.exports=api;return}root.MomentoThemes=api;
  let tip,anchor;
  function hide(){if(tip)tip.hidden=true;anchor?.removeAttribute('aria-describedby');anchor=null}

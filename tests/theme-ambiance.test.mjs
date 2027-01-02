@@ -288,3 +288,27 @@ test('each lounge offers three distinct private prompts with keyboard focus and 
  assert.equal(questions.size,24);
  w.close();
 });
+
+test('voice games give the two seats different instructions for the same numbered round',async t=>{
+ const dom=new JSDOM('<main/>',{runScripts:'outside-only'});
+ t.after(()=>dom.window.close());
+ const w=dom.window;
+ w.eval(await readFile('src/client/themes.js','utf8'));
+ const titles=new Set();
+ for(const {slug} of w.MomentoThemes.catalog){
+  const pair=[true,false].map(host=>w.MomentoThemes.duetGame(slug,host));
+  w.document.querySelector('main').replaceChildren(...pair);
+  titles.add(pair[0].querySelector('summary').textContent);
+  for(const n of [2,0,1]){
+   for(const game of pair){
+    const button=game.querySelectorAll('button')[n];
+    button.click();
+    assert.equal(game.querySelector('[aria-pressed=true]'),button);
+   }
+   assert.equal(pair[0].querySelector('b').textContent,pair[1].querySelector('b').textContent);
+   assert.notEqual(pair[0].querySelector('p').textContent,pair[1].querySelector('p').textContent);
+  }
+  assert.equal(w.MomentoThemes.duetGame(slug,true).open,false);
+ }
+ assert.equal(titles.size,8);
+});
